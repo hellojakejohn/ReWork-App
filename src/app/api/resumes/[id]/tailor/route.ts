@@ -22,6 +22,7 @@ import { evidenceFacts } from '@/lib/evidence-shared';
 import { savedJobKeywords } from '@/lib/job-keywords';
 import { cleanJobUrl } from '@/lib/job-url';
 import { cleanKeywords } from '@/lib/skill-check';
+import { startingPoint } from '@/lib/receipt';
 import type { TailorCategoryScores, TailorReport } from '@/types/tailor';
 
 export const runtime = 'nodejs';
@@ -190,13 +191,16 @@ export async function POST(
     send({ type: 'stage', stage: 'checking' });
     const { cleaned, warnings } = factGuard(input, targetKeywords ? { ...modelResult.output, targetKeywords } : modelResult.output);
     const coverage = coverageReport(input, cleaned);
+    // Where this job started before the skill check added answers, when the card sent it.
+    const fitStart = targetKeywords ? startingPoint(requestData.start, coverage.master, cleaned.targetKeywords) : null;
     const tailoredResume = applyTailorOutput(master, input, cleaned);
     const changes = buildChanges(input, cleaned);
 
     send({ type: 'stage', stage: 'saving' });
     const categoryScores: TailorCategoryScores = {
       keywordCoverageMaster: coverage.master.score,
-      keywordCoverageTailored: coverage.tailored.score
+      keywordCoverageTailored: coverage.tailored.score,
+      ...(fitStart ? { keywordCoverageStart: fitStart.score } : {})
     };
     const report: TailorReport = {
       version: 'tailor-v3',
@@ -210,6 +214,7 @@ export async function POST(
       changes,
       targetKeywords: cleaned.targetKeywords,
       presentBefore: coverage.master.present,
+      ...(fitStart ? { presentStart: fitStart.present } : {}),
       presentAfter: coverage.tailored.present,
       relatedAfter: coverage.tailored.related,
       jobLocation: location
@@ -271,6 +276,7 @@ export async function POST(
     await track('tailored', {
       ms: msSince(start),
       coverageBefore: coverage.master.score,
+      ...(fitStart ? { coverageStart: fitStart.score } : {}),
       coverageAfter: coverage.tailored.score,
       warnings: warnings.length,
       retailor: !!existingApplication,

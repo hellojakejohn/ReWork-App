@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReceipt, missingNudge, REAL_NUMBER_QUESTION } from '@/lib/receipt'
+import { buildReceipt, missingNudge, REAL_NUMBER_QUESTION, startingPoint } from '@/lib/receipt'
 import type { FactGuardWarning } from '@/types/tailor'
 
 const base = {
@@ -90,5 +90,38 @@ describe('missingNudge', () => {
   it('stays quiet when little is missing or the gaps are minor', () => {
     expect(missingNudge(target, ['Java', 'Azure'])).toBeNull()
     expect(missingNudge([...target, 'a', 'b', 'c', 'd', 'e', 'f'], ['d', 'e', 'f'])).toBeNull()
+  })
+})
+
+describe('skill check starting point', () => {
+  // Manav, Nov 26: the skill check took him from 46 to 64, then the tailor measured 64 to 64.
+  const target = ['Python', 'Java', 'AI tools', 'GitHub', 'Go']
+  const master = { score: 64, present: ['Python', 'Java', 'AI tools', 'GitHub'] }
+
+  it('measures from before the skill check', () => {
+    const r = buildReceipt({
+      ...base,
+      keywords: { presentBefore: master.present, presentStart: ['Python', 'GitHub'], presentAfter: master.present },
+      coverageBefore: 64,
+      coverageStart: 46,
+      coverageAfter: 64,
+    })
+    expect(r.match).toEqual({ before: 46, after: 64 })
+    expect(r.keywordsAddedList).toEqual(['Java', 'AI tools'])
+  })
+
+  it('falls back to the master when no start was recorded', () => {
+    const r = buildReceipt({ ...base, keywords: { presentBefore: ['SQL'], presentAfter: ['SQL'] }, coverageBefore: 64, coverageAfter: 64 })
+    expect(r.match).toEqual({ before: 64, after: 64 })
+  })
+
+  it('keeps a believable start only', () => {
+    expect(startingPoint({ score: 46, present: ['Python', 'GitHub', 'Rust'] }, master, target)).toEqual({ score: 46, present: ['Python', 'GitHub'] })
+    expect(startingPoint({ score: 64, present: [] }, master, target)).toBeNull()
+    expect(startingPoint({ score: 80, present: [] }, master, target)).toBeNull()
+    expect(startingPoint({ score: 4.5, present: [] }, master, target)).toBeNull()
+    expect(startingPoint({ score: -1, present: [] }, master, target)).toBeNull()
+    expect(startingPoint({ score: 10, present: 'Python' }, master, target)).toBeNull()
+    expect(startingPoint(undefined, master, target)).toBeNull()
   })
 })

@@ -19,6 +19,8 @@ import { PILES, VERDICT_WORDS, verdictFor } from "@/lib/fit-words"
 export interface Fit {
   keywords: string[]
   coverage: FitCoverage
+  /** The first coverage seen for this job, before any skill check answers were added. */
+  start?: FitCoverage
 }
 
 // One fit check per resume + job for the session: going Back and forward doesn't re-ask.
@@ -71,7 +73,7 @@ export function useFit(master: MasterResumeDTO | null, job: JobDraft | null, ena
         setState("error")
         return
       }
-      const next = { keywords: result.keywords, coverage: result.coverage }
+      const next = { keywords: result.keywords, coverage: result.coverage, start: result.coverage }
       fitCache.set(key, next)
       setFit(next)
       setState("idle")

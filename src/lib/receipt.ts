@@ -6,10 +6,39 @@ import { weightedScore } from '@/lib/keyword-coverage'
 
 export interface ReceiptInput {
   changes: Pick<BulletChange, 'status'>[]
-  keywords: { presentBefore: string[]; presentAfter: string[] }
+  keywords: { presentBefore: string[]; presentAfter: string[]; presentStart?: string[] | null }
   coverageBefore: number | null
   coverageAfter: number | null
+  /** Before the skill check added the user's answers to the master; null when none were. */
+  coverageStart?: number | null
   warnings: FactGuardWarning[]
+}
+
+/**
+ * The job's starting point from the fit check, kept only when it is believable: a whole
+ * score under the master's (the skill check only adds) and keywords the master covers.
+ * Null otherwise, so the master snapshot stays the "before".
+ */
+export function startingPoint(
+  start: unknown,
+  master: { score: number; present: string[] },
+  target: string[]
+): { score: number; present: string[] } | null {
+  if (!start || typeof start !== 'object') return null
+  const { score, present } = start as { score?: unknown; present?: unknown }
+  if (typeof score !== 'number' || !Number.isInteger(score) || score < 0 || score >= master.score) return null
+  if (!Array.isArray(present) || !present.every((k) => typeof k === 'string')) return null
+  const kept = (present as string[]).filter((k) => target.includes(k) && master.present.includes(k))
+  return { score, present: [...new Set(kept)] }
+}
+
+/** The "before" the receipt measures from: the start when recorded, else the master snapshot. */
+function before(input: ReceiptInput): Pick<ReceiptInput, 'keywords' | 'coverageBefore'> {
+  if (typeof input.coverageStart !== 'number' || !input.keywords.presentStart) return input
+  return {
+    coverageBefore: input.coverageStart,
+    keywords: { presentBefore: input.keywords.presentStart, presentAfter: input.keywords.presentAfter },
+  }
 }
 
 /** One claim the fact guard took out. */
@@ -78,7 +107,8 @@ export function newlyCoveredKeywords(input: Pick<ReceiptInput, 'keywords' | 'cov
 }
 
 export function buildReceipt(input: ReceiptInput): Receipt {
-  const added = newlyCoveredKeywords(input)
+  const from = before(input)
+  const added = newlyCoveredKeywords(from)
   const leftOut = input.warnings.filter(isLeftOut).map((w, i): LeftOutClaim => {
     const canAsk = w.type === 'new_number' && (w.section === 'roles' || w.section === 'projects') && !!w.id && !!w.restored?.trim()
     return {
@@ -90,8 +120,8 @@ export function buildReceipt(input: ReceiptInput): Receipt {
     }
   })
   const match =
-    added !== null && input.coverageBefore !== null && input.coverageAfter !== null
-      ? { before: input.coverageBefore, after: input.coverageAfter }
+    added !== null && from.coverageBefore !== null && input.coverageAfter !== null
+      ? { before: from.coverageBefore, after: input.coverageAfter }
       : null
   return {
     match,

@@ -190,7 +190,13 @@ export async function fetchJobFromUrl(
   }
 }
 
-export async function runTailor(resumeId: string, job: JobDraft, onStage: (stage: string) => void, targetKeywords?: string[]) {
+export async function runTailor(
+  resumeId: string,
+  job: JobDraft,
+  onStage: (stage: string) => void,
+  targetKeywords?: string[],
+  start?: { score: number; present: string[] }
+) {
   try {
     const res = await fetch(`/api/resumes/${resumeId}/tailor`, {
       method: "POST",
@@ -204,6 +210,8 @@ export async function runTailor(resumeId: string, job: JobDraft, onStage: (stage
         applicationId: job.applicationId,
         matchId: job.matchId,
         targetKeywords,
+        // Where the job started before the skill check, so the receipt counts its gains.
+        start: start ? { score: start.score, present: start.present } : undefined,
       }),
     })
     return await streamed<{ application: ApplicationDetailDTO; tailorsRemaining: number | null; referralDays?: number }>(res, onStage, "Tailoring failed. Please try again.")

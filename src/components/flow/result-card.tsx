@@ -172,10 +172,10 @@ function Result({
           <div className="mb-1.5 flex justify-between text-xs text-text-muted">
             <span>Keyword coverage</span>
             <span>
-              {application.coverageBefore ?? 0}% → <span className="font-bold text-success">{application.coverageAfter ?? 0}%</span>
+              {application.coverageStart ?? application.coverageBefore ?? 0}% → <span className="font-bold text-success">{application.coverageAfter ?? 0}%</span>
             </span>
           </div>
-          <TapeMeasure value={application.coverageAfter ?? 0} from={application.coverageBefore ?? 0} size="sm" />
+          <TapeMeasure value={application.coverageAfter ?? 0} from={application.coverageStart ?? application.coverageBefore ?? 0} size="sm" />
         </div>
         {keywords.presentAfter.length > 0 && (
           <div>

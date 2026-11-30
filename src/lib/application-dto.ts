@@ -20,6 +20,8 @@ export interface ApplicationSummaryDTO {
   createdAt: string
   coverageBefore: number | null
   coverageAfter: number | null
+  /** Before the skill check added the user's answers; null when it added none or wasn't recorded. */
+  coverageStart: number | null
 }
 
 /** One card on the tracker. */
@@ -40,7 +42,7 @@ export interface ApplicationDetailDTO extends ApplicationSummaryDTO {
   jobLocation: string
   tailored: ParsedResume
   changes: BulletChange[]
-  keywords: { target: string[]; presentBefore: string[]; presentAfter: string[]; related: string[]; missing: string[] }
+  keywords: { target: string[]; presentBefore: string[]; presentStart: string[] | null; presentAfter: string[]; related: string[]; missing: string[] }
   warnings: FactGuardWarning[]
   coverLetter: StoredCoverLetter | null
   coverLetterUpdatedAt: string | null
@@ -80,6 +82,7 @@ export function toApplicationSummary(row: ApplicationRowLike): ApplicationSummar
     createdAt: row.createdAt.toISOString(),
     coverageBefore: typeof scores?.keywordCoverageMaster === 'number' ? scores.keywordCoverageMaster : null,
     coverageAfter: typeof scores?.keywordCoverageTailored === 'number' ? scores.keywordCoverageTailored : row.matchScore,
+    coverageStart: typeof scores?.keywordCoverageStart === 'number' ? scores.keywordCoverageStart : null,
   }
 }
 
@@ -132,15 +135,20 @@ function withKeywords(
   target: string[],
   k: { coverageBefore: number | null; coverageAfter: number | null; presentBefore: string[]; presentAfter: string[]; related: string[]; missing: string[] }
 ): ApplicationDetailDTO {
+  const summary = toApplicationSummary(row)
+  // The skill check's starting point counts only while it is still below the master's.
+  const hasStart =
+    summary.coverageStart !== null && k.coverageBefore !== null && summary.coverageStart < k.coverageBefore && Array.isArray(report.presentStart)
   return {
-    ...toApplicationSummary(row),
+    ...summary,
     coverageBefore: k.coverageBefore,
     coverageAfter: k.coverageAfter,
+    coverageStart: hasStart ? summary.coverageStart : null,
     jobDescription: row.jobDescription ?? '',
     jobLocation: report.jobLocation ?? '',
     tailored: masterToParsed((row.optimizedStructured ?? {}) as Record<string, unknown>),
     changes: report.changes ?? [],
-    keywords: { target, presentBefore: k.presentBefore, presentAfter: k.presentAfter, related: k.related, missing: k.missing },
+    keywords: { target, presentBefore: k.presentBefore, presentStart: hasStart ? report.presentStart! : null, presentAfter: k.presentAfter, related: k.related, missing: k.missing },
     warnings: Array.isArray(report.warnings) ? report.warnings : [],
     coverLetter: readStoredCoverLetter(row.coverLetter),
     coverLetterUpdatedAt: row.coverLetterUpdatedAt ? row.coverLetterUpdatedAt.toISOString() : null,
