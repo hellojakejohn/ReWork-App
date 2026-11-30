@@ -67,7 +67,7 @@ export function RecentDrawer({
                   <span>{new Date(a.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
                   {a.coverageAfter !== null && (
                     <span>
-                      {a.coverageBefore !== null ? `${a.coverageBefore}% → ` : ""}
+                      {(a.coverageStart ?? a.coverageBefore) !== null ? `${a.coverageStart ?? a.coverageBefore}% → ` : ""}
                       <span className="text-success">{a.coverageAfter}%</span> keywords
                     </span>
                   )}

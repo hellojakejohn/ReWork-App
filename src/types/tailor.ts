@@ -122,6 +122,12 @@ export interface KeywordCoverage {
 export interface TailorCategoryScores {
   keywordCoverageMaster: number
   keywordCoverageTailored: number
+  /**
+   * The fit check's score before the user's skill check answers were added to the master
+   * (Nov 30, 2026+). Lower than keywordCoverageMaster when they added any. The receipt
+   * measures from here, so gains from the skill check count.
+   */
+  keywordCoverageStart?: number
 }
 
 // One rewritten bullet (or the summary) as shown in the Changes tab. `before` is the master
@@ -149,6 +155,8 @@ export interface TailorReport {
   changes?: BulletChange[]
   targetKeywords?: string[]
   presentBefore?: string[]
+  /** Keywords the resume covered before the skill check (with keywordCoverageStart). */
+  presentStart?: string[]
   presentAfter?: string[]
   /** Shown in other words after tailoring (Nov 2026+). */
   relatedAfter?: string[]
