@@ -195,12 +195,35 @@ RULES:
 5. The keyword must appear (singular or plural is fine: "design system" for "design systems"), worked in naturally as the thing done: "Ran user research with job seekers on their resume pain points while designing ReWork", "Built ReWork's design system: visual system and component library". Never tack it on ("as design systems work") and never change its form ("prototypes" for "prototyping").
 6. Use only facts from the note. Never add numbers, durations, tools, places or outcomes the note doesn't state. A "a little" answer never says expert, advanced, extensive or proficient.
 7. group: where the keyword belongs in the skills list. Use an existing group only if it truly fits; otherwise name a new one ("Design", "Research").
-8. No em-dashes.`
+8. No em-dashes.
+9. A bullet says what was done. If the note only says the keyword was used on an entry, with nothing about what was done ("used it on my project"), don't write "Used X on Y": use kind "skill".
+10. When two or more answers describe the same work on the same entry, write ONE bullet that works in all of their keywords naturally, and give each of those additions that exact same text and target. Never write two bullets that say the same thing in different words, and never stack variants of one term ("AI tools and AI-assisted tools").`
+}
+
+// Words that say nothing about the work itself: "Used X while building the Y app".
+const FILLER = new Set(
+  'a an the and or of on in at to for with while during as by from it its this that my our used use using worked work working applied apply leveraged utilized building built project projects app apps application web site tool tools'.split(' ')
+)
+
+/** True when a bullet is the keyword and the entry's name plus filler, with nothing done in it. */
+export function isThinBullet(text: string, keywords: string[], entryLabel: string): boolean {
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  const known = new Set([...keywords.flatMap(words), ...words(entryLabel)])
+  return words(text).filter((w) => !known.has(w) && !FILLER.has(w)).length < 2
 }
 
 const OVERSTATED = /\b(expert|expertise|advanced|extensive|extensively|deep|mastery|master|proficient|proficiency|senior|seasoned|strong)\b/i
 
-export function guardAddition(resume: ParsedResume, answer: SkillAnswer, raw: { kind: string; target: string; text: string; group?: string }): SkillAddition {
+/**
+ * `shared`: other answers the model folded into this same bullet (rule 10). Their notes and
+ * keywords are the user's own words too, so the merged bullet may use them.
+ */
+export function guardAddition(
+  resume: ParsedResume,
+  answer: SkillAnswer,
+  raw: { kind: string; target: string; text: string; group?: string },
+  shared: SkillAnswer[] = []
+): SkillAddition {
   const asSkill = skillAddition(resume, answer.keyword, raw.group ?? (raw.kind === 'skill' ? raw.target : ''))
   if (raw.kind !== 'bullet' && raw.kind !== 'training') return asSkill
   // A bullet or a Training line needs the user's own words to come from.
@@ -210,8 +233,10 @@ export function guardAddition(resume: ParsedResume, answer: SkillAnswer, raw: { 
   if (OVERSTATED.test(text) && !OVERSTATED.test(answer.note)) return asSkill
   const entry = raw.kind === 'bullet' ? entryList(resume).find((e) => e.id === raw.target) : null
   if (raw.kind === 'bullet' && !entry) return asSkill
-  // Allowed: the user's note and the keyword. The entry's own name may be repeated.
-  const allowed = [answer.note, answer.keyword, entry?.label ?? ''].join('\n')
+  const keywords = [answer.keyword, ...shared.map((s) => s.keyword)]
+  if (entry && isThinBullet(text, keywords, entry.label)) return asSkill
+  // Allowed: the user's notes and keywords. The entry's own name may be repeated.
+  const allowed = [answer.note, ...shared.map((s) => s.note), ...keywords, entry?.label ?? ''].join('\n')
   if (hasUnsupported(unsupportedFacts(text, allowed))) return asSkill
   return entry
     ? { keyword: answer.keyword, kind: 'bullet', target: entry.id, targetLabel: entry.label, text }
@@ -243,9 +268,15 @@ export async function placeSkills(resume: ParsedResume, answers: SkillAnswer[], 
   )
   const placed = output.additions ?? []
   const byKeyword = new Map(placed.map((p) => [normalizeSpace(p.keyword).toLowerCase(), p]))
+  // Answers the model folded into one bullet share its text and target (rule 10).
+  const bulletKey = (r: { kind: string; target: string; text: string }) => (r.kind === 'bullet' ? `${r.target}\n${normalizeSpace(r.text).toLowerCase()}` : '')
+  const rawFor = (a: SkillAnswer) => byKeyword.get(a.keyword.toLowerCase())
   return answers.map((a) => {
-    const raw = byKeyword.get(a.keyword.toLowerCase())
-    return raw ? guardAddition(resume, a, raw) : skillAddition(resume, a.keyword, '')
+    const raw = rawFor(a)
+    if (!raw) return skillAddition(resume, a.keyword, '')
+    const key = bulletKey(raw)
+    const shared = key ? answers.filter((o) => o !== a && o.note && rawFor(o) && bulletKey(rawFor(o)!) === key) : []
+    return guardAddition(resume, a, raw, shared)
   })
 }
 
