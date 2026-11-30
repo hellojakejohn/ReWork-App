@@ -6,6 +6,7 @@ import {
   fallbackAdditions,
   fitCoverage,
   guardAddition,
+  isThinBullet,
   type SkillAnswer,
 } from '@/lib/skill-check'
 import type { ParsedResume } from '@/types/parsed-resume'
@@ -102,5 +103,35 @@ describe('applySkillAdditions', () => {
     expect(next.extraSections).toEqual([{ heading: 'Training', items: ['Figma fundamentals (3-hour class)'] }])
     expect(resume.extraSections).toEqual([]) // the input is untouched
     expect(fitCoverage(['Figma', 'Sketch', 'prototyping'], next).score).toBe(100)
+  })
+})
+
+describe('no keyword stuffing', () => {
+  // A real user's skill check, Nov 26: one thin bullet per near-synonym keyword.
+  const tools: SkillAnswer = { keyword: 'AI tools', level: 'yes', note: 'used them while building ReWork' }
+  const assisted: SkillAnswer = { keyword: 'AI-assisted tools', level: 'yes', note: 'used them while building ReWork' }
+
+  it('spots a bullet with nothing done in it', () => {
+    expect(isThinBullet('Used AI tools while building the ReWork web app', ['AI tools'], 'ReWork')).toBe(true)
+    expect(isThinBullet('Worked with AI-assisted tools on the ReWork project', ['AI-assisted tools'], 'ReWork')).toBe(true)
+    expect(isThinBullet('Used prototyping on ReWork: built clickable prototypes before coding it', ['prototyping'], 'ReWork')).toBe(false)
+  })
+
+  it('turns a thin bullet into a skill', () => {
+    expect(guardAddition(resume, tools, { kind: 'bullet', target: 'proj-1', text: 'Used AI tools while building the ReWork web app' })).toMatchObject({ kind: 'skill', text: 'AI tools' })
+  })
+
+  it('keeps one merged bullet that uses both answers', () => {
+    const note = 'used AI-assisted tools to draft and test the resume parser for ReWork'
+    const a = { ...tools, note }
+    const b = { ...assisted, note }
+    const text = 'Drafted and tested the ReWork resume parser with AI tools, including AI-assisted tools for test cases'
+    const first = guardAddition(resume, a, { kind: 'bullet', target: 'proj-1', text }, [b])
+    const second = guardAddition(resume, b, { kind: 'bullet', target: 'proj-1', text }, [a])
+    expect(first).toMatchObject({ kind: 'bullet', text })
+    expect(second).toMatchObject({ kind: 'bullet', text })
+    const { resume: next, applied } = applySkillAdditions(resume, [first, second])
+    expect(applied).toBe(1)
+    expect(next.projects[0].bullets.filter((x) => x === text)).toHaveLength(1)
   })
 })
