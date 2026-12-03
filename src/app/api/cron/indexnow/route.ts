@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   if (!indexNowEnabled()) {
     return NextResponse.json({ ok: true, skipped: 'not production or INDEXNOW=off' })
   }
-  const payload = buildIndexNowPayload(urlsForToday(sitemap()))
+  const payload = buildIndexNowPayload(urlsForToday(await sitemap()))
   try {
     const { status } = await submitIndexNow(payload)
     // 200 and 202 are both success (202 = key not verified yet, it will be).
