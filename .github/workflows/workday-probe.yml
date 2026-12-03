@@ -1,0 +1,15 @@
+name: workday-probe
+on:
+  push:
+    branches: [claude/workday-gha-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask four Workday employers once each
+        run: |
+          for b in "target.wd5.myworkdayjobs.com target targetcareers" "3m.wd1.myworkdayjobs.com 3m Search" "nvidia.wd5.myworkdayjobs.com nvidia NVIDIAExternalCareerSite" "medtronic.wd1.myworkdayjobs.com medtronic MedtronicCareers"; do
+            set -- $b
+            code=$(curl -s -o out.json -w '%{http_code}' -m 15 -X POST "https://$1/wday/cxs/$2/$3/jobs" -H 'content-type: application/json' -H 'accept: application/json' -d '{"appliedFacets":{},"limit":20,"offset":0,"searchText":"Software Engineer"}')
+            echo "$2 $code $(grep -o '"externalPath"' out.json | wc -l) postings"
+          done
