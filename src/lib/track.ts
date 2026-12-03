@@ -25,6 +25,7 @@ export type EventName =
   | 'ai_cap_band' // { band: downgrade | paused, period, percent } a user crossed 75% or 100% of their AI cap
   | 'ai_error' // { feature, kind, status }
   | 'server_error' // { feature: route or job, kind, method?, message, digest? } src/instrumentation.ts and webhook failures
+  | 'upgrade_viewed' // { reason, limit } the upgrade sheet opened for a signed-in user (src/app/api/billing/viewed)
   | 'checkout_started' // { offer }
   | 'checkout_completed' // { offer }
   | 'limit_hit' // { kind }

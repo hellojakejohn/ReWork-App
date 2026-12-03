@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ArrowDown, ArrowRight, Briefcase, FileText, Sparkles } from "lucide-react"
 import { summarizeResume } from "@/lib/master-resume"
-import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
+import { FREE_TAILORS_PER_MONTH, PASS_DAYS, PRICING } from "@/lib/plans"
 import { runTailor, type ApplicationDetailDTO, type JobDraft, type MasterResumeDTO, type Quota } from "./api"
 import { Card, CardBody, CardFooter, CardHeader, ErrorNote, StageList } from "./ui"
 import { Stitching } from "@/components/ui/tailor"
@@ -191,6 +191,19 @@ export function TailorCard({
       <CardFooter>
         <span className="mr-auto text-xs text-text-muted">
           {quota?.limit === null ? "Pro: tailor every job you apply to" : quota ? `${quota.remaining} of ${quota.limit} free tailors left this month` : ""}
+          {/* After the first free tailor, before the wall: the Pass is cheapest for anyone applying to more than a few jobs. */}
+          {quota && quota.limit !== null && quota.remaining !== null && quota.remaining > 0 && quota.remaining < quota.limit && (
+            <>
+              {". "}
+              <button
+                type="button"
+                className="underline hover:text-text"
+                onClick={() => onUpgrade(`Applying to more than ${quota.limit} jobs? ${PRICING.pass.name}: every job for ${PASS_DAYS} days, ${PRICING.pass.amount} once. Never renews.`)}
+              >
+                Applying to more?
+              </button>
+            </>
+          )}
         </span>
         {!running && error && !outOfTailors && <Button variant="secondary" onClick={() => void tailor()}>Try again</Button>}
         <Button size="lg" loading={running} disabled={!ready} onClick={() => void tailor()}>
