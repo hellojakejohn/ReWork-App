@@ -1,7 +1,7 @@
 // DB reads for the public role pages, cached for 6 hours (the pull runs once a day).
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { MIN_ROLE_JOBS, ROLES, roleBySlug, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleSummary } from '@/lib/role-pages'
+import { MIN_ROLE_JOBS, MIN_STATE_EMPLOYERS, MIN_STATE_JOBS, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
 
 const SIX_HOURS = 6 * 3600
 
@@ -16,10 +16,10 @@ function dbTerms(role: RoleDef): string[] {
   })
 }
 
-async function jobsFor(role: RoleDef): Promise<RoleJob[]> {
+async function jobsFor(role: RoleDef, usState?: string): Promise<RoleJob[]> {
   const rows = await prisma.job.findMany({
     // Adzuna ads stay out of public pages (their terms are for showing ads in matches).
-    where: { closedAt: null, country: { not: 'other' }, source: { not: 'adzuna' }, OR: dbTerms(role).map((t) => ({ title: { contains: t, mode: 'insensitive' as const } })) },
+    where: { closedAt: null, country: { not: 'other' }, source: { not: 'adzuna' }, ...(usState ? { usState } : {}), OR: dbTerms(role).map((t) => ({ title: { contains: t, mode: 'insensitive' as const } })) },
     select: { id: true, keywords: true, title: true, company: true, location: true, remote: true, usState: true, payLabel: true, postedAt: true, firstSeenAt: true, url: true },
     orderBy: { firstSeenAt: 'desc' },
     take: 3000,
@@ -31,6 +31,10 @@ export interface RolePageData {
   role: RoleDef
   summary: RoleSummary
   updatedAt: string
+  /** States with their own page for this role (role page only). */
+  states?: RoleState[]
+  /** Set on a role x state page. */
+  state?: { code: string; slug: string; name: string }
 }
 
 async function loadRole(slug: string): Promise<RolePageData | null> {
@@ -40,14 +44,44 @@ async function loadRole(slug: string): Promise<RolePageData | null> {
     const jobs = await jobsFor(role)
     if (jobs.length < MIN_ROLE_JOBS) return null
     // Dates survive the cache as strings; summarize before caching.
-    return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString() }
+    return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString(), states: statesForRole(jobs) }
   } catch (error) {
     console.error('[role-pages] load failed:', (error as Error)?.message)
     return null
   }
 }
 
-export const getRolePage = unstable_cache(loadRole, ['role-page-v5'], { revalidate: SIX_HOURS })
+export const getRolePage = unstable_cache(loadRole, ['role-page-v6'], { revalidate: SIX_HOURS })
+
+async function loadRoleState(slug: string, stateSlugParam: string): Promise<RolePageData | null> {
+  const role = roleBySlug(slug)
+  const state = stateBySlug(stateSlugParam)
+  if (!role || !state) return null
+  try {
+    const jobs = await jobsFor(role, state.code)
+    const employers = new Set(jobs.map((j) => j.company.trim().toLowerCase())).size
+    if (jobs.length < MIN_STATE_JOBS || employers < MIN_STATE_EMPLOYERS) return null
+    return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString(), state: { ...state, slug: stateSlugParam } }
+  } catch (error) {
+    console.error('[role-pages] state load failed:', (error as Error)?.message)
+    return null
+  }
+}
+
+export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v1'], { revalidate: SIX_HOURS })
+
+/** Every role x state page that qualifies, for the sitemap. One read of every open job. */
+async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
+  let jobs: { title: string; usState: string | null; company: string }[]
+  try {
+    jobs = await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, source: { not: 'adzuna' }, usState: { not: null } }, select: { title: true, usState: true, company: true } })
+  } catch {
+    return []
+  }
+  return ROLES.flatMap((role) => statesForRole(jobs.filter((j) => titleInRole(j.title, role))).map((st) => ({ role: role.slug, state: st.slug })))
+}
+
+export const getRoleStateIndex = unstable_cache(loadStateIndex, ['role-state-index-v1'], { revalidate: SIX_HOURS })
 
 async function loadIndex(): Promise<{ slug: string; title: string; count: number }[]> {
   // One read of every open title, then each role counted in memory.

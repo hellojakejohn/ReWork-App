@@ -2,7 +2,7 @@
 // morning from employers' own boards. Real data or nothing: a role with too few open jobs
 // isn't shown. Pure helpers here; the DB read lives in role-pages-server.ts.
 import { payFromText } from '@/lib/pay'
-import { stateName } from '@/lib/feed/prefilter'
+import { stateName, US_STATE_CODES } from '@/lib/feed/prefilter'
 
 export interface RoleDef {
   slug: string
@@ -199,4 +199,49 @@ export function summarizeRole(jobs: RoleJob[], newest = 20): RoleSummary {
 
 export function money(n: number, period: 'year' | 'hour'): string {
   return period === 'hour' ? `$${n % 1 ? n.toFixed(2) : n}` : n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`
+}
+
+// Role x state pages (/jobs/[role]/[state]). Only where there's real volume from several
+// employers, so no thin or one-company pages.
+export const MIN_STATE_JOBS = 10
+export const MIN_STATE_EMPLOYERS = 3
+
+const STATE_NAMES: Record<string, string> = Object.fromEntries(
+  Object.entries(US_STATE_CODES).map(([name, code]) => [code, name.replace(/\b[a-z]/g, (ch) => ch.toUpperCase())]),
+)
+STATE_NAMES.DC = 'Washington DC'
+
+/** "MN" -> "minnesota", "DC" -> "washington-dc". */
+export function stateSlug(code: string): string | null {
+  const name = STATE_NAMES[code]
+  return name ? name.toLowerCase().replace(/\s+/g, '-') : null
+}
+
+/** "minnesota" -> { code: "MN", name: "Minnesota" }. */
+export function stateBySlug(slug: string): { code: string; name: string } | null {
+  const hit = Object.entries(STATE_NAMES).find(([code]) => stateSlug(code) === slug)
+  return hit ? { code: hit[0], name: hit[1] } : null
+}
+
+export interface RoleState {
+  code: string
+  slug: string
+  name: string
+  count: number
+}
+
+/** States with enough open jobs from enough employers for their own page, biggest first. */
+export function statesForRole(jobs: { usState: string | null; company: string }[]): RoleState[] {
+  const by = new Map<string, { n: number; employers: Set<string> }>()
+  for (const j of jobs) {
+    if (!j.usState || !STATE_NAMES[j.usState]) continue
+    const b = by.get(j.usState) ?? { n: 0, employers: new Set<string>() }
+    b.n++
+    b.employers.add(j.company.trim().toLowerCase())
+    by.set(j.usState, b)
+  }
+  return [...by.entries()]
+    .filter(([, b]) => b.n >= MIN_STATE_JOBS && b.employers.size >= MIN_STATE_EMPLOYERS)
+    .map(([code, b]) => ({ code, slug: stateSlug(code)!, name: STATE_NAMES[code], count: b.n }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
