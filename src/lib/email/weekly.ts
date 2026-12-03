@@ -93,8 +93,9 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
   })
   const picked = pickWeeklyJobs(matches, since, WEEKLY_JOBS)
   if (picked.length === 0) return null
-  const [checked, followUpsDue, open, who] = await Promise.all([
+  const [checked, added, followUpsDue, open, who] = await Promise.all([
     prisma.job.count({ where: { closedAt: null } }),
+    prisma.job.count({ where: { closedAt: null, firstSeenAt: { gte: since } } }).catch(() => 0),
     prisma.jobApplication.count({ where: { userId, status: 'APPLIED', followUpAt: { lte: now } } }).catch(() => 0),
     prisma.jobMatch
       .findMany({ where: { userId, resumeId, dismissedAt: null, job: { closedAt: null } }, orderBy: [{ rank: 'desc' }], take: 50, select: { missing: true, score: true } })
@@ -119,7 +120,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     tailorUrl: `${SITE_URL}/dashboard?match=${encodeURIComponent(m.id)}&${utm}`,
   }))
   const content = weeklyEmail(
-    { daily: cadence === 'daily', firstName: firstName(name), jobs, checked, followUpsDue, trackerUrl: `${SITE_URL}/dashboard/tracker?${utm}`, dashboardUrl: `${SITE_URL}/dashboard?${utm}`, topGap: gap },
+    { daily: cadence === 'daily', firstName: firstName(name), jobs, checked, added, followUpsDue, trackerUrl: `${SITE_URL}/dashboard/tracker?${utm}`, dashboardUrl: `${SITE_URL}/dashboard?${utm}`, topGap: gap },
     footerFor(userId, whyFor(cadence))
   )
   return { content, jobs: jobs.length }

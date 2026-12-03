@@ -108,6 +108,8 @@ export interface WeeklyData {
   jobs: WeeklyJob[]
   /** Open jobs we checked, for the opening line. */
   checked: number
+  /** Jobs first seen in the window this email covers (a week, or a day for the daily brief). */
+  added?: number
   followUpsDue: number
   trackerUrl: string
   dashboardUrl: string
@@ -116,7 +118,7 @@ export interface WeeklyData {
 }
 
 const place = (j: WeeklyJob) => (j.remote && !/remote/i.test(j.location) ? `${j.location ? `${j.location}, ` : ''}Remote` : j.location)
-const roundDown = (n: number) => (n >= 10_000 ? `${Math.floor(n / 1000).toLocaleString('en-US')},000` : n.toLocaleString('en-US'))
+const count = (n: number) => n.toLocaleString('en-US')
 
 export function weeklySubject(count: number, daily = false): string {
   return `Your measurements ${daily ? 'today' : 'this week'}: ${count} new ${count === 1 ? 'job' : 'jobs'} that fit`
@@ -133,7 +135,7 @@ export function weeklyEmail(d: WeeklyData, f: Footer): EmailContent {
   const top = d.jobs[0]
   const preheader = top ? `${top.title} at ${top.company}, ${top.score}% match, and ${n - 1} more.`.replace(', and 0 more.', '.') : 'New jobs that fit your resume.'
   const hello = d.firstName ? `Hi ${d.firstName},` : 'Hi,'
-  const intro = `We checked ${roundDown(d.checked)} open jobs against your resume. These are the best new ones ${d.daily ? 'since yesterday' : 'this week'}.`
+  const intro = `We checked ${count(d.checked)} open jobs against your resume${d.added ? `, ${count(d.added)} of them new ${d.daily ? 'since yesterday' : 'this week'}` : ''}. These are the best new ones for you.`
 
   const cards = d.jobs
     .map((j) => {
