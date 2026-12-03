@@ -48,6 +48,7 @@ export type EventName =
   | 'lead_captured' // { source: check | fit, ref } a new email from the card under a free-tool result (src/lib/leads.ts)
   | 'lead_email' // { source, status: sent | dry | off | failed, resendId?, error? } the one email that lead asked for
   | 'lead_unsubscribed' // { source }
+  | 'indexnow' // { ok, status, urls, error? } the daily IndexNow ping (src/app/api/cron/indexnow)
   | 'feed_pull' // { boards, ok, failed, failedBoards, skipped, listed, added, usajobs, closed, staleClosed, purged, ms } the daily job pull (src/lib/feed/sync.ts)
 
 export type EventProps = Record<string, string | number | boolean | null | undefined>
