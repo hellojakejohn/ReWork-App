@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
 import { SCAM_SAFETY_TIP } from "@/lib/job-checks"
 import { LeadCard } from "@/components/site/lead-card"
+import { Badge } from "@/components/ui/badge"
+import { checkSummary } from "@/lib/job-check-summary"
 
 interface Signal {
   id: string
@@ -23,14 +25,6 @@ interface CheckResult {
   fine: string[]
   board: { known: boolean; open: boolean; firstSeenAt: string | null; closedAt: string | null; companyOpenJobs: number } | null
   fromLink: boolean
-}
-
-function summary(r: CheckResult): { title: string; tone: "bad" | "warn" | "good" } {
-  if (r.scam.length > 0) return { title: `${r.scam.length} scam sign${r.scam.length === 1 ? "" : "s"}. Be careful with this one.`, tone: "bad" }
-  if (r.board && !r.board.open) return { title: "This job is off the employer's own board.", tone: "warn" }
-  if (r.ghost.length >= 2) return { title: `${r.ghost.length} ghost-job signs. Worth a closer look before you apply.`, tone: "warn" }
-  if (r.ghost.length === 1) return { title: "One thing to know before you apply.", tone: "warn" }
-  return { title: "Nothing stood out. Looks like a real opening.", tone: "good" }
 }
 
 export function JobCheck() {
@@ -60,7 +54,7 @@ export function JobCheck() {
     }
   }
 
-  const s = result ? summary(result) : null
+  const s = result ? checkSummary(result) : null
   const toneClass = s?.tone === "bad" ? "bg-removed" : s?.tone === "warn" ? "bg-warn-tint" : "bg-success-tint"
 
   return (
@@ -95,7 +89,14 @@ export function JobCheck() {
               {result.job.company ? ` at ${result.job.company}` : ""}
               {result.job.location ? `, ${result.job.location}` : ""}
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-text">{s.title}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="font-serif text-2xl font-semibold text-text">{s.title}</p>
+              {s.flag && (
+                <Badge variant="outline" className="bg-surface">
+                  {s.flag}
+                </Badge>
+              )}
+            </div>
           </div>
 
           {result.scam.length > 0 && (
