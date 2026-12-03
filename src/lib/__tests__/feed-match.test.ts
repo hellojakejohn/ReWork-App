@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { matchRank, placeFilter, runMatch, searchTitles, searchWorkday, workdayQueries } from '@/lib/feed/match'
+import { matchRank, placeFilter, runMatch, searchTitles, searchWorkday, workdayFailureLabel, workdayQueries } from '@/lib/feed/match'
 import type { ParsedResume } from '@/types/parsed-resume'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -197,5 +197,22 @@ describe('searchWorkday', () => {
     const n = await searchWorkday(db as never, ['support lead'], { fetchFn, boards: [board], budgetMs: 50 })
     expect(n).toBe(0)
     expect(Date.now() - started).toBeLessThan(2000)
+  })
+
+  it('counts failures by reason so a blocked run shows why', async () => {
+    const { db } = fakeDb()
+    let call = 0
+    const fetchFn = vi.fn(async () => {
+      call++
+      if (call === 1) throw new Error('socket hang up')
+      return new Response('blocked', { status: call === 2 ? 429 : 403 })
+    }) as unknown as typeof fetch
+    const failures = {}
+    const boards = ['a', 'b', 'c', 'd'].map((t) => ({ ...board, tenant: t, host: `${t}.wd1.myworkdayjobs.com` }))
+    const n = await searchWorkday(db as never, ['support lead'], { fetchFn, boards, failures })
+    expect(n).toBe(0)
+    expect(failures).toEqual({ error: 1, '429': 1, '403': 2 })
+    expect(workdayFailureLabel(failures)).toBe('403x2 429x1 errorx1')
+    expect(workdayFailureLabel({})).toBe('')
   })
 })
