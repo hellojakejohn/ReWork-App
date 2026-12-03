@@ -1,7 +1,7 @@
 // DB reads for the public role pages, cached for 6 hours (the pull runs once a day).
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { MIN_ROLE_JOBS, MIN_STATE_EMPLOYERS, MIN_STATE_JOBS, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
+import { MIN_ROLE_JOBS, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
 
 const SIX_HOURS = 6 * 3600
 
@@ -51,7 +51,7 @@ async function loadRole(slug: string): Promise<RolePageData | null> {
   }
 }
 
-export const getRolePage = unstable_cache(loadRole, ['role-page-v6'], { revalidate: SIX_HOURS })
+export const getRolePage = unstable_cache(loadRole, ['role-page-v7'], { revalidate: SIX_HOURS })
 
 async function loadRoleState(slug: string, stateSlugParam: string): Promise<RolePageData | null> {
   const role = roleBySlug(slug)
@@ -59,8 +59,7 @@ async function loadRoleState(slug: string, stateSlugParam: string): Promise<Role
   if (!role || !state) return null
   try {
     const jobs = await jobsFor(role, state.code)
-    const employers = new Set(jobs.map((j) => j.company.trim().toLowerCase())).size
-    if (jobs.length < MIN_STATE_JOBS || employers < MIN_STATE_EMPLOYERS) return null
+    if (!stateQualifies(jobs.map((j) => j.company))) return null
     return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString(), state: { ...state, slug: stateSlugParam } }
   } catch (error) {
     console.error('[role-pages] state load failed:', (error as Error)?.message)
@@ -68,7 +67,7 @@ async function loadRoleState(slug: string, stateSlugParam: string): Promise<Role
   }
 }
 
-export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v1'], { revalidate: SIX_HOURS })
+export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v2'], { revalidate: SIX_HOURS })
 
 /** Every role x state page that qualifies, for the sitemap. One read of every open job. */
 async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
@@ -81,7 +80,7 @@ async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
   return ROLES.flatMap((role) => statesForRole(jobs.filter((j) => titleInRole(j.title, role))).map((st) => ({ role: role.slug, state: st.slug })))
 }
 
-export const getRoleStateIndex = unstable_cache(loadStateIndex, ['role-state-index-v1'], { revalidate: SIX_HOURS })
+export const getRoleStateIndex = unstable_cache(loadStateIndex, ['role-state-index-v2'], { revalidate: SIX_HOURS })
 
 async function loadIndex(): Promise<{ slug: string; title: string; count: number }[]> {
   // One read of every open title, then each role counted in memory.

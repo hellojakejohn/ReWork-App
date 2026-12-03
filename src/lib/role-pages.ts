@@ -205,6 +205,20 @@ export function money(n: number, period: 'year' | 'hour'): string {
 // employers, so no thin or one-company pages.
 export const MIN_STATE_JOBS = 10
 export const MIN_STATE_EMPLOYERS = 3
+/** One employer can't be most of a state page, or it's a single company's store list, not a market. */
+export const MAX_TOP_EMPLOYER_SHARE = 0.75
+
+/** Enough jobs, enough employers, and no one employer over MAX_TOP_EMPLOYER_SHARE of them. */
+export function stateQualifies(companies: string[]): boolean {
+  if (companies.length < MIN_STATE_JOBS) return false
+  const per = new Map<string, number>()
+  for (const c of companies) {
+    const k = c.trim().toLowerCase()
+    per.set(k, (per.get(k) ?? 0) + 1)
+  }
+  if (per.size < MIN_STATE_EMPLOYERS) return false
+  return Math.max(...per.values()) / companies.length <= MAX_TOP_EMPLOYER_SHARE
+}
 
 const STATE_NAMES: Record<string, string> = Object.fromEntries(
   Object.entries(US_STATE_CODES).map(([name, code]) => [code, name.replace(/\b[a-z]/g, (ch) => ch.toUpperCase())]),
@@ -232,16 +246,15 @@ export interface RoleState {
 
 /** States with enough open jobs from enough employers for their own page, biggest first. */
 export function statesForRole(jobs: { usState: string | null; company: string }[]): RoleState[] {
-  const by = new Map<string, { n: number; employers: Set<string> }>()
+  const by = new Map<string, string[]>()
   for (const j of jobs) {
     if (!j.usState || !STATE_NAMES[j.usState]) continue
-    const b = by.get(j.usState) ?? { n: 0, employers: new Set<string>() }
-    b.n++
-    b.employers.add(j.company.trim().toLowerCase())
-    by.set(j.usState, b)
+    const list = by.get(j.usState) ?? []
+    list.push(j.company)
+    by.set(j.usState, list)
   }
   return [...by.entries()]
-    .filter(([, b]) => b.n >= MIN_STATE_JOBS && b.employers.size >= MIN_STATE_EMPLOYERS)
-    .map(([code, b]) => ({ code, slug: stateSlug(code)!, name: STATE_NAMES[code], count: b.n }))
+    .filter(([, companies]) => stateQualifies(companies))
+    .map(([code, companies]) => ({ code, slug: stateSlug(code)!, name: STATE_NAMES[code], count: companies.length }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
