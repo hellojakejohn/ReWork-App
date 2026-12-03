@@ -1,11 +1,13 @@
 "use client"
 
+import { useEffect } from "react"
 import { useSession } from "next-auth/react"
 import { CheckCircle, Sparkles } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PRO_FEATURES } from "@/lib/plans"
 import { NO_ACCESS } from "@/lib/entitlement-rules"
 import { OfferCards } from "@/components/billing/offer-cards"
+import { reportUpgradeView } from "@/lib/upgrade-view"
 
 interface UpgradeSheetProps {
   open: boolean
@@ -16,6 +18,10 @@ interface UpgradeSheetProps {
 /** Shown when a free user hits a limit (402 upgradeRequired) or picks a Pro-only feature. */
 export function UpgradeSheet({ open, onOpenChange, reason }: UpgradeSheetProps) {
   const { data: session } = useSession()
+  const signedIn = Boolean(session?.user?.id)
+  useEffect(() => {
+    if (open && signedIn) reportUpgradeView(reason)
+  }, [open, signedIn, reason])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-surface backdrop-blur-xl border border-input max-w-[640px] max-h-[90vh] overflow-y-auto">
