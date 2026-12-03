@@ -9,6 +9,7 @@ vi.mock('@/lib/track', () => ({ track: vi.fn(async () => {}) }))
 import { GET as keepalive } from '@/app/api/keepalive/route'
 import { GET as expire } from '@/app/api/cron/expire-entitlements/route'
 import { GET as pullJobs } from '@/app/api/cron/pull-jobs/route'
+import { GET as indexNow } from '@/app/api/cron/indexnow/route'
 
 const saved = process.env.CRON_SECRET
 afterEach(() => {
@@ -23,6 +24,7 @@ describe.each([
   ['keepalive', keepalive],
   ['expire-entitlements', expire],
   ['pull-jobs', pullJobs],
+  ['indexnow', indexNow],
 ])('%s cron auth', (_name, handler) => {
   it('refuses everyone when CRON_SECRET is unset', async () => {
     delete process.env.CRON_SECRET
