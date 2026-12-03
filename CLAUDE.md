@@ -57,8 +57,8 @@
 
 ## Rules
 - No em-dashes anywhere (code, comments, copy, docs). Concise, phone-sized replies
-- New branch, small commits, PR at the end; never push to main. Jake merges PRs himself
-- Ask before any spend, prod env change, merge, or DB migration (migrations are pasted by hand
+- New branch, small commits, PR at the end; never push to main. Claude merges its own PRs (merge commit) once CI is green (Jake, Dec 3 2026)
+- Ask before any spend, prod env change, or DB migration (migrations are pasted by hand
   in the Supabase SQL editor; never `prisma migrate deploy`)
 - Don't reopen settled decisions (docs/PROJECT.md lists them)
 - Secrets never go through chat; Jake pastes them into Vercel or the local env file
