@@ -15,8 +15,9 @@ const C = {
   tape: '#F7ECC4',
   sage: '#DCE8DE',
 }
-const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
-const SERIF = "Georgia, 'Times New Roman', serif"
+// Brand fonts first (Apple Mail and iOS load them when installed or linked), then safe fallbacks.
+const SANS = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+const SERIF = "Newsreader, Georgia, 'Times New Roman', serif"
 
 export function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
@@ -41,13 +42,13 @@ export interface EmailContent {
 
 function shell(preheader: string, body: string, f: Footer): string {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>ReWork</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>ReWork</title><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet"></head>
 <body style="margin:0;padding:0;background:${C.paper};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper};">
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-<tr><td style="padding:0 4px 16px;font-family:${SERIF};font-size:22px;color:${C.forest};"><a href="${esc(f.siteUrl)}" style="color:${C.forest};text-decoration:none;"><span style="color:#8FA295;">re</span>work</a></td></tr>
+<tr><td style="padding:0 4px 20px;"><a href="${esc(f.siteUrl)}" style="text-decoration:none;"><img src="${esc(f.siteUrl)}/brand/rework-logo-email.png" width="140" height="50" alt="rework" style="display:block;border:0;outline:none;width:140px;height:50px;font-family:${SERIF};font-size:22px;color:${C.forest};"></a></td></tr>
 ${body}
 <tr><td style="padding:24px 4px 0;font-family:${SANS};font-size:12px;line-height:18px;color:${C.faint};">
 ${esc(f.why)}<br>
