@@ -35,7 +35,7 @@ export type EventName =
   | 'token_burn_quote' // { nonce, amountRaw, decimals, priceUsd, expiresAt } deleted when claimed (src/lib/token-burn.ts)
   | 'token_burn' // { usd, days, priceUsd } a burn granted Pro
   | 'apply_started' // { applicationId } Apply pressed on the Result card; the extension fills that job's form (src/lib/apply-packet.ts)
-  | 'feed_match' // { resumeId, ok, searched, workdayJobs, pool, scored, extracted, fetched, skippedNoBudget, ms, feedUsd } one match run (src/lib/feed/feed-server.ts)
+  | 'feed_match' // { resumeId, ok, searched, workdayJobs, workdayErrors?, pool, scored, extracted, fetched, skippedNoBudget, ms, feedUsd } one match run (src/lib/feed/feed-server.ts)
   | 'fit_check_public' // { score, keywords, file, cached } one public fit check at /fit (no user; src/lib/public-fit.ts)
   | 'referral_joined' // {} a new user signed up through a friend's invite link (src/lib/referrals.ts)
   | 'partner_joined' // { code, days, blocked?: cap | ended } signed up through a partner's ?ref= link (src/lib/partners.ts)

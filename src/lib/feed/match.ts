@@ -59,6 +59,8 @@ export interface MatchDeps {
 export interface MatchRun {
   searched: string[]
   workdayJobs: number
+  /** Why Workday calls failed this run, e.g. "403x40 timeoutx8" (empty when none did). */
+  workdayErrors?: string
   usajobsJobs: number
   adzunaJobs: number
   pool: number
@@ -114,19 +116,34 @@ export const WORKDAY_BUDGET_MS = 20_000
  * many different jobs. One write for all of them at the end (each write is a round trip on a
  * one-connection pool), and nothing past the time budget.
  */
-export async function searchWorkday(db: Db, queries: string[], { fetchFn = fetch, boards = WORKDAY_BOARDS, now = new Date(), budgetMs = WORKDAY_BUDGET_MS } = {}): Promise<number> {
+/** Counts failed Workday calls by reason ("403", "timeout", "error", "budget"). */
+export type WorkdayFailures = Record<string, number>
+
+/** "403x40 timeoutx8", biggest first; "" when nothing failed. */
+export function workdayFailureLabel(f: WorkdayFailures): string {
+  return Object.entries(f)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([k, n]) => `${k}x${n}`)
+    .join(' ')
+}
+
+export async function searchWorkday(db: Db, queries: string[], { fetchFn = fetch, boards = WORKDAY_BOARDS, now = new Date(), budgetMs = WORKDAY_BUDGET_MS, failures = {} as WorkdayFailures } = {}): Promise<number> {
+  const fail = (why: string) => {
+    failures[why] = (failures[why] ?? 0) + 1
+  }
   const rows = new Map<string, ReturnType<typeof toJobRow>>()
   const tasks = boards.flatMap((b) => queries.map((t) => ({ b, t })))
   const stop = AbortSignal.timeout(budgetMs)
   await pool(tasks, 24, async ({ b, t }) => {
-    if (stop.aborted) return
+    if (stop.aborted) return fail('budget')
     try {
       const req = workdaySearchRequest(b, t)
       const res = await fetchFn(req.url, { method: 'POST', body: req.body, headers: WORKDAY_HEADERS, signal: AbortSignal.any([AbortSignal.timeout(10_000), stop]) })
-      if (!res.ok) return
+      if (!res.ok) return fail(String(res.status))
       for (const j of parseWorkdaySearch(b, await res.json(), now)) rows.set(j.key, toJobRow(j, now))
-    } catch {
+    } catch (e) {
       // One employer timing out never stops the rest.
+      fail((e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError' ? 'timeout' : 'error')
     }
   })
   if (rows.size) await syncBoard(db as never, 'workday:search', [...rows.values()], { complete: false, now })
@@ -163,12 +180,14 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
 
   const homeState = usState(resume.contact.location)
   // Workday employers, USAJOBS and Adzuna (each when its key is set) at the same time.
+  const workdayFailures: WorkdayFailures = {}
   const [workday, federal, adzuna] = await Promise.all([
-    searchWorkday(db, workdayQueries(run.searched, prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now }),
+    searchWorkday(db, workdayQueries(run.searched, prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now, failures: workdayFailures }),
     searchUsajobs(db, usajobsQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.usajobs === undefined ? usajobsConfigured() : deps.usajobs }),
     searchAdzuna(db, adzunaQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna }),
   ])
   run.workdayJobs = workday
+  run.workdayErrors = workdayFailureLabel(workdayFailures)
   run.usajobsJobs = federal
   run.adzunaJobs = adzuna
 
