@@ -39,7 +39,8 @@ async function build(kind: string, me: NonNullable<Awaited<ReturnType<typeof adm
     {
       firstName: firstName(me.name),
       jobs: SAMPLE_JOBS.map((j) => ({ ...j, tailorUrl: `${SITE_URL}/dashboard` })),
-      checked: await prisma.job.count({ where: { closedAt: null } }).catch(() => 33_000),
+      checked: await prisma.job.count({ where: { closedAt: null } }).catch(() => 0),
+      added: await prisma.job.count({ where: { closedAt: null, firstSeenAt: { gte: new Date(Date.now() - 7 * 86_400_000) } } }).catch(() => 0),
       followUpsDue: 2,
       trackerUrl: `${SITE_URL}/dashboard/tracker`,
       dashboardUrl: `${SITE_URL}/dashboard`,

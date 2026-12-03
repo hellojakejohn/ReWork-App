@@ -123,7 +123,7 @@ const JOB: WeeklyJob = {
 
 describe('the emails', () => {
   it('weekly: subject, escaped jobs, the tape, lift line, follow-ups, footer', () => {
-    const e = weeklyEmail({ firstName: 'Jake', jobs: [JOB, { ...JOB, title: 'Second', reach: 63 }], checked: 33_412, followUpsDue: 2, trackerUrl: 'https://t', dashboardUrl: 'https://d' }, FOOTER)
+    const e = weeklyEmail({ firstName: 'Jake', jobs: [JOB, { ...JOB, title: 'Second', reach: 63 }], checked: 33_412, added: 2_841, followUpsDue: 2, trackerUrl: 'https://t', dashboardUrl: 'https://d' }, FOOTER)
     expect(e.subject).toBe('Your measurements this week: 2 new jobs that fit')
     expect(e.html).toContain('Ops &lt;Coordinator&gt;')
     expect(e.html).toContain('Acme &amp; Co')
@@ -131,7 +131,7 @@ describe('the emails', () => {
     expect(e.html).toContain('62%')
     expect(e.html).toContain('Tailoring can lift this to 74%.')
     expect(e.html.match(/Tailoring can lift/g)).toHaveLength(1) // 63 is under +5
-    expect(e.html).toContain('33,000 open jobs')
+    expect(e.html).toContain('We checked 33,412 open jobs against your resume, 2,841 of them new this week.')
     expect(e.html).toContain('2 follow-ups due.')
     expect(e.html).toContain(FOOTER.unsubscribeUrl)
     expect(e.html).toContain(esc(FOOTER.mailingAddress))
