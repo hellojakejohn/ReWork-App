@@ -171,6 +171,11 @@ describe('the emails', () => {
     expect(plain.html).not.toContain('How it fits')
     expect(plain.html).not.toContain('Not on your resume yet')
   })
+  it('every email leads with the hosted PNG logo, never an SVG', () => {
+    const e = welcomeEmail({ firstName: null, dashboardUrl: 'https://d', freeTailors: 3 }, FOOTER)
+    expect(e.html).toContain(`<img src="${FOOTER.siteUrl}/brand/rework-logo-email.png" width="140" height="50" alt="rework"`)
+    expect(e.html).not.toMatch(/\.svg/)
+  })
   it('labels Adzuna ads with their linked logo text, and only those', () => {
     const e = weeklyEmail({ firstName: 'Jake', jobs: [JOB, { ...JOB, title: 'Warehouse Lead', adzuna: true }], checked: 100, followUpsDue: 0, trackerUrl: 'https://t', dashboardUrl: 'https://d' }, FOOTER)
     expect(e.html.match(/href="https:\/\/www\.adzuna\.com"/g)).toHaveLength(1)
