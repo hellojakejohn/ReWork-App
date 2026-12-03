@@ -391,7 +391,7 @@ export function MatchesPanel({
               style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}
             >
               <div className="flex items-start gap-3">
-                <span className={cn("mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", scoreTone(m.score))} title="Your match: the share of this job's key skills your resume already shows">
+                <span className={cn("mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", scoreTone(m.score))} title="Your match: how much of this job's key skills your resume already shows, with the skills the job needs most counting most">
                   <CountUp to={m.score} />%
                 </span>
                 <div className="min-w-0 flex-1">

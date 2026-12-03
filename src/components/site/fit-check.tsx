@@ -182,6 +182,7 @@ function Result({ result }: { result: FitResult }) {
           <p id="fit-result" className="font-serif text-6xl font-medium tabular-nums text-text">
             {result.score}%
           </p>
+          <p className="mt-1 text-xs text-text-muted">Skill match, weighted toward what this job needs most</p>
         </div>
         <div className="max-w-md">
           <p className="font-serif text-2xl font-semibold text-text">{v.title}</p>

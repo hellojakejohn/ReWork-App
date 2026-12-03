@@ -12,7 +12,10 @@ import { track } from '@/lib/track'
 import { weightedScore } from '@/lib/keyword-coverage'
 import { skillDemand } from '@/lib/skill-demand'
 import { matchForResume } from '@/lib/feed/feed-server'
-import { isWorkplace } from '@/lib/feed/match'
+import { isWorkplace, searchTitles } from '@/lib/feed/match'
+import { matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
+import { yearsOf } from '@/lib/feed/prefilter'
+import { masterToParsed } from '@/lib/master-resume'
 import { mailingAddress, weeklyMode, type WeeklyMode } from './config'
 import { claimWeekly, getEmailPrefs } from './prefs'
 import { sendEmail } from './send'
@@ -72,6 +75,14 @@ async function lastActive(userIds: string[], now: Date): Promise<Map<string, Dat
   return new Map(rows.filter((r) => r.userId && r._max.createdAt).map((r) => [r.userId!, r._max.createdAt!]))
 }
 
+/** What "why it fits" compares against: the titles they search for and their years, same as the dashboard. */
+async function whoFor(resumeId: string): Promise<{ wanted: string[]; years: number } | null> {
+  const [resume, prefs] = await Promise.all([prisma.resume.findUnique({ where: { id: resumeId } }), prisma.feedPrefs.findUnique({ where: { resumeId }, select: { targetTitles: true } }).catch(() => null)])
+  if (!resume) return null
+  const parsed = masterToParsed(resume)
+  return { wanted: searchTitles(parsed, { targetTitles: prefs?.targetTitles ?? [], workplace: 'both' }), years: yearsOf(parsed) }
+}
+
 /** The email for one person (also the /admin preview). Null when there's nothing new. */
 export async function buildWeekly(userId: string, resumeId: string, name: string | null, since: Date, now = new Date(), cadence: Cadence = 'weekly'): Promise<{ content: EmailContent; jobs: number } | null> {
   const matches = await prisma.jobMatch.findMany({
@@ -82,12 +93,13 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
   })
   const picked = pickWeeklyJobs(matches, since, WEEKLY_JOBS)
   if (picked.length === 0) return null
-  const [checked, followUpsDue, open] = await Promise.all([
+  const [checked, followUpsDue, open, who] = await Promise.all([
     prisma.job.count({ where: { closedAt: null } }),
     prisma.jobApplication.count({ where: { userId, status: 'APPLIED', followUpAt: { lte: now } } }).catch(() => 0),
     prisma.jobMatch
       .findMany({ where: { userId, resumeId, dismissedAt: null, job: { closedAt: null } }, orderBy: [{ rank: 'desc' }], take: 50, select: { missing: true, score: true } })
       .catch(() => [] as { missing: string[]; score: number }[]),
+    whoFor(resumeId).catch(() => null),
   ])
   // Only worth a line when one skill blocks several jobs.
   const gap = skillDemand(open.map((m) => ({ missing: m.missing ?? [], score: m.score ?? 0 })), 1, 3)[0] ?? null
@@ -102,6 +114,8 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     score: m.score,
     reach: Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])),
     present: m.present,
+    why: who ? matchWhyText(matchWhy(m.job.title, m, who.wanted, who.years)) : undefined,
+    missing: (m.missing ?? []).slice(0, 2),
     tailorUrl: `${SITE_URL}/dashboard?match=${encodeURIComponent(m.id)}&${utm}`,
   }))
   const content = weeklyEmail(

@@ -92,6 +92,10 @@ export interface WeeklyJob {
   reach: number
   /** Job keywords the resume already shows, most important first. */
   present: string[]
+  /** How it fits, one line (src/lib/feed/match-reasons.ts matchWhyText). */
+  why?: string
+  /** Up to 2 key skills the resume doesn't show, most important first. */
+  missing?: string[]
   /** Opens this job on the Job card, ready to tailor. */
   tailorUrl: string
 }
@@ -134,12 +138,15 @@ export function weeklyEmail(d: WeeklyData, f: Footer): EmailContent {
     .map((j) => {
       const meta = [j.company, place(j), j.payLabel].filter(Boolean).map((s) => esc(String(s))).join(' &middot; ')
       const skills = j.present.slice(0, 4)
-      const lift = j.reach >= j.score + 5 ? `<div style="padding-top:4px;font-family:${SANS};font-size:12px;color:${C.muted};">Tailoring can lift this to ${j.reach}%.</div>` : ''
+      const lift = `<div style="padding-top:4px;font-family:${SANS};font-size:12px;color:${C.muted};">Skill match, weighted toward what this job needs most.${j.reach >= j.score + 5 ? ` Tailoring can lift this to ${j.reach}%.` : ''}</div>`
       return `<tr><td style="padding:0 0 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border:1px solid ${C.border};border-radius:12px;"><tr><td style="padding:16px;">
 <div style="font-family:${SERIF};font-size:18px;line-height:24px;color:${C.forest};">${esc(j.title)}</div>
 <div style="padding:2px 0 12px;font-family:${SANS};font-size:13px;color:${C.muted};">${meta}</div>
 ${j.adzuna ? adzunaLabel() : ''}${tape(j.score)}${lift}
-${skills.length ? `<div style="padding:10px 0 12px;font-family:${SANS};font-size:12px;color:${C.muted};">You already show: ${skills.map((s) => `<span style="display:inline-block;background:${C.sage};color:${C.forest};border-radius:999px;padding:2px 8px;margin:2px 2px 0 0;">${esc(s)}</span>`).join('')}</div>` : '<div style="height:12px;"></div>'}
+${j.why ? `<div style="padding:10px 0 0;font-family:${SANS};font-size:13px;line-height:19px;color:${C.forest};"><strong>How it fits:</strong> ${esc(j.why)}</div>` : ''}
+${skills.length ? `<div style="padding:10px 0 0;font-family:${SANS};font-size:12px;color:${C.muted};">You already show: ${skills.map((s) => `<span style="display:inline-block;background:${C.sage};color:${C.forest};border-radius:999px;padding:2px 8px;margin:2px 2px 0 0;">${esc(s)}</span>`).join('')}</div>` : ''}
+${j.missing?.length ? `<div style="padding:8px 0 0;font-family:${SANS};font-size:12px;color:${C.muted};">Not on your resume yet: ${esc(j.missing.join(', '))}</div>` : ''}
+<div style="height:12px;"></div>
 ${button(j.tailorUrl, 'Tailor for this job')}
 </td></tr></table></td></tr>`
     })
@@ -159,13 +166,13 @@ ${button(j.tailorUrl, 'Tailor for this job')}
 ${followUps}
 ${cards}
 ${gap}
-<tr><td style="padding:4px 4px 0;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">The % is how many of the job's own words your resume already uses. Every tailor is checked against your resume: nothing invented. <a href="${esc(d.dashboardUrl)}" style="color:${C.accent};">See all your matches</a></td></tr>`
+<tr><td style="padding:4px 4px 0;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">How the % works: we pull each job's key skills from the posting and rank them by how much the job leans on them. The % is how much of that your resume already shows, with the top skills counting most. It's the same score as Fit Check. Tailoring adds what you show in other words, and every tailor is checked against your resume: nothing invented. <a href="${esc(d.dashboardUrl)}" style="color:${C.accent};">See all your matches</a></td></tr>`
 
   const text =
     `${hello}\n${intro}\n\n` +
     (d.followUpsDue > 0 ? `${d.followUpsDue} follow-up${d.followUpsDue === 1 ? '' : 's'} due: ${d.trackerUrl}\n\n` : '') +
     d.jobs
-      .map((j) => `${j.title}\n${[j.company, place(j), j.payLabel].filter(Boolean).join(' / ')}\nMatch: ${j.score}%${j.present.length ? ` (you show ${j.present.slice(0, 4).join(', ')})` : ''}\nTailor for this job: ${j.tailorUrl}\n`)
+      .map((j) => `${j.title}\n${[j.company, place(j), j.payLabel].filter(Boolean).join(' / ')}\nSkill match: ${j.score}% (weighted toward what this job needs most)${j.present.length ? ` (you show ${j.present.slice(0, 4).join(', ')})` : ''}\n${j.why ? `How it fits: ${j.why}\n` : ''}${j.missing?.length ? `Not on your resume yet: ${j.missing.join(', ')}\n` : ''}Tailor for this job: ${j.tailorUrl}\n`)
       .join('\n') +
     (gapLine ? `\n${gapLine} See what it would take: ${d.dashboardUrl}\n` : '') +
     `\nSee all your matches: ${d.dashboardUrl}\n` +
