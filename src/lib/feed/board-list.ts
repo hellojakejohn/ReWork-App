@@ -29,11 +29,16 @@ const GREENHOUSE = [
     // warehouses, schools and child care.
     'convenientmd', 'midihealth', 'charliehealth', 'reformation', 'aloyoga', 'shipmonk',
     'uberfreight', 'achievementfirst', 'wonderschool',
+    // Dec 3 (checked live, US openings): fleet safety sales and support, rewards app, therapy
+    // practices, women's health clinics. Added to fill in for Workday, which blocks our servers.
+    'gomotive', 'fetch', 'twochairs', 'mavenclinic',
 ]
 const LEVER = [
     'palantir', 'spotify', 'zoox', 'gopuff', 'jumpcloud', 'anchorage', 'ro', 'veeva', 'tala',
     'lyrahealth', 'pointclickcare', 'everlywell', 'aledade', 'grailbio',
     'arrivelogistics',
+    // Dec 3 (checked live): care navigation, investing support, pet care.
+    'includedhealth', 'wealthfront', 'rover',
 ]
 const ASHBY = [
     'ramp', 'notion', 'linear', 'openai', 'supabase', 'posthog', 'replit', 'cursor', 'ashby',
@@ -43,6 +48,8 @@ const ASHBY = [
     'headway', 'commure', 'vanta', 'drata', 'sentry', 'attio',
     // Nov 22 (checked live): eating disorder and psychiatry clinics.
     'equip', 'talkiatry',
+    // Dec 3 (checked live): therapy networks, contract AI training work, primary care.
+    'sondermind', 'mercor', 'rula', 'sesame',
 ]
 
 export const LIST_BOARDS: Board[] = [
