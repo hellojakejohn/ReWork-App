@@ -37,3 +37,14 @@ export function matchWhy(
 
   return { title: { fit, wanted: bestTitle }, skills, level }
 }
+
+const TITLE_FIT_TEXT = { close: 'Title matches', partly: 'Title partly matches', different: 'Different title' } as const
+
+/** The same reasons as one plain line, for email: "Title matches your Operations Coordinator search · 6 of 9 key skills, 2 more in other words · Senior role, fits your 6 years". */
+export function matchWhyText(w: MatchWhy): string {
+  const title = w.title.wanted && w.title.fit !== 'different' ? `${TITLE_FIT_TEXT[w.title.fit]} your ${w.title.wanted} search` : TITLE_FIT_TEXT[w.title.fit]
+  const skills = w.skills.of > 0 ? `${w.skills.have} of ${w.skills.of} key skills${w.skills.other > 0 ? `, ${w.skills.other} more in other words` : ''}` : ''
+  // "No level in the title" says nothing useful in an email.
+  const level = w.level.note === 'No level in the title' ? '' : w.level.note
+  return [title, skills, level].filter(Boolean).join(' \u00b7 ')
+}

@@ -160,6 +160,17 @@ describe('the emails', () => {
     expect(e.html).toContain(FOOTER.unsubscribeUrl)
     expect(e.text).toContain('Start with your resume: https://d')
   })
+  it('shows why it fits and what is missing, only when given', () => {
+    const base = { firstName: null, checked: 900, followUpsDue: 0, trackerUrl: 't', dashboardUrl: 'https://d' }
+    const e = weeklyEmail({ ...base, jobs: [{ ...JOB, why: 'Title matches & more', missing: ['Salesforce', 'HIPAA'] }] }, FOOTER)
+    expect(e.html).toContain('<strong>How it fits:</strong> Title matches &amp; more')
+    expect(e.html).toContain('Not on your resume yet: Salesforce, HIPAA')
+    expect(e.text).toContain('How it fits: Title matches & more')
+    expect(e.text).toContain('Not on your resume yet: Salesforce, HIPAA')
+    const plain = weeklyEmail({ ...base, jobs: [JOB] }, FOOTER)
+    expect(plain.html).not.toContain('How it fits')
+    expect(plain.html).not.toContain('Not on your resume yet')
+  })
   it('labels Adzuna ads with their linked logo text, and only those', () => {
     const e = weeklyEmail({ firstName: 'Jake', jobs: [JOB, { ...JOB, title: 'Warehouse Lead', adzuna: true }], checked: 100, followUpsDue: 0, trackerUrl: 'https://t', dashboardUrl: 'https://d' }, FOOTER)
     expect(e.html.match(/href="https:\/\/www\.adzuna\.com"/g)).toHaveLength(1)

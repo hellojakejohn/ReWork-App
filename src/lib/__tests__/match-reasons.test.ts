@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchWhy } from '@/lib/feed/match-reasons'
+import { matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
 
 const m = (present: string[], related: string[] = [], missing: string[] = []) => ({ present, related, missing })
 
@@ -23,5 +23,16 @@ describe('matchWhy', () => {
 
   it('says "1 year", not "1 years"', () => {
     expect(matchWhy('Lead Barista', m([]), ['Barista'], 1).level.note).toBe('Senior role, your resume shows 1 year')
+  })
+})
+
+describe('matchWhyText', () => {
+  it('reads as one line for the email', () => {
+    const w = matchWhy('Senior Operations Coordinator', m(['a', 'b', 'c'], ['d'], ['e']), ['Operations Coordinator'], 6)
+    expect(matchWhyText(w)).toBe('Title matches your Operations Coordinator search \u00b7 3 of 5 key skills, 1 more in other words \u00b7 Senior role, fits your 6 years')
+  })
+  it('drops the empty level note and a different title has no search name', () => {
+    const w = matchWhy('Registered Nurse', m(['a']), ['Operations Coordinator'], 4)
+    expect(matchWhyText(w)).toBe('Different title \u00b7 1 of 1 key skills')
   })
 })
