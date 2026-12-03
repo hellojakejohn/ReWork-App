@@ -111,6 +111,9 @@ const WORKDAY_HEADERS = { 'content-type': 'application/json', accept: 'applicati
 /** How long the whole Workday step may take: slow or down employers are skipped, not waited on. */
 export const WORKDAY_BUDGET_MS = 20_000
 
+/** Refusals (429/403) with no success yet before the rest of the Workday calls are skipped. */
+export const WORKDAY_BLOCKED_STOP = 30
+
 /**
  * Step 1: ask every Workday employer for these searches, and keep what comes back. Returns how
  * many different jobs. One write for all of them at the end (each write is a round trip on a
@@ -134,12 +137,19 @@ export async function searchWorkday(db: Db, queries: string[], { fetchFn = fetch
   const rows = new Map<string, ReturnType<typeof toJobRow>>()
   const tasks = boards.flatMap((b) => queries.map((t) => ({ b, t })))
   const stop = AbortSignal.timeout(budgetMs)
+  // Workday sits behind one Cloudflare front door: when the first answers are all 429/403, the
+  // rest will be too, and hundreds more calls only lengthen the user's wait and the block.
+  let ok = 0
+  let blocked = 0
   await pool(tasks, 24, async ({ b, t }) => {
     if (stop.aborted) return fail('budget')
+    if (!ok && blocked >= WORKDAY_BLOCKED_STOP) return fail('skipped')
     try {
       const req = workdaySearchRequest(b, t)
       const res = await fetchFn(req.url, { method: 'POST', body: req.body, headers: WORKDAY_HEADERS, signal: AbortSignal.any([AbortSignal.timeout(10_000), stop]) })
+      if (res.status === 429 || res.status === 403) blocked++
       if (!res.ok) return fail(String(res.status))
+      ok++
       for (const j of parseWorkdaySearch(b, await res.json(), now)) rows.set(j.key, toJobRow(j, now))
     } catch (e) {
       // One employer timing out never stops the rest.

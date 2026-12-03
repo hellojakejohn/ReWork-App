@@ -215,4 +215,24 @@ describe('searchWorkday', () => {
     expect(workdayFailureLabel(failures)).toBe('403x2 429x1 errorx1')
     expect(workdayFailureLabel({})).toBe('')
   })
+
+  it('stops asking once Workday refuses everything, instead of waiting out hundreds of calls', async () => {
+    const { db } = fakeDb()
+    const fetchFn = vi.fn(async () => new Response('blocked', { status: 429 })) as unknown as typeof fetch
+    const failures: Record<string, number> = {}
+    const boards = Array.from({ length: 50 }, (_, i) => ({ ...board, tenant: `t${i}`, host: `t${i}.wd1.myworkdayjobs.com` }))
+    const n = await searchWorkday(db as never, ['a', 'b', 'c'], { fetchFn, boards, failures })
+    expect(n).toBe(0)
+    expect((fetchFn as unknown as { mock: { calls: unknown[] } }).mock.calls.length).toBeLessThan(60)
+    expect(failures.skipped).toBeGreaterThan(90)
+  })
+
+  it('keeps going when some employers answer', async () => {
+    const { db } = fakeDb()
+    let call = 0
+    const fetchFn = vi.fn(async () => (++call % 2 ? new Response(JSON.stringify(page(1))) : new Response('no', { status: 429 }))) as unknown as typeof fetch
+    const boards = Array.from({ length: 50 }, (_, i) => ({ ...board, tenant: `t${i}`, host: `t${i}.wd1.myworkdayjobs.com` }))
+    await searchWorkday(db as never, ['a', 'b', 'c'], { fetchFn, boards })
+    expect(call).toBe(150)
+  })
 })
