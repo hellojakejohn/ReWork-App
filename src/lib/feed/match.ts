@@ -102,6 +102,28 @@ export function matchRank(reach: number, titleFit: number): number {
   return reach + Math.round(titleFit / 2)
 }
 
+/**
+ * One title that names several roles, split into each: "Marketing, Website & CRM Operations"
+ * -> Marketing Operations, Website Operations, CRM Operations. The last part's last word is
+ * the shared role. Plain titles stay as they are. Also fixes a glued "&or" ("&orCRM").
+ */
+export function expandTitles(titles: string[]): string[] {
+  const out: string[] = []
+  for (const raw of titles) {
+    const t = raw.replace(/&\s*or(?=[A-Z\s])/g, '&').replace(/\s+/g, ' ').trim()
+    const parts = t.split(/\s*(?:,|&|\/|\band\b|\bor\b)\s*/i).map((p) => p.trim()).filter(Boolean)
+    // Only a comma or slash says "several roles": "Health & Safety Manager" is one.
+    if (parts.length < 2 || !/[,/]/.test(t)) {
+      if (t) out.push(t)
+      continue
+    }
+    const last = parts[parts.length - 1]
+    const role = last.split(' ').length > 1 ? last.split(' ').slice(-1)[0] : ''
+    for (const p of parts) out.push(role && !p.toLowerCase().endsWith(role.toLowerCase()) ? `${p} ${role}` : p)
+  }
+  return [...new Set(out)]
+}
+
 /** What we search for: their target titles, else their latest job title. */
 export function searchTitles(resume: ParsedResume, prefs: MatchPrefs): string[] {
   const own = prefs.targetTitles.map((t) => t.trim()).filter(Boolean)
@@ -236,12 +258,14 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // Adzuna searches their own country when it covers it.
   const workdayFailures: WorkdayFailures = {}
   const adzunaCc = abroad ? adzunaCountry(abroad) : 'us'
+  // Search engines get one title per role ("Marketing, Website & CRM Operations" is three).
+  const queries = expandTitles(run.searched).slice(0, 3)
   const [workday, federal, adzuna, remoteBoard] = await Promise.all([
     abroad ? 0 : searchWorkday(db, workdayQueries(run.searched, prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now, failures: workdayFailures }),
     abroad ? 0 : searchUsajobs(db, usajobsQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.usajobs === undefined ? usajobsConfigured() : deps.usajobs }),
-    adzunaCc ? searchAdzuna(db, adzunaQueries(run.searched, prefs.workplace, homeState, adzunaCc), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna }) : 0,
+    adzunaCc ? searchAdzuna(db, adzunaQueries(queries, prefs.workplace, homeState, adzunaCc), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna }) : 0,
     // Remote jobs open to their country (theirs or the US). Not for near-only.
-    deps.himalayas === false || prefs.workplace === 'near' ? 0 : searchHimalayas(db, himalayasQueries(run.searched, country ?? 'us'), { fetchFn, now }),
+    deps.himalayas === false || prefs.workplace === 'near' ? 0 : searchHimalayas(db, himalayasQueries(queries, country ?? 'us'), { fetchFn, now }),
   ])
   run.workdayJobs = workday
   run.workdayErrors = workdayFailureLabel(workdayFailures)
@@ -250,7 +274,7 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   run.himalayasJobs = remoteBoard
 
   // Step 2a: titles only, everything open in their area.
-  const profilePrefs = { targetTitles: prefs.targetTitles.filter((t) => t.trim()) }
+  const profilePrefs = { targetTitles: expandTitles(prefs.targetTitles.filter((t) => t.trim())) }
   const profile = resumeProfile(resume, profilePrefs)
   const entry = wantsEntry(profilePrefs.targetTitles, profile.years)
   // Rank points for where the job is: 0, or MAYBE_PLACE for a bare "Remote" shown to someone abroad.

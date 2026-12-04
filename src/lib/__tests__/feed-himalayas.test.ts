@@ -69,3 +69,15 @@ describe('himalayas', () => {
     expect(await searchHimalayas(db as never, himalayasQueries(['x'], 'us'), { fetchFn, now })).toBe(0)
   })
 })
+
+describe('himalayasLocation, long lists', () => {
+  it('puts their country first and names the regions', () => {
+    const many = ['Afghanistan', 'Albania', 'Brazil', 'Canada', 'Denmark', 'Egypt', 'India', 'Italy']
+    const loc = himalayasLocation(many, 'Italy')
+    expect(loc.startsWith('Remote - Italy, Afghanistan')).toBe(true)
+    expect(loc).toContain('+3 more')
+    expect(abroadFit({ location: loc, remote: true }, 'it', 'remote')).toBe('sure')
+    // India is past the cut, but APAC is named.
+    expect(abroadFit({ location: loc, remote: true }, 'in', 'remote')).toBe('sure')
+  })
+})

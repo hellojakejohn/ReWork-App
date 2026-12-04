@@ -118,6 +118,16 @@ export function openToPerson(o: OpenTo, country: string): boolean {
   return o.regions.some((r) => regions.includes(r))
 }
 
+/** The regions a list of country names covers ("Italy", "India" -> europe, emea, apac). */
+export function regionsOf(names: string[]): Region[] {
+  const out = new Set<Region>()
+  for (const n of names) for (const c of namedCountries(n)) for (const r of BY_CODE.get(c)?.regions ?? []) out.add(r)
+  return [...out]
+}
+
+const REGION_WORD: Record<Region, string> = { europe: 'Europe', emea: 'EMEA', apac: 'APAC', latam: 'LATAM', americas: 'Americas' }
+export const regionWord = (r: Region) => REGION_WORD[r]
+
 /** A country's English name, for messages ("it" -> "Italy"). */
 export function countryName(code: string): string {
   const n = BY_CODE.get(code)?.names[0] ?? code
