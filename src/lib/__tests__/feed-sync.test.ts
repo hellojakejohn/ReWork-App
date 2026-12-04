@@ -9,7 +9,8 @@ function fakeDb(initial: Row[] = []) {
   const rows = new Map<string, Row>(initial.map((r) => [r.id, { closedAt: null, ...r }]))
   const match = (where: { board?: string; id?: { in: string[] } }) => [...rows.values()].filter((r) => (where.board ? r.board === where.board : true) && (where.id ? where.id.in.includes(r.id) : true))
   const job = {
-    findMany: async ({ where }: { where: { board?: string; id?: { in: string[] } } }) => match(where).map((r) => ({ id: r.id, closedAt: r.closedAt ?? null })),
+    findMany: async ({ where }: { where: { board?: string; id?: { in: string[] } } }) => match(where).map((r) => ({ id: r.id, closedAt: r.closedAt ?? null, location: r.location })),
+    update: async ({ where, data }: { where: { id: string }; data: Partial<Row> }) => Object.assign(rows.get(where.id)!, data),
     createMany: async ({ data }: { data: Row[] }) => {
       for (const d of data) if (!rows.has(d.id)) rows.set(d.id, { closedAt: null, ...d })
       return { count: data.length }
@@ -54,6 +55,14 @@ describe('syncBoard', () => {
     expect(r).toMatchObject({ added: 0, closed: 0, reopened: 1 })
     expect(rows.get('a')?.closedAt).toBeNull()
     expect(rows.get('b')?.closedAt).toBeNull()
+  })
+  it('rewrites the place of a seen job only when asked', async () => {
+    const { db, rows } = fakeDb([row('a')])
+    const moved = { ...row('a'), location: 'Remote - Italy', country: 'it', usState: null } as JobRow
+    await syncBoard(db, 'greenhouse:acme', [moved], { complete: false, now })
+    expect(rows.get('a')?.location).toBe('Remote - US')
+    await syncBoard(db, 'greenhouse:acme', [moved], { complete: false, now, refreshPlace: true })
+    expect(rows.get('a')).toMatchObject({ location: 'Remote - Italy', country: 'it' })
   })
 })
 

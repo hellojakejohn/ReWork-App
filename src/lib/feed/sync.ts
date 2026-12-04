@@ -48,11 +48,22 @@ export interface SyncResult {
  * read), so anything missing has closed. Search results (Workday) pass false: absence there
  * means nothing.
  */
-export async function syncBoard(db: Db, board: string, rows: JobRow[], { complete, now = new Date() }: { complete: boolean; now?: Date }): Promise<SyncResult> {
+export async function syncBoard(
+  db: Db,
+  board: string,
+  rows: JobRow[],
+  { complete, now = new Date(), refreshPlace = false }: { complete: boolean; now?: Date; refreshPlace?: boolean }
+): Promise<SyncResult> {
   const ids = rows.map((r) => r.id)
-  const existing = new Map(
-    (await db.job.findMany({ where: complete ? { board } : { id: { in: ids } }, select: { id: true, closedAt: true } })).map((j) => [j.id, j.closedAt])
-  )
+  const found = await db.job.findMany({ where: complete ? { board } : { id: { in: ids } }, select: { id: true, closedAt: true, ...(refreshPlace ? { location: true } : {}) } })
+  const existing = new Map(found.map((j) => [j.id, j.closedAt]))
+  // A search source whose place text we've improved: rewrite rows still holding the old text.
+  if (refreshPlace) {
+    const was = new Map(found.map((j) => [j.id, (j as { location?: string }).location]))
+    for (const r of rows)
+      if (was.has(r.id) && was.get(r.id) !== r.location)
+        await db.job.update({ where: { id: r.id }, data: { location: r.location, remote: r.remote, usState: r.usState, country: r.country } })
+  }
   const fresh = rows.filter((r) => !existing.has(r.id))
   for (const part of chunks(fresh)) await db.job.createMany({ data: part, skipDuplicates: true })
 

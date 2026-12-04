@@ -140,6 +140,6 @@ export async function searchHimalayas(
       }
     })
   )
-  if (rows.size) await syncBoard(db as never, HIMALAYAS_BOARD, [...rows.values()], { complete: false, now })
+  if (rows.size) await syncBoard(db as never, HIMALAYAS_BOARD, [...rows.values()], { complete: false, now, refreshPlace: true })
   return rows.size
 }
