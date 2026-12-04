@@ -11,6 +11,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { syncBoard, toJobRow } from './sync'
 import type { FeedJob } from './boards'
+import { countryName, regionsOf, regionWord } from './region'
 
 type Json = any // eslint-disable-line @typescript-eslint/no-explicit-any
 type Db = Pick<PrismaClient, 'job'>
@@ -52,12 +53,21 @@ export function htmlText(html: string): string {
     .trim()
 }
 
-/** "Remote - Italy, Spain" from the countries they hire in; none = worldwide. */
-export function himalayasLocation(restrictions: unknown): string {
-  const list = Array.isArray(restrictions) ? restrictions.map(str).filter(Boolean) : []
+/**
+ * "Remote - Italy, Spain" from the countries they hire in; none = worldwide. A long list keeps
+ * the searched country first and says which regions it covers, so the region check still
+ * knows: "Remote - Italy, Albania, ... +80 more (Europe, EMEA, APAC)".
+ */
+export function himalayasLocation(restrictions: unknown, first?: string): string {
+  let list = Array.isArray(restrictions) ? restrictions.map(str).filter(Boolean) : []
   if (!list.length) return 'Remote, Worldwide'
-  const shown = list.length > 6 ? [...list.slice(0, 6), `+${list.length - 6} more`] : list
-  return `Remote - ${shown.join(', ')}`
+  if (first) {
+    const hit = list.find((c) => c.toLowerCase() === first.toLowerCase())
+    if (hit) list = [hit, ...list.filter((c) => c !== hit)]
+  }
+  if (list.length <= 6) return `Remote - ${list.join(', ')}`
+  const regions = regionsOf(list).map(regionWord)
+  return `Remote - ${list.slice(0, 5).join(', ')} +${list.length - 5} more${regions.length ? ` (${regions.join(', ')})` : ''}`
 }
 
 const PERIOD: Record<string, string> = { hourly: 'an hour', weekly: 'a week', fortnightly: 'every two weeks', monthly: 'a month', annual: 'a year' }
@@ -74,7 +84,7 @@ function payLine(j: Json): string {
 }
 
 /** The search answer as feed jobs. Apply links stay Himalayas' own (their terms). */
-export function parseHimalayas(data: Json, now = new Date()): (Omit<FeedJob, 'facts'> & { postedAt: Date | null; facts: FeedJob['facts'] })[] {
+export function parseHimalayas(data: Json, now = new Date(), country?: string): (Omit<FeedJob, 'facts'> & { postedAt: Date | null; facts: FeedJob['facts'] })[] {
   const jobs: Json[] = Array.isArray(data?.jobs) ? data.jobs : []
   const out: (Omit<FeedJob, 'facts'> & { postedAt: Date | null; facts: FeedJob['facts'] })[] = []
   for (const j of jobs) {
@@ -96,7 +106,7 @@ export function parseHimalayas(data: Json, now = new Date()): (Omit<FeedJob, 'fa
       source: HIMALAYAS_SOURCE,
       title: title.slice(0, 300),
       company: htmlText(str(j?.companyName)) || 'Company not listed',
-      location: himalayasLocation(j?.locationRestrictions),
+      location: himalayasLocation(j?.locationRestrictions, country ? countryName(country) : undefined),
       description: [head, htmlText(str(j?.description)) || htmlText(str(j?.excerpt))].filter(Boolean).join('\n\n'),
       url,
       postedAt,
@@ -123,7 +133,8 @@ export async function searchHimalayas(
       try {
         const res = await fetchFn(url, { headers: { accept: 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, signal: AbortSignal.timeout(12_000) })
         if (!res.ok) return
-        for (const j of parseHimalayas(await res.json(), now)) rows.set(j.key, toJobRow(j, now))
+        const cc = new URL(url).searchParams.get('country')?.toLowerCase()
+        for (const j of parseHimalayas(await res.json(), now, cc && cc !== 'us' ? cc : undefined)) rows.set(j.key, toJobRow(j, now))
       } catch {
         // Himalayas being slow or rate limited never stops the rest of the match.
       }
