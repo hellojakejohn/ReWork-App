@@ -148,7 +148,7 @@ export function usState(location: string): string | null {
 
 // Big US job cities that boards often list without a state.
 const US_CITIES: Record<string, string> = {
-  'san francisco': 'CA', 'los angeles': 'CA', 'palo alto': 'CA', 'mountain view': 'CA', 'menlo park': 'CA', 'san jose': 'CA', 'san diego': 'CA', 'costa mesa': 'CA',
+  'san francisco': 'CA', 'bay area': 'CA', 'silicon valley': 'CA', 'los angeles': 'CA', 'palo alto': 'CA', 'mountain view': 'CA', 'menlo park': 'CA', 'san jose': 'CA', 'san diego': 'CA', 'costa mesa': 'CA',
   'new york': 'NY', nyc: 'NY', seattle: 'WA', bellevue: 'WA', boston: 'MA', chicago: 'IL', austin: 'TX', dallas: 'TX', houston: 'TX', denver: 'CO',
   atlanta: 'GA', miami: 'FL', phoenix: 'AZ', portland: 'OR', minneapolis: 'MN', 'saint paul': 'MN', 'st. paul': 'MN', philadelphia: 'PA', pittsburgh: 'PA',
   nashville: 'TN', 'salt lake': 'UT', detroit: 'MI', reston: 'VA', arlington: 'VA',
@@ -164,7 +164,7 @@ export function isRemote(location: string, description = ''): boolean {
  */
 export function locationCountry(location: string): 'us' | 'other' | 'unknown' {
   if (usState(location) || /\b(united states|usa|u\.s\.?|us|americas|north america|nationwide)\b/i.test(location)) return 'us'
-  const rest = location.replace(/\b(remote|hybrid|in[- ]office|on[- ]site|onsite|anywhere|flexible|n\/a|multiple locations?|\d+ locations|various)\b/gi, '').replace(/[\s,;:()/|•-]+/g, '')
+  const rest = location.replace(/\b(remote|hybrid|in[- ]office|on[- ]site|onsite|anywhere|flexible|n\/a|multiple locations?|\d+ locations|various|worldwide|global|anywhere|international)\b/gi, '').replace(/[\s,;:()/|•-]+/g, '')
   return rest ? 'other' : 'unknown'
 }
 

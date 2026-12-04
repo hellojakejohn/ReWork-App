@@ -252,7 +252,7 @@ describe('runMatch: who the list is for', () => {
   const job = (id: string, title: string, location: string, extra: Row = {}) => ({
     id, source: 'greenhouse', board: 'greenhouse:a', company: `Co ${id}`, title, location, remote: /remote/i.test(location), description: text, url: id, keywords, ...extra,
   })
-  const quiet = { fetchFn: (async () => new Response('{}', { status: 404 })) as unknown as typeof fetch, extract: vi.fn(async () => keywords), workdayBoards: [], usajobs: null, adzuna: null }
+  const quiet = { fetchFn: (async () => new Response('{}', { status: 404 })) as unknown as typeof fetch, extract: vi.fn(async () => keywords), workdayBoards: [], usajobs: null, adzuna: null, himalayas: false }
 
   it('shows someone in Italy remote jobs open to Europe, not US-only ones, and a bare Remote lower', async () => {
     const { db, matches } = fakeDb([

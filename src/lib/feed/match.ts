@@ -17,6 +17,8 @@ import { WORKDAY_BOARDS } from './board-list'
 import { matchWhy, type MatchWhy } from './match-reasons'
 import { levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
 import { abroadFit, personCountry } from './region'
+import { viaOf } from './sources'
+import { himalayasQueries, searchHimalayas } from './himalayas'
 import { syncBoard, toJobRow } from './sync'
 import { payFromText } from '@/lib/pay'
 import { searchUsajobs, usajobsConfigured, usajobsQueries } from './usajobs'
@@ -56,6 +58,8 @@ export interface MatchDeps {
   usajobs?: { key: string; email: string } | null
   /** Adzuna keys; null turns it off (tests). Default: from the env. */
   adzuna?: AdzunaAuth | null
+  /** false turns Himalayas off (tests). Default on. */
+  himalayas?: boolean
   now?: Date
 }
 
@@ -66,6 +70,7 @@ export interface MatchRun {
   workdayErrors?: string
   usajobsJobs: number
   adzunaJobs: number
+  himalayasJobs: number
   /** Where the person lives when it isn't the US ("it"): their list is remote jobs open to them. */
   abroad?: string
   pool: number
@@ -166,7 +171,7 @@ export async function searchWorkday(db: Db, queries: string[], { fetchFn = fetch
 }
 
 /** Rank points off a remote job that doesn't say who it's open to (often US-only). */
-export const MAYBE_PLACE = -15
+export const MAYBE_PLACE = -25
 
 /**
  * Someone outside the US: everything that isn't in the US, remote or on-site. abroadFit then
@@ -205,7 +210,7 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   const started = Date.now()
   const { db, fetchFn = fetch, extract = (j) => extractJobKeywords(j), canSpend = () => true, now = new Date() } = deps
   const { userId, resumeId, resume, prefs } = input
-  const run: MatchRun = { searched: searchTitles(resume, prefs), workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
+  const run: MatchRun = { searched: searchTitles(resume, prefs), workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, himalayasJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
 
   const country = personCountry(resume.contact.location)
   const abroad = country && country !== 'us' ? country : null
@@ -216,15 +221,18 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // Adzuna searches their own country when it covers it.
   const workdayFailures: WorkdayFailures = {}
   const adzunaCc = abroad ? adzunaCountry(abroad) : 'us'
-  const [workday, federal, adzuna] = await Promise.all([
+  const [workday, federal, adzuna, remoteBoard] = await Promise.all([
     abroad ? 0 : searchWorkday(db, workdayQueries(run.searched, prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now, failures: workdayFailures }),
     abroad ? 0 : searchUsajobs(db, usajobsQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.usajobs === undefined ? usajobsConfigured() : deps.usajobs }),
     adzunaCc ? searchAdzuna(db, adzunaQueries(run.searched, prefs.workplace, homeState, adzunaCc), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna }) : 0,
+    // Remote jobs open to their country (theirs or the US). Not for near-only.
+    deps.himalayas === false || prefs.workplace === 'near' ? 0 : searchHimalayas(db, himalayasQueries(run.searched, country ?? 'us'), { fetchFn, now }),
   ])
   run.workdayJobs = workday
   run.workdayErrors = workdayFailureLabel(workdayFailures)
   run.usajobsJobs = federal
   run.adzunaJobs = adzuna
+  run.himalayasJobs = remoteBoard
 
   // Step 2a: titles only, everything open in their area.
   const profilePrefs = { targetTitles: prefs.targetTitles.filter((t) => t.trim()) }
@@ -381,7 +389,7 @@ export async function listMatches(
       visa: { post: postSponsorship(description ?? ''), h1b: h1bRecord(job.company) },
       ...(who ? { why: matchWhy(job.title, m, who.wanted, who.years) } : {}),
       // Ads found through a job search engine say where they came from (Adzuna's terms).
-      job: { ...job, postedAt: job.postedAt?.toISOString() ?? null, via: source === 'adzuna' ? 'Adzuna' : null },
+      job: { ...job, postedAt: job.postedAt?.toISOString() ?? null, via: viaOf(source) },
     })),
   }
 }
