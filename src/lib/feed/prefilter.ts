@@ -9,6 +9,8 @@ export interface FeedPrefs {
   targetTitles?: string[]
   /** Accept on-site jobs only near home (same US state). Remote is always fine. */
   onsiteNearHomeOnly?: boolean
+  /** They live outside the US: jobs elsewhere are theirs (region.ts decides which). */
+  abroad?: boolean
 }
 
 export interface ResumeProfile {
@@ -65,6 +67,24 @@ const ROLE_WORDS = new Set([
 // Senior titles a person with fewer years is unlikely to land (they still see them lower).
 export const SENIOR_RE = /\b(senior|sr\.?|staff|principal|lead|head of|director|vp|vice president|chief)\b/i
 export const JUNIOR_RE = /\b(intern|internship|new grad|junior|jr\.?|entry[- ]level|apprentice)\b/i
+const VERY_SENIOR_RE = /\b(staff|principal|distinguished|director|head of|vp|vice president|chief)\b/i
+
+/** Someone looking for a first job: under 2 years, or a target title that says intern or junior. */
+export function wantsEntry(targetTitles: string[], years: number): boolean {
+  return years < 2 || targetTitles.some((t) => JUNIOR_RE.test(t))
+}
+
+/**
+ * Rank points for how well a job's level fits the person. A student sees internships first and
+ * Staff roles last; someone with 8 years doesn't see internships first. Order only: the Job
+ * match % never changes.
+ */
+export function levelAdjust(jobTitle: string, years: number, entry: boolean): number {
+  if (VERY_SENIOR_RE.test(jobTitle)) return years >= 8 ? 0 : years >= 5 ? -10 : -30
+  if (SENIOR_RE.test(jobTitle)) return years >= 5 ? 0 : entry ? -30 : -15
+  if (JUNIOR_RE.test(jobTitle)) return entry ? 10 : years >= 3 ? -15 : 0
+  return 0
+}
 
 export function titleWords(title: string): string[] {
   return title
@@ -161,9 +181,32 @@ export function yearsOf(resume: ParsedResume, now = new Date()): number {
   return Math.round(months / 12)
 }
 
+/**
+ * The skills in one skills line. Most are one term ("Python"), but some resumes write
+ * sentences: "Backend Development: Expertise in NestJS, Node.js, TypeScript" or "Excellent
+ * knowledge of PHP". A sentence never shows up in a job post, so split it into its terms.
+ */
+export function skillTerms(item: string): string[] {
+  const t = item.trim()
+  if (t.split(/\s+/).length <= 4 && !/[:,;]/.test(t)) return [t]
+  return t
+    .replace(/^[^:]{1,40}:\s*/, '')
+    .split(/[,;()]|\band\b|\bor\b|\bwith\b|\bincluding\b|\busing\b|\blike\b/i)
+    .map((p) =>
+      p
+        .replace(/^\s*(?:(?:excellent|good|strong|solid|basic|deep|working)\s+)?(?:knowledge|understanding|experience|expertise|proficien(?:t|cy)|skilled|experienced|familiar(?:ity)?)\s+(?:of|in|with)\s+/i, '')
+        .replace(/^\s*(?:proficient|experienced|skilled)\s+in\s+/i, '')
+        .replace(/[.\s]+$/, '')
+        // "React Native apps" -> "React Native".
+        .replace(/\s+(?:apps?|applications?|websites?)$/i, '')
+        .trim()
+    )
+    .filter((p) => p.length > 1 && p.split(/\s+/).length <= 3)
+}
+
 export function resumeProfile(resume: ParsedResume, prefs: FeedPrefs = {}): ResumeProfile {
   const titles = prefs.targetTitles?.length ? prefs.targetTitles : resume.experience.slice(0, 2).map((e) => e.title)
-  const skills = [...new Set([...resume.skills.flatMap((g) => g.items), ...resume.projects.flatMap((p) => p.tech)].map((s) => s.trim()).filter(Boolean))]
+  const skills = [...new Set([...resume.skills.flatMap((g) => g.items.flatMap(skillTerms)), ...resume.projects.flatMap((p) => p.tech)].map((s) => s.trim()).filter(Boolean))]
   const kept = titles.filter((t) => titleWords(t).length)
   return {
     titleWords: new Set(titles.flatMap(titleWords)),
@@ -214,7 +257,7 @@ function roleWords(title: string): string[] {
 export function prescore(job: { title: string; location: string; description: string }, profile: ResumeProfile, prefs: FeedPrefs = {}): Prescore {
   const remote = isRemote(job.location, job.description)
   const base = { title: 0, skills: 0, skillHits: [] as string[], remote, score: 0 }
-  if (locationCountry(job.location) === 'other') return { ...base, dropped: 'outside the US' }
+  if (!prefs.abroad && locationCountry(job.location) === 'other') return { ...base, dropped: 'outside the US' }
   if (prefs.onsiteNearHomeOnly && !remote && profile.homeState && usState(job.location) !== profile.homeState) return { ...base, dropped: 'on-site, not near home' }
 
   const words = titleWords(job.title)

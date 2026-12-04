@@ -18,7 +18,14 @@ type Db = Pick<PrismaClient, 'job'>
 
 export const ADZUNA_BOARD = 'adzuna:search'
 export const ADZUNA_SOURCE = 'adzuna'
-const API = 'https://api.adzuna.com/v1/api/jobs/us/search/1'
+const api = (cc: string) => `https://api.adzuna.com/v1/api/jobs/${cc}/search/1`
+const API = api('us')
+/** Countries Adzuna searches, besides the US. */
+const ADZUNA_COUNTRIES = new Set(['gb', 'at', 'au', 'be', 'br', 'ca', 'ch', 'de', 'es', 'fr', 'in', 'it', 'mx', 'nl', 'nz', 'pl', 'sg', 'za'])
+/** Adzuna's country for someone living in `code`, or null when it doesn't cover it. */
+export function adzunaCountry(code: string): string | null {
+  return code === 'us' || ADZUNA_COUNTRIES.has(code) ? code : null
+}
 
 export interface AdzunaAuth {
   appId: string
@@ -32,17 +39,25 @@ export function adzunaConfigured(env: NodeJS.ProcessEnv = process.env): AdzunaAu
 }
 
 /** One search per title: in their state unless remote-only, and "remote" unless near-only. Keys are added at fetch time. */
-export function adzunaQueries(titles: string[], workplace: 'remote' | 'near' | 'both', homeState: string | null): string[] {
+export function adzunaQueries(titles: string[], workplace: 'remote' | 'near' | 'both', homeState: string | null, country = 'us'): string[] {
   const state = homeState ? stateName(homeState) : null
   const out: string[] = []
+  const url = country === 'us' ? API : api(country)
   for (const t of titles) {
     const base = { results_per_page: '50', sort_by: 'date', max_days_old: '30', 'content-type': 'application/json' }
-    if (workplace !== 'remote' && state) out.push(`${API}?${new URLSearchParams({ ...base, what: t, where: state })}`)
-    if (workplace !== 'near' || !state) out.push(`${API}?${new URLSearchParams({ ...base, what: t, what_and: 'remote' })}`)
+    // Outside the US: the whole country (their city may not be in our list).
+    if (country !== 'us' && workplace !== 'remote') out.push(`${url}?${new URLSearchParams({ ...base, what: t })}`)
+    if (country === 'us' && workplace !== 'remote' && state) out.push(`${url}?${new URLSearchParams({ ...base, what: t, where: state })}`)
+    if (workplace !== 'near' || (country === 'us' && !state)) out.push(`${url}?${new URLSearchParams({ ...base, what: t, what_and: 'remote' })}`)
   }
   return out
 }
 
+// Adzuna's first area entry is the country code ("UK", "IT").
+const COUNTRY_NAMES: Record<string, string> = {
+  uk: 'United Kingdom', gb: 'United Kingdom', at: 'Austria', au: 'Australia', be: 'Belgium', br: 'Brazil', ca: 'Canada', ch: 'Switzerland', de: 'Germany', es: 'Spain',
+  fr: 'France', in: 'India', it: 'Italy', mx: 'Mexico', nl: 'Netherlands', nz: 'New Zealand', pl: 'Poland', sg: 'Singapore', za: 'South Africa',
+}
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '')
 /** Adzuna wraps search words in <strong> and sends entities. Plain text only. */
 const plain = (v: unknown) =>
@@ -58,6 +73,12 @@ const plain = (v: unknown) =>
 /** "Saint Paul, MN" from the area list ["US", "Minnesota", "Ramsey County", "Saint Paul"]. */
 function place(loc: Json): string {
   const area: string[] = Array.isArray(loc?.area) ? loc.area.map(str).filter(Boolean) : []
+  // Other countries: "Mestre, Venezia, Italy", so the region check knows where it is.
+  if (area[0] && area[0] !== 'US') {
+    const name = COUNTRY_NAMES[area[0].toLowerCase()] ?? area[0]
+    const shown = plain(loc?.display_name) || area.slice(1).reverse().join(', ')
+    return shown.toLowerCase().includes(name.toLowerCase()) ? shown : [shown, name].filter(Boolean).join(', ')
+  }
   const state = area[1] ? US_STATE_CODES[area[1].toLowerCase()] : undefined
   const city = area.length > 3 ? area[area.length - 1] : ''
   if (state && city) return `${city}, ${state}`

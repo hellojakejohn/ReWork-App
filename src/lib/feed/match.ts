@@ -15,11 +15,12 @@ import type { ParsedResume } from '@/types/parsed-resume'
 import { parseWorkdaySearch, roleKey, workdaySearchRequest, type WorkdayBoard } from './boards'
 import { WORKDAY_BOARDS } from './board-list'
 import { matchWhy, type MatchWhy } from './match-reasons'
-import { prescore, resumeProfile, stateName, titleFit, titleRelevant, usState } from './prefilter'
+import { levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
+import { abroadFit, personCountry } from './region'
 import { syncBoard, toJobRow } from './sync'
 import { payFromText } from '@/lib/pay'
 import { searchUsajobs, usajobsConfigured, usajobsQueries } from './usajobs'
-import { adzunaConfigured, adzunaQueries, searchAdzuna, type AdzunaAuth } from './adzuna'
+import { adzunaConfigured, adzunaCountry, adzunaQueries, searchAdzuna, type AdzunaAuth } from './adzuna'
 
 export type Workplace = 'remote' | 'near' | 'both'
 export const WORKPLACES: Workplace[] = ['remote', 'near', 'both']
@@ -36,6 +37,8 @@ export const MATCH_TOP = 25
 const TITLE_POOL = 200
 /** Below this the prefilter says "not your kind of job": not worth a model call. */
 export const MIN_PRESCORE = 30
+/** A run that scored at least this many jobs replaces older matches. */
+export const PRUNE_MIN = 10
 
 type Db = Pick<PrismaClient, 'job' | 'jobMatch' | 'feedPrefs'>
 
@@ -63,6 +66,8 @@ export interface MatchRun {
   workdayErrors?: string
   usajobsJobs: number
   adzunaJobs: number
+  /** Where the person lives when it isn't the US ("it"): their list is remote jobs open to them. */
+  abroad?: string
   pool: number
   scored: number
   extracted: number
@@ -160,6 +165,20 @@ export async function searchWorkday(db: Db, queries: string[], { fetchFn = fetch
   return rows.size
 }
 
+/** Rank points off a remote job that doesn't say who it's open to (often US-only). */
+export const MAYBE_PLACE = -15
+
+/**
+ * Someone outside the US: everything that isn't in the US, remote or on-site. abroadFit then
+ * keeps the remote jobs open to them and the on-site ones in their country.
+ */
+export function abroadFilter(workplace: Workplace) {
+  const base = { closedAt: null }
+  if (workplace === 'remote') return { ...base, remote: true, country: { not: 'us' } }
+  if (workplace === 'near') return { ...base, country: 'other' }
+  return { ...base, OR: [{ remote: true, country: { not: 'us' } }, { country: 'other' }] }
+}
+
 /** The open-job filter for where they want to work. Null home state: remote only for "near". */
 export function placeFilter(workplace: Workplace, homeState: string | null) {
   const base = { closedAt: null, country: { not: 'other' } }
@@ -188,13 +207,19 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   const { userId, resumeId, resume, prefs } = input
   const run: MatchRun = { searched: searchTitles(resume, prefs), workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
 
-  const homeState = usState(resume.contact.location)
-  // Workday employers, USAJOBS and Adzuna (each when its key is set) at the same time.
+  const country = personCountry(resume.contact.location)
+  const abroad = country && country !== 'us' ? country : null
+  const homeState = abroad ? null : usState(resume.contact.location)
+  if (abroad) run.abroad = abroad
+  // Workday employers, USAJOBS and Adzuna (each when its key is set) at the same time. Workday
+  // search and USAJOBS are US jobs (USAJOBS needs citizenship): skipped for someone abroad.
+  // Adzuna searches their own country when it covers it.
   const workdayFailures: WorkdayFailures = {}
+  const adzunaCc = abroad ? adzunaCountry(abroad) : 'us'
   const [workday, federal, adzuna] = await Promise.all([
-    searchWorkday(db, workdayQueries(run.searched, prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now, failures: workdayFailures }),
-    searchUsajobs(db, usajobsQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.usajobs === undefined ? usajobsConfigured() : deps.usajobs }),
-    searchAdzuna(db, adzunaQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna }),
+    abroad ? 0 : searchWorkday(db, workdayQueries(run.searched, prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now, failures: workdayFailures }),
+    abroad ? 0 : searchUsajobs(db, usajobsQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.usajobs === undefined ? usajobsConfigured() : deps.usajobs }),
+    adzunaCc ? searchAdzuna(db, adzunaQueries(run.searched, prefs.workplace, homeState, adzunaCc), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna }) : 0,
   ])
   run.workdayJobs = workday
   run.workdayErrors = workdayFailureLabel(workdayFailures)
@@ -204,11 +229,24 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // Step 2a: titles only, everything open in their area.
   const profilePrefs = { targetTitles: prefs.targetTitles.filter((t) => t.trim()) }
   const profile = resumeProfile(resume, profilePrefs)
-  const open = await db.job.findMany({ where: placeFilter(prefs.workplace, homeState), select: { id: true, title: true, company: true, location: true } })
+  const entry = wantsEntry(profilePrefs.targetTitles, profile.years)
+  // Rank points for where the job is: 0, or MAYBE_PLACE for a bare "Remote" shown to someone abroad.
+  const placeAdj = new Map<string, number>()
+  const found = await db.job.findMany({
+    where: abroad ? abroadFilter(prefs.workplace) : placeFilter(prefs.workplace, homeState),
+    select: { id: true, title: true, company: true, location: true, remote: true },
+  })
+  const open = abroad
+    ? found.filter((j) => {
+        const fit = abroadFit(j, abroad, prefs.workplace)
+        if (fit === 'maybe') placeAdj.set(j.id, MAYBE_PLACE)
+        return !!fit
+      })
+    : found
   run.pool = open.length
   const seenRole = new Set<string>()
   const byTitle = open
-    .map((j) => ({ j, s: prescore({ title: j.title, location: j.location, description: '' }, profile) }))
+    .map((j) => ({ j, s: prescore({ title: j.title, location: j.location, description: '' }, profile, { abroad: !!abroad }) }))
     .filter((x) => x.s.title > 0 && titleRelevant(x.j.title, profile))
     .sort((a, b) => b.s.score - a.s.score)
     .filter((x) => !seenRole.has(roleKey(x.j)) && !!seenRole.add(roleKey(x.j)))
@@ -221,17 +259,18 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   })
   const top = full
     .map((j) => {
-      const s = prescore({ title: j.title, location: j.location, description: j.description }, profile)
+      const s = prescore({ title: j.title, location: j.location, description: j.description }, profile, { abroad: !!abroad })
       // A missing text can't show skills: give it the title-only score, which already is.
-      return { j, score: j.description ? s.score : Math.round(s.title * 0.6), titleFit: titleFit(j.title, profile) }
+      const adj = levelAdjust(j.title, profile.years, entry) + (placeAdj.get(j.id) ?? 0)
+      return { j, score: j.description ? s.score : Math.round(s.title * 0.6), titleFit: titleFit(j.title, profile), adj }
     })
     .filter((x) => x.score >= MIN_PRESCORE)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score + b.adj - (a.score + a.adj))
     .slice(0, deps.top ?? MATCH_TOP)
 
   // Step 3: text and keywords where missing. A few at a time; each job is done once, ever.
-  const ready: { id: string; prescore: number; titleFit: number; keywords: string[] }[] = []
-  await pool(top, 4, async ({ j, score, titleFit }) => {
+  const ready: { id: string; prescore: number; titleFit: number; adj: number; keywords: string[] }[] = []
+  await pool(top, 4, async ({ j, score, titleFit, adj }) => {
     let description = j.description
     if (!description) {
       const got = await fetchDescription(j, fetchFn)
@@ -255,17 +294,22 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
       await db.job.update({ where: { id: j.id }, data: { keywords, keywordsAt: now } })
       if (keywords.length < 5) return
     }
-    ready.push({ id: j.id, prescore: score, titleFit, keywords })
+    ready.push({ id: j.id, prescore: score, titleFit, adj, keywords })
   })
 
   // Step 4: the real Job match, saved. Saved / dismissed / tailored marks stay as they are.
   for (const r of ready) {
     const cov = fitCoverage(r.keywords, resume)
     const reach = weightedScore(r.keywords, [...cov.present, ...cov.related])
-    const data = { score: cov.score, rank: matchRank(reach, r.titleFit), prescore: r.prescore, present: cov.present, related: cov.related, missing: cov.missing }
+    const data = { score: cov.score, rank: matchRank(reach, r.titleFit) + r.adj, prescore: r.prescore, present: cov.present, related: cov.related, missing: cov.missing }
     await db.jobMatch.upsert({ where: { resumeId_jobId: { resumeId, jobId: r.id } }, create: { userId, resumeId, jobId: r.id, ...data }, update: data })
   }
   run.scored = ready.length
+  // A full run replaces the list: matches from older runs that didn't make it this time go,
+  // unless the person saved, dismissed or tailored them. A thin run (budget, outage) keeps them.
+  if (ready.length >= PRUNE_MIN) {
+    await db.jobMatch.deleteMany({ where: { resumeId, jobId: { notIn: ready.map((r) => r.id) }, savedAt: null, dismissedAt: null, applicationId: null } })
+  }
   await db.feedPrefs.upsert({
     where: { resumeId },
     create: { resumeId, userId, targetTitles: prefs.targetTitles, workplace: prefs.workplace, matchedAt: now },
