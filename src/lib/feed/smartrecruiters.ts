@@ -33,6 +33,10 @@ export const SMARTRECRUITERS_BOARDS: SmartRecruitersBoard[] = [
   // Nov 22 (checked live, 231 US postings): retail stores.
   { id: 'Primark', company: 'Primark' },
   { id: 'Abbvie', company: 'AbbVie' },
+  // Dec 4 (checked live, US postings): self storage sites and offices, LinkedIn, support software.
+  { id: 'PublicStorage', company: 'Public Storage' },
+  { id: 'LinkedIn3', company: 'LinkedIn' },
+  { id: 'Freshworks', company: 'Freshworks' },
 ]
 
 const PAGE = 100
