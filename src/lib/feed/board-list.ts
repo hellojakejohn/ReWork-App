@@ -32,6 +32,10 @@ const GREENHOUSE = [
     // Dec 3 (checked live, US openings): fleet safety sales and support, rewards app, therapy
     // practices, women's health clinics. Added to fill in for Workday, which blocks our servers.
     'gomotive', 'fetch', 'twochairs', 'mavenclinic',
+    // Dec 4 (checked live): real estate and home buying, marketing and social media tools,
+    // small business software, travel, nonprofits and education.
+    'orchard', 'roofstock', 'homelight', 'pacaso', 'hootsuite', 'sproutsocial', 'later',
+    'constantcontact', 'godaddy', 'thirdlove', 'tripactions', 'mozilla', 'khanacademy',
 ]
 const LEVER = [
     'palantir', 'spotify', 'zoox', 'gopuff', 'jumpcloud', 'anchorage', 'ro', 'veeva', 'tala',
