@@ -144,8 +144,8 @@ export async function closeStaleSearched(db: Db, now = new Date()): Promise<numb
   const kept = { matches: { none: { OR: [{ savedAt: { not: null } }, { applicationId: { not: null } }] } } }
   const workday = await db.job.updateMany({ where: { source: 'workday', closedAt: null, lastSeenAt: { lt: daysAgo(30) }, ...kept }, data: { closedAt: now } })
   const federal = await db.job.updateMany({ where: { source: 'usajobs', closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
-  // Adzuna ads are short-lived and re-found by the next search when still up.
-  const adzuna = await db.job.updateMany({ where: { source: 'adzuna', closedAt: null, lastSeenAt: { lt: daysAgo(21) }, ...kept }, data: { closedAt: now } })
+  // Adzuna and Himalayas jobs are short-lived and re-found by the next search when still up.
+  const adzuna = await db.job.updateMany({ where: { source: { in: ['adzuna', 'himalayas'] }, closedAt: null, lastSeenAt: { lt: daysAgo(21) }, ...kept }, data: { closedAt: now } })
   // SmartRecruiters companies read only in part (Domino's: newest 2,000 of 25k). Fully read
   // ones are seen daily, so this never touches them.
   const partial = await db.job.updateMany({ where: { source: 'smartrecruiters', closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })

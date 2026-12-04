@@ -4,6 +4,7 @@
 // resume, best real match first. Tailor fills the Job card with the full post: no link to
 // paste. Shown on the Job card (the step right after the upload) and, shorter, on Home.
 import { ADZUNA_HOME, ADZUNA_LABEL, ADZUNA_LABEL_MIN } from '@/lib/feed/adzuna-label'
+import { HIMALAYAS_HOME, HIMALAYAS_LABEL } from '@/lib/feed/himalayas-label'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { Banknote, Bookmark, BookmarkCheck, Clock, Loader2, MapPin, RefreshCw, Search, Sparkles, X } from "lucide-react"
@@ -411,6 +412,11 @@ export function MatchesPanel({
                         style={{ minWidth: ADZUNA_LABEL_MIN.width, minHeight: ADZUNA_LABEL_MIN.height }}
                       >
                         {ADZUNA_LABEL}
+                      </a>
+                    )}
+                    {m.job.via === 'Himalayas' && (
+                      <a href={HIMALAYAS_HOME} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline-offset-2 hover:underline">
+                        {HIMALAYAS_LABEL}
                       </a>
                     )}
                     {m.job.location && (

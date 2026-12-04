@@ -2,6 +2,7 @@
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { MIN_ROLE_JOBS, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
+import { publicSource } from '@/lib/feed/sources'
 
 const SIX_HOURS = 6 * 3600
 
@@ -19,7 +20,7 @@ function dbTerms(role: RoleDef): string[] {
 async function jobsFor(role: RoleDef, usState?: string): Promise<RoleJob[]> {
   const rows = await prisma.job.findMany({
     // Adzuna ads stay out of public pages (their terms are for showing ads in matches).
-    where: { closedAt: null, country: { not: 'other' }, source: { not: 'adzuna' }, ...(usState ? { usState } : {}), OR: dbTerms(role).map((t) => ({ title: { contains: t, mode: 'insensitive' as const } })) },
+    where: { closedAt: null, country: { not: 'other' }, ...publicSource, ...(usState ? { usState } : {}), OR: dbTerms(role).map((t) => ({ title: { contains: t, mode: 'insensitive' as const } })) },
     select: { id: true, keywords: true, title: true, company: true, location: true, remote: true, usState: true, payLabel: true, postedAt: true, firstSeenAt: true, url: true },
     orderBy: { firstSeenAt: 'desc' },
     take: 3000,
@@ -73,7 +74,7 @@ export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-
 async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
   let jobs: { title: string; usState: string | null; company: string }[]
   try {
-    jobs = await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, source: { not: 'adzuna' }, usState: { not: null } }, select: { title: true, usState: true, company: true } })
+    jobs = await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, ...publicSource, usState: { not: null } }, select: { title: true, usState: true, company: true } })
   } catch {
     return []
   }
@@ -86,7 +87,7 @@ async function loadIndex(): Promise<{ slug: string; title: string; count: number
   // One read of every open title, then each role counted in memory.
   let titles: string[]
   try {
-    titles = (await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, source: { not: 'adzuna' } }, select: { title: true } })).map((j) => j.title)
+    titles = (await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, ...publicSource }, select: { title: true } })).map((j) => j.title)
   } catch {
     return []
   }

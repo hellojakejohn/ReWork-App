@@ -5,6 +5,7 @@ loadEnvConfig(process.cwd())
 import { PrismaClient } from '@prisma/client'
 import { ROLES, titleInRole } from '@/lib/role-pages'
 import { payFromText } from '@/lib/pay'
+import { publicSource } from '@/lib/feed/sources'
 
 const db = new PrismaClient()
 const arg = (n: string) => {
@@ -33,7 +34,7 @@ async function main() {
   const since = new Date(Date.now() - 10 * 86_400_000)
   const jobs = await db.job.findMany({
     // Pay listed, US or remote, seen in the last 10 days: the ones worth a stranger's click.
-    where: { closedAt: null, firstSeenAt: { gte: since }, payLabel: { not: null }, country: { not: 'other' }, source: { not: 'adzuna' } },
+    where: { closedAt: null, firstSeenAt: { gte: since }, payLabel: { not: null }, country: { not: 'other' }, ...publicSource },
     select: { title: true, company: true, location: true, remote: true, payLabel: true, url: true },
     orderBy: { firstSeenAt: 'desc' },
     take: 5000,

@@ -112,6 +112,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     remote: m.job.remote,
     payLabel: m.job.payLabel,
     adzuna: m.job.source === 'adzuna',
+    himalayas: m.job.source === 'himalayas',
     score: m.score,
     reach: Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])),
     present: m.present,

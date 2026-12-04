@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { FitCheck, type StartingJob } from "@/components/site/fit-check"
 import { prisma } from "@/lib/prisma"
+import { publicSource } from "@/lib/feed/sources"
 import { fetchDescription } from "@/lib/feed/match"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
@@ -27,7 +28,7 @@ async function startingJob(id: string | undefined): Promise<StartingJob | null> 
   if (!id || id.length > 200) return null
   try {
     const j = await prisma.job.findFirst({
-      where: { id, closedAt: null, source: { not: "adzuna" } },
+      where: { id, closedAt: null, ...publicSource },
       select: { id: true, title: true, company: true, description: true, url: true },
     })
     if (!j) return null
