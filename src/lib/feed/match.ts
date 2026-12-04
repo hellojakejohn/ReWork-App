@@ -14,13 +14,14 @@ import { weightedScore } from '@/lib/keyword-coverage'
 import type { ParsedResume } from '@/types/parsed-resume'
 import { parseWorkdaySearch, roleKey, workdaySearchRequest, type WorkdayBoard } from './boards'
 import { WORKDAY_BOARDS } from './board-list'
-import { matchWhy, type MatchWhy } from './match-reasons'
+import { fitLabel, matchWhy, type FitLabel, type MatchWhy } from './match-reasons'
 import { levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
 import { abroadFit, personCountry } from './region'
 import { viaOf } from './sources'
 import { himalayasQueries, searchHimalayas } from './himalayas'
 import { syncBoard, toJobRow } from './sync'
 import { payFromText } from '@/lib/pay'
+import { ghostSignals, scamSignals } from '@/lib/job-checks'
 import { searchUsajobs, usajobsConfigured, usajobsQueries } from './usajobs'
 import { adzunaConfigured, adzunaCountry, adzunaQueries, searchAdzuna, type AdzunaAuth } from './adzuna'
 
@@ -170,6 +171,20 @@ export async function searchWorkday(db: Db, queries: string[], { fetchFn = fetch
   return rows.size
 }
 
+/** Rank points off per ghost-job sign; jobs with scam signs or a passed closing date are dropped. */
+export const GHOST_POINTS: Record<string, number> = { old: -10, reposted: -10, pipeline: -20, agency: -8 }
+
+/**
+ * Rank points for how live a job looks: 0 for a fresh, plain ad, less for each ghost-job sign
+ * (old, reposted, "future openings", an agency), and null for scam signs or a closed ad.
+ */
+export function freshness(description: string, postedAt: Date | null, now = new Date()): number | null {
+  if (scamSignals(description).length) return null
+  const signs = ghostSignals(description, { posted: postedAt?.toISOString().slice(0, 10) }, now)
+  if (signs.some((s) => s.id === 'closed')) return null
+  return signs.reduce((n, s) => n + (GHOST_POINTS[s.id] ?? 0), 0)
+}
+
 /** Rank points off a remote job that doesn't say who it's open to (often US-only). */
 export const MAYBE_PLACE = -25
 
@@ -263,7 +278,7 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // Step 2b: title + skills, with the text. Workday jobs have no text yet: they ride on title.
   const full = await db.job.findMany({
     where: { id: { in: byTitle.map((x) => x.j.id) } },
-    select: { id: true, title: true, company: true, location: true, description: true, keywords: true, url: true, source: true },
+    select: { id: true, title: true, company: true, location: true, description: true, keywords: true, url: true, source: true, postedAt: true },
   })
   const top = full
     .map((j) => {
@@ -302,7 +317,10 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
       await db.job.update({ where: { id: j.id }, data: { keywords, keywordsAt: now } })
       if (keywords.length < 5) return
     }
-    ready.push({ id: j.id, prescore: score, titleFit, adj, keywords })
+    // Scams never make the list; old, "talent pool" and agency ads sink (same checks as /check).
+    const fresh = freshness(description, j.postedAt, now)
+    if (fresh === null) return
+    ready.push({ id: j.id, prescore: score, titleFit, adj: adj + fresh, keywords })
   })
 
   // Step 4: the real Job match, saved. Saved / dismissed / tailored marks stay as they are.
@@ -343,6 +361,8 @@ export interface MatchDTO {
   visa: { post: PostSponsorship; h1b: H1bRecord | null }
   /** Title, skills and level, in short (when the list knows the resume). */
   why?: MatchWhy
+  /** Strong / Good / Stretch, from reach and why. */
+  fit: FitLabel
   job: { title: string; company: string; location: string; remote: boolean; payLabel: string | null; postedAt: string | null; url: string; via: string | null }
 }
 
@@ -375,21 +395,26 @@ export async function listMatches(
   ])
   return {
     total,
-    matches: rows.map(({ job: { keywords, source, description, ...job }, ...m }) => ({
+    matches: rows.map(({ job: { keywords, source, description, ...job }, ...m }) => {
+      const reach = Math.max(m.score, weightedScore(keywords, [...m.present, ...m.related]))
+      const why = who ? matchWhy(job.title, m, who.wanted, who.years) : undefined
+      return {
       id: m.id,
       jobId: m.jobId,
       score: m.score,
       present: m.present,
       related: m.related,
       missing: m.missing,
-      reach: Math.max(m.score, weightedScore(keywords, [...m.present, ...m.related])),
+      reach,
+      fit: fitLabel(reach, why),
       savedAt: m.savedAt?.toISOString() ?? null,
       applicationId: m.applicationId,
       isNew: !m.seenAt,
       visa: { post: postSponsorship(description ?? ''), h1b: h1bRecord(job.company) },
-      ...(who ? { why: matchWhy(job.title, m, who.wanted, who.years) } : {}),
+      ...(why ? { why } : {}),
       // Ads found through a job search engine say where they came from (Adzuna's terms).
       job: { ...job, postedAt: job.postedAt?.toISOString() ?? null, via: viaOf(source) },
-    })),
+      }
+    }),
   }
 }

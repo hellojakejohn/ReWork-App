@@ -48,3 +48,17 @@ export function matchWhyText(w: MatchWhy): string {
   const level = w.level.note === 'No level in the title' ? '' : w.level.note
   return [title, skills, level].filter(Boolean).join(' \u00b7 ')
 }
+
+export type FitLabel = 'Strong' | 'Good' | 'Stretch'
+
+/**
+ * A plain word next to the %. The % counts a job's 10-20 key skills, many of them the
+ * company's own tools, so even a strong candidate rarely passes 50. Read on what a tailor can
+ * honestly reach: 40+ is Strong, 25+ Good, else Stretch. A title in another field or a level
+ * that doesn't fit takes it down one step.
+ */
+export function fitLabel(reach: number, why?: MatchWhy): FitLabel {
+  let step = reach >= 40 ? 2 : reach >= 25 ? 1 : 0
+  if (why && (why.title.fit === 'different' || !why.level.fits)) step = Math.max(0, step - 1)
+  return (['Stretch', 'Good', 'Strong'] as const)[step]
+}

@@ -36,3 +36,20 @@ describe('matchWhyText', () => {
     expect(matchWhyText(w)).toBe('Different title \u00b7 1 of 1 key skills')
   })
 })
+
+describe('fitLabel', () => {
+  const why = (over: Partial<import('@/lib/feed/match-reasons').MatchWhy> = {}) => ({ title: { fit: 'close' as const, wanted: 'x' }, skills: { have: 1, other: 0, of: 5 }, level: { fits: true, note: '' }, ...over })
+  it('reads reach as Strong, Good or Stretch', async () => {
+    const { fitLabel } = await import('@/lib/feed/match-reasons')
+    expect(fitLabel(45)).toBe('Strong')
+    expect(fitLabel(30)).toBe('Good')
+    expect(fitLabel(12)).toBe('Stretch')
+    expect(fitLabel(45, why())).toBe('Strong')
+  })
+  it('takes a step off for a level or field that does not fit', async () => {
+    const { fitLabel } = await import('@/lib/feed/match-reasons')
+    expect(fitLabel(45, why({ level: { fits: false, note: '' } }))).toBe('Good')
+    expect(fitLabel(30, why({ title: { fit: 'different', wanted: null } }))).toBe('Stretch')
+    expect(fitLabel(10, why({ level: { fits: false, note: '' } }))).toBe('Stretch')
+  })
+})

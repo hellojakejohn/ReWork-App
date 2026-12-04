@@ -13,7 +13,7 @@ import { weightedScore } from '@/lib/keyword-coverage'
 import { skillDemand } from '@/lib/skill-demand'
 import { matchForResume } from '@/lib/feed/feed-server'
 import { isWorkplace, searchTitles } from '@/lib/feed/match'
-import { matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
+import { fitLabel, matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
 import { mailingAddress, weeklyMode, type WeeklyMode } from './config'
@@ -115,6 +115,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     himalayas: m.job.source === 'himalayas',
     score: m.score,
     reach: Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])),
+    fit: fitLabel(Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])), who ? matchWhy(m.job.title, m, who.wanted, who.years) : undefined),
     present: m.present,
     why: who ? matchWhyText(matchWhy(m.job.title, m, who.wanted, who.years)) : undefined,
     missing: (m.missing ?? []).slice(0, 2),
