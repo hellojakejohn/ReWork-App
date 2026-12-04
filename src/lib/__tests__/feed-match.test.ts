@@ -313,3 +313,13 @@ describe('freshness', () => {
     expect(freshness('Pay a $50 training fee to start. Send your bank details via Telegram.', new Date('2026-12-01'), now)).toBeNull()
   })
 })
+
+describe('expandTitles', () => {
+  it('splits a title that names several roles', async () => {
+    const { expandTitles } = await import('@/lib/feed/match')
+    expect(expandTitles(['Marketing, Website &orCRM Operations'])).toEqual(['Marketing Operations', 'Website Operations', 'CRM Operations'])
+    expect(expandTitles(['Sales / Account Manager'])).toEqual(['Sales Manager', 'Account Manager'])
+    expect(expandTitles(['Software developer'])).toEqual(['Software developer'])
+    expect(expandTitles(['Health & Safety Manager'])).toEqual(['Health & Safety Manager'])
+  })
+})
