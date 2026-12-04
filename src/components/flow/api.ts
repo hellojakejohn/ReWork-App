@@ -477,6 +477,8 @@ export interface FeedMatchDTO {
   missing: string[]
   /** What tailoring can honestly reach (its words plus what it shows in other words). */
   reach: number
+  /** Strong / Good / Stretch (older lists may not have it). */
+  fit?: "Strong" | "Good" | "Stretch"
   savedAt: string | null
   applicationId: string | null
   isNew: boolean

@@ -90,6 +90,8 @@ export interface WeeklyJob {
   adzuna?: boolean
   /** A Himalayas job: credits them (their terms). */
   himalayas?: boolean
+  /** Strong / Good / Stretch, shown beside the %. */
+  fit?: string
   /** Exact-words Job match, 0-100. */
   score: number
   /** What a tailor can honestly reach (exact plus "in other words"). */
@@ -144,7 +146,7 @@ export function weeklyEmail(d: WeeklyData, f: Footer): EmailContent {
     .map((j) => {
       const meta = [j.company, place(j), j.payLabel].filter(Boolean).map((s) => esc(String(s))).join(' &middot; ')
       const skills = j.present.slice(0, 4)
-      const lift = `<div style="padding-top:4px;font-family:${SANS};font-size:12px;color:${C.muted};">Skill match, weighted toward what this job needs most.${j.reach >= j.score + 5 ? ` Tailoring can lift this to ${j.reach}%.` : ''}</div>`
+      const lift = `<div style="padding-top:4px;font-family:${SANS};font-size:12px;color:${C.muted};">${j.fit ? `<strong style="color:${C.forest};">${esc(j.fit)} fit.</strong> ` : ''}Skill match, weighted toward what this job needs most.${j.reach >= j.score + 5 ? ` Tailoring can lift this to ${j.reach}%.` : ''}</div>`
       return `<tr><td style="padding:0 0 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border:1px solid ${C.border};border-radius:12px;"><tr><td style="padding:16px;">
 <div style="font-family:${SERIF};font-size:18px;line-height:24px;color:${C.forest};">${esc(j.title)}</div>
 <div style="padding:2px 0 12px;font-family:${SANS};font-size:13px;color:${C.muted};">${meta}</div>

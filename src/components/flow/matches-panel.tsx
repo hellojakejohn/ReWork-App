@@ -152,11 +152,17 @@ function MatchWhyLine({ why }: { why: NonNullable<FeedMatchDTO["why"]> }) {
   )
 }
 
-function scoreTone(score: number): string {
-  if (score >= 45) return "bg-success-tint text-text"
-  if (score >= 25) return "bg-surface-raised text-text"
+function scoreTone(score: number, fit?: FeedMatchDTO["fit"]): string {
+  if (fit ? fit === "Strong" : score >= 45) return "bg-success-tint text-text"
+  if (fit ? fit === "Good" : score >= 25) return "bg-surface-raised text-text"
   return "bg-surface-raised text-text-muted"
 }
+
+const FIT_TITLE = {
+  Strong: "Strong fit: your resume shows most of what this job needs most",
+  Good: "Good fit: a solid share of the key skills, and tailoring can close more of the gap",
+  Stretch: "Stretch: worth a look, but the job asks for a lot your resume doesn't show yet",
+} as const
 
 export function MatchesPanel({
   resumeId,
@@ -392,8 +398,15 @@ export function MatchesPanel({
               style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}
             >
               <div className="flex items-start gap-3">
-                <span className={cn("mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", scoreTone(m.score))} title="Your match: how much of this job's key skills your resume already shows, with the skills the job needs most counting most">
-                  <CountUp to={m.score} />%
+                <span className="mt-0.5 flex shrink-0 flex-col items-center gap-0.5">
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", scoreTone(m.score, m.fit))} title="Your match: how much of this job's key skills your resume already shows, with the skills the job needs most counting most">
+                    <CountUp to={m.score} />%
+                  </span>
+                  {m.fit && (
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted" title={FIT_TITLE[m.fit]}>
+                      {m.fit}
+                    </span>
+                  )}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold leading-snug text-text">

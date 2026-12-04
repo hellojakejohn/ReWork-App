@@ -302,3 +302,14 @@ describe('runMatch: who the list is for', () => {
     expect(matches.size).toBe(PRUNE_MIN + 3)
   })
 })
+
+describe('freshness', () => {
+  it('drops scams and sinks old or talent-pool ads', async () => {
+    const { freshness } = await import('@/lib/feed/match')
+    const now = new Date('2026-12-04')
+    expect(freshness('Coordinate vendors and inventory.', new Date('2026-12-01'), now)).toBe(0)
+    expect(freshness('Coordinate vendors and inventory.', new Date('2026-09-01'), now)).toBeLessThan(0)
+    expect(freshness('Join our talent pool for future openings. Coordinate vendors.', new Date('2026-12-01'), now)).toBeLessThan(0)
+    expect(freshness('Pay a $50 training fee to start. Send your bank details via Telegram.', new Date('2026-12-01'), now)).toBeNull()
+  })
+})
