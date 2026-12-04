@@ -1,0 +1,140 @@
+// Where a person lives and which places a remote job is open to. Most of the pool is US
+// boards, and "Remote" there usually means remote in the US. Someone in Italy or Mumbai
+// should see the remote jobs that say Europe, India, EMEA or worldwide, not US-only ones.
+import { usState } from './prefilter'
+
+type Region = 'europe' | 'emea' | 'apac' | 'latam' | 'americas'
+
+interface Country {
+  code: string
+  regions: Region[]
+  /** Lowercase names, local spellings and big job cities. */
+  names: string[]
+}
+
+const EU: Region[] = ['europe', 'emea']
+const COUNTRIES: Country[] = [
+  { code: 'ca', regions: ['americas'], names: ['canada', 'toronto', 'vancouver', 'montreal', 'mississauga', 'ottawa', 'calgary', 'ontario', 'british columbia', 'quebec', 'alberta'] },
+  { code: 'gb', regions: EU, names: ['united kingdom', 'uk', 'england', 'scotland', 'wales', 'london', 'manchester', 'edinburgh', 'glasgow', 'bristol', 'cambridge, uk'] },
+  { code: 'ie', regions: EU, names: ['ireland', 'dublin', 'cork'] },
+  { code: 'de', regions: EU, names: ['germany', 'deutschland', 'berlin', 'munich', 'münchen', 'hamburg', 'frankfurt', 'cologne', 'köln'] },
+  { code: 'fr', regions: EU, names: ['france', 'paris', 'lyon'] },
+  { code: 'es', regions: EU, names: ['spain', 'españa', 'espana', 'barcelona', 'madrid', 'valencia'] },
+  { code: 'it', regions: EU, names: ['italy', 'italia', 'milan', 'milano', 'rome', 'roma', 'turin', 'torino', 'venice', 'venezia', 'mestre', 'bologna', 'florence', 'firenze', 'naples', 'napoli'] },
+  { code: 'nl', regions: EU, names: ['netherlands', 'amsterdam', 'rotterdam', 'utrecht', 'the hague'] },
+  { code: 'pt', regions: EU, names: ['portugal', 'lisbon', 'lisboa', 'porto'] },
+  { code: 'pl', regions: EU, names: ['poland', 'polska', 'warsaw', 'warszawa', 'krakow', 'kraków', 'wroclaw', 'wrocław'] },
+  { code: 'ch', regions: EU, names: ['switzerland', 'zurich', 'zürich', 'geneva', 'basel'] },
+  { code: 'at', regions: EU, names: ['austria', 'vienna', 'wien'] },
+  { code: 'be', regions: EU, names: ['belgium', 'brussels'] },
+  { code: 'se', regions: EU, names: ['sweden', 'stockholm'] },
+  { code: 'dk', regions: EU, names: ['denmark', 'copenhagen'] },
+  { code: 'no', regions: EU, names: ['norway', 'oslo'] },
+  { code: 'fi', regions: EU, names: ['finland', 'helsinki'] },
+  { code: 'hu', regions: EU, names: ['hungary', 'budapest'] },
+  { code: 'cz', regions: EU, names: ['czech', 'czechia', 'prague'] },
+  { code: 'ro', regions: EU, names: ['romania', 'bucharest'] },
+  { code: 'gr', regions: EU, names: ['greece', 'athens'] },
+  { code: 'ua', regions: EU, names: ['ukraine', 'kyiv', 'kiev'] },
+  { code: 'ee', regions: EU, names: ['estonia', 'tallinn'] },
+  { code: 'tr', regions: ['emea'], names: ['türkiye', 'turkiye', 'turkey', 'istanbul'] },
+  { code: 'il', regions: ['emea'], names: ['israel', 'tel aviv'] },
+  { code: 'ae', regions: ['emea'], names: ['united arab emirates', 'uae', 'dubai', 'abu dhabi'] },
+  { code: 'za', regions: ['emea'], names: ['south africa', 'cape town', 'johannesburg'] },
+  { code: 'ng', regions: ['emea'], names: ['nigeria', 'lagos', 'abuja'] },
+  { code: 'ke', regions: ['emea'], names: ['kenya', 'nairobi'] },
+  { code: 'eg', regions: ['emea'], names: ['egypt', 'cairo'] },
+  { code: 'in', regions: ['apac'], names: ['india', 'mumbai', 'bangalore', 'bengaluru', 'hyderabad', 'pune', 'delhi', 'new delhi', 'gurgaon', 'gurugram', 'noida', 'chennai', 'kolkata', 'ahmedabad', 'maharashtra', 'karnataka', 'telangana', 'tamil nadu', 'gujarat'] },
+  { code: 'sg', regions: ['apac'], names: ['singapore'] },
+  { code: 'jp', regions: ['apac'], names: ['japan', 'tokyo', 'osaka'] },
+  { code: 'kr', regions: ['apac'], names: ['south korea', 'korea', 'seoul'] },
+  { code: 'au', regions: ['apac'], names: ['australia', 'sydney', 'melbourne', 'brisbane', 'perth'] },
+  { code: 'nz', regions: ['apac'], names: ['new zealand', 'auckland', 'wellington'] },
+  { code: 'ph', regions: ['apac'], names: ['philippines', 'manila'] },
+  { code: 'pk', regions: ['apac'], names: ['pakistan', 'karachi', 'lahore'] },
+  { code: 'mx', regions: ['latam', 'americas'], names: ['mexico', 'méxico', 'mexico city', 'guadalajara'] },
+  { code: 'br', regions: ['latam', 'americas'], names: ['brazil', 'brasil', 'são paulo', 'sao paulo', 'rio de janeiro'] },
+  { code: 'ar', regions: ['latam', 'americas'], names: ['argentina', 'buenos aires'] },
+  { code: 'co', regions: ['latam', 'americas'], names: ['colombia', 'bogota', 'bogotá', 'medellin', 'medellín'] },
+  { code: 'cl', regions: ['latam', 'americas'], names: ['chile', 'santiago'] },
+]
+
+const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]))
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const NAME_RE = COUNTRIES.map((c) => ({ code: c.code, re: new RegExp(`(?<![\\p{L}])(?:${c.names.map(esc).join('|')})(?![\\p{L}])`, 'iu') }))
+const US_WORDS = /\b(united states|usa|us)\b|\bu\.s\.(a\.)?/i
+
+/** The countries a location names (not the US). "Remote in US, Remote in Canada" -> ["ca"]. */
+function namedCountries(location: string): string[] {
+  // "New Mexico", "New England" and "Georgia" are US places, not Mexico or England.
+  const text = location.replace(/\bnew (mexico|england|south wales)\b/gi, ' ')
+  return NAME_RE.filter(({ re }) => re.test(text)).map(({ code }) => code)
+}
+
+/**
+ * Where the person lives: "us", a country code ("it", "in"), or null when we can't tell. A US
+ * state code after a comma wins ("Paris, TX"), then a named country or city, then any US sign.
+ */
+export function personCountry(location: string): string | null {
+  if (!location?.trim()) return null
+  if (/,\s*[A-Z]{2}\b/.test(location) && usState(location)) return 'us'
+  const named = namedCountries(location)
+  if (named.length) return named[0]
+  return usState(location) || US_WORDS.test(location) ? 'us' : null
+}
+
+export interface OpenTo {
+  global: boolean
+  us: boolean
+  countries: string[]
+  regions: Region[]
+}
+
+/** Which places a job's location says it is open to. Nothing at all = we can't tell. */
+export function openTo(location: string): OpenTo {
+  const l = location.toLowerCase()
+  const regions: Region[] = []
+  if (/\bemea\b/.test(l)) regions.push('emea')
+  if (/\beurope\b|\beuropean\b|\beu\b|\bcet\b/.test(l)) regions.push('europe')
+  if (/\bapac\b|\bapj\b|asia[- ]pacific|\basia\b/.test(l)) regions.push('apac')
+  if (/\blatam\b|latin america|south america/.test(l)) regions.push('latam')
+  if (/\bamer\b|\bamericas\b|north america/.test(l)) regions.push('americas')
+  return {
+    global: /\b(global|worldwide|anywhere|international|any location)\b/.test(l),
+    us: !!usState(location) || US_WORDS.test(location),
+    countries: namedCountries(location),
+    regions,
+  }
+}
+
+export const saysNothing = (o: OpenTo) => !o.global && !o.us && !o.countries.length && !o.regions.length
+
+/** Is a job with this location open to someone in `country`? */
+export function openToPerson(o: OpenTo, country: string): boolean {
+  if (o.global) return true
+  if (country === 'us') return o.us || o.regions.includes('americas')
+  if (o.countries.includes(country)) return true
+  const regions = BY_CODE.get(country)?.regions ?? []
+  return o.regions.some((r) => regions.includes(r))
+}
+
+/** A country's English name, for messages ("it" -> "Italy"). */
+export function countryName(code: string): string {
+  const n = BY_CODE.get(code)?.names[0] ?? code
+  return n.length <= 3 ? n.toUpperCase() : n.replace(/\b\p{L}/gu, (ch) => ch.toUpperCase())
+}
+
+/**
+ * For someone outside the US: is this job in their list, and is it a sure fit? A remote job
+ * that names their country, region or "worldwide" is sure. A bare "Remote" may be US-only,
+ * so it stays in but ranks lower. On-site jobs count only in their own country.
+ */
+export function abroadFit(job: { location: string; remote: boolean }, country: string, workplace: 'remote' | 'near' | 'both'): 'sure' | 'maybe' | null {
+  const o = openTo(job.location)
+  if (job.remote && workplace !== 'near') {
+    if (openToPerson(o, country)) return 'sure'
+    if (saysNothing(o)) return 'maybe'
+  }
+  if (workplace !== 'remote' && o.countries.includes(country)) return 'sure'
+  return null
+}

@@ -237,6 +237,7 @@ const ROUTES: Case[] = [
   ['admin analytics', '@/app/api/admin/analytics/route', 'GET', '/api/admin/analytics'],
   ['admin ai-cap', '@/app/api/admin/users/[id]/ai-cap/route', 'POST', '/api/admin/users/userB/ai-cap', { capUsd: 5 }, 'userB'],
   ['admin comp', '@/app/api/admin/users/[id]/comp/route', 'POST', '/api/admin/users/userB/comp', { days: 30 }, 'userB'],
+  ['admin rematch', '@/app/api/admin/users/[id]/rematch/route', 'POST', '/api/admin/users/userB/rematch', {}, 'userB'],
   ['admin export', '@/app/api/admin/users/export/route', 'GET', '/api/admin/users/export'],
   ['admin users', '@/app/api/admin/users/route', 'GET', '/api/admin/users'],
   ['billing access', '@/app/api/billing/access/route', 'GET', '/api/billing/access'],

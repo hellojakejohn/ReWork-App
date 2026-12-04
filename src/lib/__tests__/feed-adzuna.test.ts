@@ -80,3 +80,20 @@ describe('Adzuna', () => {
     expect(await searchAdzuna(db, ['https://api.adzuna.com/x'], { fetchFn: boom, now, auth: { appId: 'i', appKey: 'k' } })).toBe(0)
   })
 })
+
+describe('adzuna abroad', () => {
+  it('searches the country they live in, when Adzuna covers it', async () => {
+    const { adzunaCountry } = await import('@/lib/feed/adzuna')
+    expect(adzunaCountry('it')).toBe('it')
+    expect(adzunaCountry('ng')).toBeNull()
+    const urls = adzunaQueries(['Software developer'], 'both', null, 'it')
+    expect(urls).toHaveLength(2)
+    expect(urls.every((u) => u.includes('/jobs/it/search/'))).toBe(true)
+    expect(urls[0]).not.toContain('where=')
+    expect(adzunaQueries(['Software developer'], 'remote', null, 'it')).toHaveLength(1)
+  })
+  it('adds the country to places abroad', () => {
+    const [job] = parseAdzuna({ results: [{ id: '9', title: 'Sviluppatore', redirect_url: 'https://www.adzuna.it/land/ad/9', location: { area: ['IT', 'Veneto', 'Venezia', 'Mestre'], display_name: 'Mestre, Venezia' }, description: 'x' }] })
+    expect(job.location).toBe('Mestre, Venezia, Italy')
+  })
+})

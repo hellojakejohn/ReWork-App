@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import { abroadFit, countryName, openTo, personCountry } from '@/lib/feed/region'
+import { levelAdjust, skillTerms, wantsEntry } from '@/lib/feed/prefilter'
+
+describe('personCountry', () => {
+  it('reads where real resumes say they are', () => {
+    expect(personCountry('VIA GARIGLIANO 28, 30173, MESTRE (VE), ITALIA')).toBe('it')
+    expect(personCountry('Mumbai, Maharashtra')).toBe('in')
+    expect(personCountry('Nigeria')).toBe('ng')
+    expect(personCountry('London')).toBe('gb')
+  })
+  it('keeps US places in the US', () => {
+    expect(personCountry('Saint Paul, MN')).toBe('us')
+    expect(personCountry('Paris, TX')).toBe('us')
+    expect(personCountry('Albuquerque, New Mexico')).toBe('us')
+    expect(personCountry('Austin, Texas')).toBe('us')
+    expect(personCountry('')).toBeNull()
+  })
+  it('names countries for messages', () => {
+    expect(countryName('it')).toBe('Italy')
+    expect(countryName('gb')).toBe('United Kingdom')
+  })
+})
+
+describe('abroadFit', () => {
+  const remote = (location: string, c: string) => abroadFit({ location, remote: true }, c, 'both')
+  it('is sure when the job names their country, region or the world', () => {
+    expect(remote('Remote - European Union', 'it')).toBe('sure')
+    expect(remote('Remote - EMEA', 'ng')).toBe('sure')
+    expect(remote('Remote - India', 'in')).toBe('sure')
+    expect(remote('Remote, Global', 'in')).toBe('sure')
+  })
+  it('leaves out jobs only open to somewhere else', () => {
+    expect(remote('Remote - US', 'it')).toBeNull()
+    expect(remote('San Francisco, Remote', 'in')).toBeNull()
+    expect(remote('Remote in US, Remote in Canada', 'it')).toBeNull()
+    expect(remote('Remote - European Union', 'in')).toBeNull()
+    expect(remote('Spain - Barcelona, Remote', 'it')).toBeNull()
+  })
+  it('keeps a bare Remote as a maybe', () => {
+    expect(remote('Remote', 'it')).toBe('maybe')
+    expect(openTo('Distributed').countries).toEqual([])
+  })
+  it('counts on-site jobs only in their own country, and not for remote-only', () => {
+    expect(abroadFit({ location: 'Milan, Italy', remote: false }, 'it', 'both')).toBe('sure')
+    expect(abroadFit({ location: 'Milan, Italy', remote: false }, 'it', 'remote')).toBeNull()
+    expect(abroadFit({ location: 'Berlin, Germany', remote: false }, 'it', 'near')).toBeNull()
+  })
+})
+
+describe('skillTerms', () => {
+  it('keeps plain skills as they are', () => {
+    expect(skillTerms('Python')).toEqual(['Python'])
+    expect(skillTerms('HTML/CSS')).toEqual(['HTML/CSS'])
+    expect(skillTerms('Large Language Models (LLMs)')).toEqual(['Large Language Models (LLMs)'])
+  })
+  it('splits skill sentences into terms a job post can contain', () => {
+    expect(skillTerms('Backend Development: Expertise in NestJS, Node.js, TypeScript, and scalable microservice architectures.')).toEqual(['NestJS', 'Node.js', 'TypeScript', 'scalable microservice architectures'])
+    expect(skillTerms('Database: MySQL, InterBase, Firebird, PostgreSQL, Oracle.')).toEqual(['MySQL', 'InterBase', 'Firebird', 'PostgreSQL', 'Oracle'])
+    expect(skillTerms('Mobile Development: React Native apps with seamless functionality across platforms.')).toEqual(['React Native'])
+    expect(skillTerms('Excellent knowledge of PHP, MySQL')).toEqual(['PHP', 'MySQL'])
+  })
+})
+
+describe('levelAdjust', () => {
+  it('lifts internships for students and sinks senior roles for early careers', () => {
+    expect(wantsEntry(['Python Developer Intern'], 4)).toBe(true)
+    expect(wantsEntry(['Software Developer'], 1)).toBe(true)
+    expect(levelAdjust('Software Engineer Intern 2027', 0, true)).toBeGreaterThan(0)
+    expect(levelAdjust('Senior Software Engineer', 0, true)).toBeLessThan(levelAdjust('Senior Software Engineer', 3, false))
+    expect(levelAdjust('Staff Software Engineer', 2, false)).toBeLessThan(0)
+    expect(levelAdjust('Staff Software Engineer', 10, false)).toBe(0)
+    expect(levelAdjust('Junior Developer', 6, false)).toBeLessThan(0)
+    expect(levelAdjust('Software Engineer', 2, false)).toBe(0)
+  })
+})

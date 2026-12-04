@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { matchRank, placeFilter, runMatch, searchTitles, searchWorkday, workdayFailureLabel, workdayQueries } from '@/lib/feed/match'
+import { MAYBE_PLACE, PRUNE_MIN, matchRank, placeFilter, runMatch, searchTitles, searchWorkday, workdayFailureLabel, workdayQueries } from '@/lib/feed/match'
 import type { ParsedResume } from '@/types/parsed-resume'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -14,6 +14,7 @@ function fakeDb(jobs: Row[] = []) {
     Object.entries(w).every(([k, v]) => {
       if (k === 'OR') return (v as Row[]).some((o) => where(r, o))
       if (v && typeof v === 'object' && 'in' in v) return (v.in as string[]).includes(r[k])
+      if (v && typeof v === 'object' && 'notIn' in v) return !(v.notIn as string[]).includes(r[k])
       if (v && typeof v === 'object' && 'not' in v) return r[k] !== v.not
       return (r[k] ?? null) === v
     })
@@ -34,7 +35,16 @@ function fakeDb(jobs: Row[] = []) {
     jobMatch: {
       upsert: async ({ where: w, create, update }: Row) => {
         const k = `${w.resumeId_jobId.resumeId}|${w.resumeId_jobId.jobId}`
-        matches.set(k, matches.has(k) ? { ...matches.get(k), ...update } : { ...create })
+        matches.set(k, matches.has(k) ? { ...matches.get(k), ...update } : { savedAt: null, dismissedAt: null, applicationId: null, ...create })
+      },
+      deleteMany: async ({ where: w }: Row) => {
+        let count = 0
+        for (const [k, m] of matches) {
+          if (!where(m, w)) continue
+          matches.delete(k)
+          count++
+        }
+        return { count }
       },
     },
     feedPrefs: { upsert: async ({ where: w, create, update }: Row) => prefs.set(w.resumeId, { ...(prefs.get(w.resumeId) ?? create), ...update }) },
@@ -234,5 +244,61 @@ describe('searchWorkday', () => {
     const boards = Array.from({ length: 50 }, (_, i) => ({ ...board, tenant: `t${i}`, host: `t${i}.wd1.myworkdayjobs.com` }))
     await searchWorkday(db as never, ['a', 'b', 'c'], { fetchFn, boards })
     expect(call).toBe(150)
+  })
+})
+
+describe('runMatch: who the list is for', () => {
+  const keywords = ['vendor management', 'scheduling', 'inventory', 'Excel', 'work orders', 'purchase orders']
+  const job = (id: string, title: string, location: string, extra: Row = {}) => ({
+    id, source: 'greenhouse', board: 'greenhouse:a', company: `Co ${id}`, title, location, remote: /remote/i.test(location), description: text, url: id, keywords, ...extra,
+  })
+  const quiet = { fetchFn: (async () => new Response('{}', { status: 404 })) as unknown as typeof fetch, extract: vi.fn(async () => keywords), workdayBoards: [], usajobs: null, adzuna: null }
+
+  it('shows someone in Italy remote jobs open to Europe, not US-only ones, and a bare Remote lower', async () => {
+    const { db, matches } = fakeDb([
+      job('eu', 'Operations Coordinator', 'Remote - European Union', { country: 'other' }),
+      job('it', 'Operations Coordinator', 'Milan, Italy', { country: 'other' }),
+      job('bare', 'Operations Coordinator', 'Remote', { country: 'unknown' }),
+      job('us', 'Operations Coordinator', 'Remote - US', { usState: null }),
+      job('in', 'Operations Coordinator', 'Remote - India', { country: 'other' }),
+    ])
+    const italy = { ...resume, contact: { ...resume.contact, location: 'Mestre (VE), Italia' } }
+    const run = await runMatch({ db, ...quiet }, { userId: 'u', resumeId: 'r', resume: italy, prefs })
+    expect(run.abroad).toBe('it')
+    expect(run.workdayJobs).toBe(0)
+    expect([...matches.values()].map((m) => m.jobId).sort()).toEqual(['bare', 'eu', 'it'])
+    expect(matches.get('r|bare')!.rank).toBe(matches.get('r|eu')!.rank + MAYBE_PLACE)
+    // Same job, same resume: where it is moves the order, never the Job match %.
+    expect(matches.get('r|bare')!.score).toBe(matches.get('r|eu')!.score)
+  })
+
+  it('remote-only abroad leaves out jobs in their own city that are on-site', async () => {
+    const { db, matches } = fakeDb([job('it', 'Operations Coordinator', 'Milan, Italy', { country: 'other' }), job('eu', 'Operations Coordinator', 'Remote, Europe', { country: 'other' })])
+    const italy = { ...resume, contact: { ...resume.contact, location: 'Milano, Italy' } }
+    await runMatch({ db, ...quiet }, { userId: 'u', resumeId: 'r', resume: italy, prefs: { ...prefs, workplace: 'remote' } })
+    expect([...matches.keys()]).toEqual(['r|eu'])
+  })
+
+  it('puts internships first for a student and Staff roles last', async () => {
+    const { db, matches } = fakeDb([job('staff', 'Staff Operations Coordinator', 'Remote - US'), job('intern', 'Operations Coordinator Intern', 'Remote - US'), job('plain', 'Operations Coordinator', 'Remote - US')])
+    const student = { ...resume, experience: [{ ...resume.experience[0], startDate: '2026-06', endDate: 'present', current: true }] }
+    await runMatch({ db, ...quiet }, { userId: 'u', resumeId: 'r', resume: student, prefs: { targetTitles: ['Operations Coordinator Intern'], workplace: 'both' } })
+    const rank = (id: string) => matches.get(`r|${id}`)!.rank
+    expect(rank('intern')).toBeGreaterThan(rank('plain'))
+    expect(rank('plain')).toBeGreaterThan(rank('staff'))
+  })
+
+  it('a full run drops older matches that fell off, but keeps saved, dismissed and tailored ones', async () => {
+    const fresh = Array.from({ length: PRUNE_MIN }, (_, i) => job(`j${i}`, 'Operations Coordinator', 'Remote - US'))
+    const { db, matches } = fakeDb(fresh)
+    const old = (id: string, extra: Row = {}) => matches.set(`r|${id}`, { userId: 'u', resumeId: 'r', jobId: id, score: 5, rank: 1, savedAt: null, dismissedAt: null, applicationId: null, ...extra })
+    old('stale')
+    old('saved', { savedAt: new Date() })
+    old('gone', { dismissedAt: new Date() })
+    old('applied', { applicationId: 'a1' })
+    await runMatch({ db, ...quiet }, { userId: 'u', resumeId: 'r', resume, prefs })
+    expect(matches.has('r|stale')).toBe(false)
+    expect(['saved', 'gone', 'applied'].every((id) => matches.has(`r|${id}`))).toBe(true)
+    expect(matches.size).toBe(PRUNE_MIN + 3)
   })
 })
