@@ -42,13 +42,21 @@ import {
 } from '@/lib/ai-cap-rules'
 import type { EntitlementSource, EntitlementStatus } from '@/lib/entitlement-rules'
 
-/** This user's spend since `since`, or null when events can't be read. */
+/**
+ * This user's spend since `since`, or null when events can't be read. Job matching is left
+ * out: its calls buy job keywords that every user then shares, the daily cron and admin
+ * re-runs trigger most of them, and it has its own daily ceiling (feedDailyCeilingUsd). Each
+ * feed_match event carries that run's total as feedUsd, so it is subtracted here.
+ */
 async function readSpend(userId: string, since: Date): Promise<number | null> {
   try {
     const rows = await prisma.$queryRaw<{ spent: number }[]>`
-      SELECT COALESCE(SUM((props->>'costUsd')::numeric), 0)::float8 AS spent
+      SELECT GREATEST(
+        COALESCE(SUM(CASE WHEN name = 'ai_call' THEN (props->>'costUsd')::numeric END), 0)
+        - COALESCE(SUM(CASE WHEN name = 'feed_match' THEN (props->>'feedUsd')::numeric END), 0),
+        0)::float8 AS spent
       FROM "events"
-      WHERE "userId" = ${userId} AND name = 'ai_call' AND "createdAt" >= ${since}`
+      WHERE "userId" = ${userId} AND name IN ('ai_call', 'feed_match') AND "createdAt" >= ${since}`
     return Number(rows[0]?.spent ?? 0)
   } catch (error) {
     console.error('[ai-cap] could not read spend:', (error as Error)?.message)
@@ -177,6 +185,8 @@ export interface AIBudget {
   tier: PlanTier
   scope: UsageScope
   pausedMessage: string
+  /** FREE ran out of its own allowance (not a global pause): offer Pro instead of a dead end. */
+  upgradeOnPause?: boolean
   /** Waits for the ai_call events, then logs any band this request crossed. */
   settle: (addedUsd: number) => Promise<void>
 }
@@ -222,7 +232,8 @@ export async function getAIBudget(userId: string, now = new Date()): Promise<AIB
       slot: () => acquireInflightSlot(userId),
       deadline: Date.now() + AI_ROUTE_BUDGET_MS,
     },
-    pausedMessage: block ?? pausedMessage(state.period.resetAt),
+    pausedMessage: block ?? pausedMessage(state.period.resetAt, state.period.kind),
+    upgradeOnPause: !block && state.period.kind === 'free',
     settle: async (addedUsd: number) => {
       await Promise.all(pending)
       for (const band of crossedBands(state, addedUsd)) {
@@ -272,13 +283,19 @@ export function usageDTO(state: CapState): UsageDTO {
     resetAt: state.period.resetAt.toISOString(),
     downgraded: state.downgraded,
     banner: state.downgraded && free ? downgradeBanner(modelLabel(free.model), state.period.resetAt) : null,
-    pausedMessage: state.band === 'paused' ? pausedMessage(state.period.resetAt) : null,
+    pausedMessage: state.band === 'paused' ? pausedMessage(state.period.resetAt, state.period.kind) : null,
   }
 }
 
 /** JSON body for a request refused because the AI cap is used up (send with status 429). */
 export function aiPausedBody(ai: AIBudget) {
-  return { success: false, error: ai.pausedMessage, aiPaused: true, resetAt: ai.state.period.resetAt.toISOString() }
+  return {
+    success: false,
+    error: ai.pausedMessage,
+    aiPaused: true,
+    ...(ai.upgradeOnPause ? { upgradeRequired: true } : {}),
+    resetAt: ai.state.period.resetAt.toISOString(),
+  }
 }
 
 /** The pause check every AI route runs first. Returns the 429 body, or null to go ahead. */
@@ -312,9 +329,10 @@ export async function adminCapRows(userIds: string[], now = new Date()): Promise
     // Every ai_call since the earliest possible period start (a pass window is 90 days,
     // stacked passes start later, so 100 days back covers it).
     prisma.$queryRaw<{ userId: string; createdAt: Date; costUsd: number }[]>`
-      SELECT "userId", "createdAt", COALESCE((props->>'costUsd')::float8, 0) AS "costUsd"
+      SELECT "userId", "createdAt",
+        CASE WHEN name = 'ai_call' THEN COALESCE((props->>'costUsd')::float8, 0) ELSE -COALESCE((props->>'feedUsd')::float8, 0) END AS "costUsd"
       FROM "events"
-      WHERE name = 'ai_call' AND "userId" IS NOT NULL AND "createdAt" >= ${new Date(now.getTime() - 100 * 24 * 60 * 60 * 1000)}`.catch(() => []),
+      WHERE name IN ('ai_call', 'feed_match') AND "userId" IS NOT NULL AND "createdAt" >= ${new Date(now.getTime() - 100 * 24 * 60 * 60 * 1000)}`.catch(() => []),
   ])
   const overrideBy = new Map(overrides.map((o) => [o.userId, o.capUsd]))
   const out: Record<string, AdminCapRow> = {}
@@ -325,9 +343,11 @@ export async function adminCapRows(userIds: string[], now = new Date()): Promise
     )
     const mine = calls.filter((c) => c.userId === id)
     const sum = (since: Date) => Math.round(mine.filter((c) => c.createdAt >= since).reduce((s, c) => s + Number(c.costUsd), 0) * 10000) / 10000
-    const state = capState({ period, spentUsd: sum(period.start), overrideUsd: overrideBy.get(id) ?? null, proAlwaysTopModel: proAlwaysTopModel(), downgradeAvailable: downgradeAvailable() })
+    // Job matching is left out of the cap (see readSpend): its feed_match rows count negative.
+    const capSum = (since: Date) => Math.max(0, sum(since))
+    const state = capState({ period, spentUsd: capSum(period.start), overrideUsd: overrideBy.get(id) ?? null, proAlwaysTopModel: proAlwaysTopModel(), downgradeAvailable: downgradeAvailable() })
     out[id] = {
-      mtdSpendUsd: sum(monthStart),
+      mtdSpendUsd: Math.round(mine.filter((c) => c.createdAt >= monthStart && c.costUsd > 0).reduce((s, c) => s + Number(c.costUsd), 0) * 10000) / 10000,
       periodSpendUsd: state.spentUsd,
       capUsd: state.capUsd,
       percent: state.percent,

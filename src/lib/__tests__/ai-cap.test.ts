@@ -240,3 +240,14 @@ describe('getAIBudget (server, mocked db)', () => {
     expect(resolveRoute('coverLetter', ai.scope.routing).model).toBe('claude-sonnet-5-5')
   })
 })
+
+describe('free pause offers Pro', () => {
+  it('free copy points at Pro and keeps the reset date, no dollars', () => {
+    const msg = pausedMessage(new Date('2026-01-01T00:00:00Z'), 'free')
+    expect(msg).toMatch(/Go Pro to keep tailoring now, or it resets on Jan 1/)
+    expect(msg).not.toMatch(/\$/)
+  })
+  it('paid copy is unchanged', () => {
+    expect(pausedMessage(new Date('2026-11-01T00:00:00Z'), 'monthly')).toMatch(/paused until Nov 1/)
+  })
+})
