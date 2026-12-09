@@ -417,6 +417,19 @@ export function OneFlow() {
         setApplication(null)
         go(1)
       }}
+      onOpenMatch={(id) => {
+        void openMatch(id).then((opened) => {
+          if (!opened.ok) {
+            toast.error(opened.status === 404 ? "That job isn't in your matches anymore." : opened.error)
+            return
+          }
+          const { closed, ...draft } = opened.job
+          setApplication(null)
+          setJob(draft)
+          go(jobIsValid(draft) ? 2 : 1)
+          if (closed) toast.message("Heads up: this job just closed on the company's site.")
+        })
+      }}
       onDone={() => {
         resetFlow()
         toast.success("Saved. It's in Recent and your tracker.")
