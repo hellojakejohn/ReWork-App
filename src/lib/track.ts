@@ -43,6 +43,7 @@ export type EventName =
   | 'job_check_public' // { ok, link?, scam, ghost, onBoard, needsPaste? } one free job check at /check (no user, no AI)
   | 'weekly_email' // { status: sent | dry | skipped | failed, mode, reason?, jobs?, resendId?, error? } src/lib/email/weekly.ts
   | 'welcome_email' // { status: sent | failed, resendId?, error? }
+  | 'nudge_email' // { status: sent | dry | failed, stage: upload | tailor, mode, resendId?, error? } one-time finish-setup email (src/lib/email/nudge.ts)
   | 'email_prefs' // { weekly, via: settings | unsubscribe }
   | 'admin_digest' // { status: sent | dry | failed, alerts, to?, error? } the daily admin email (src/lib/email/admin-digest.ts)
   | 'ai_alert' // { status: sent | failed | recovered, key?, error? } AI provider down email (src/lib/ai-alert.ts)

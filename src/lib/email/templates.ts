@@ -120,6 +120,8 @@ export interface WeeklyData {
   dashboardUrl: string
   /** The skill missing from the most of their open matches (src/lib/skill-demand.ts). */
   topGap?: { skill: string; jobs: number; of: number } | null
+  /** FREE only: how many open matches they have (Free shows the top few) and where to upgrade. */
+  pro?: { matches: number; shown: number; passLine: string; url: string } | null
 }
 
 const place = (j: WeeklyJob) => (j.remote && !/remote/i.test(j.location) ? `${j.location ? `${j.location}, ` : ''}Remote` : j.location)
@@ -170,10 +172,18 @@ ${button(j.tailorUrl, 'Tailor for this job')}
     ? `<tr><td style="padding:4px 4px 12px;font-family:${SANS};font-size:14px;line-height:21px;color:${C.forest};"><strong>${esc(gapLine)}</strong> <a href="${esc(d.dashboardUrl)}" style="color:${C.accent};">See what it would take</a></td></tr>`
     : ''
 
+  const proLine = d.pro && d.pro.matches > d.pro.shown
+    ? `You have ${d.pro.matches} open matches. Free shows your top ${d.pro.shown}; Pro shows all of them and tailors every one. ${d.pro.passLine}`
+    : ''
+  const pro = proLine
+    ? `<tr><td style="padding:4px 4px 12px;font-family:${SANS};font-size:14px;line-height:21px;color:${C.forest};">${esc(proLine)} <a href="${esc(d.pro!.url)}" style="color:${C.accent};">See Pro</a></td></tr>`
+    : ''
+
   const body = `<tr><td style="padding:0 4px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${C.forest};">${esc(hello)}<br>${esc(intro)}</td></tr>
 ${followUps}
 ${cards}
 ${gap}
+${pro}
 <tr><td style="padding:4px 4px 0;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">How the % works: we pull each job's key skills from the posting and rank them by how much the job leans on them. The % is how much of that your resume already shows, with the top skills counting most. It's the same score as Fit Check. Tailoring adds what you show in other words, and every tailor is checked against your resume: nothing invented. <a href="${esc(d.dashboardUrl)}" style="color:${C.accent};">See all your matches</a></td></tr>`
 
   const text =
@@ -183,6 +193,7 @@ ${gap}
       .map((j) => `${j.title}\n${[j.company, place(j), j.payLabel].filter(Boolean).join(' / ')}\nSkill match: ${j.score}% (weighted toward what this job needs most)${j.present.length ? ` (you show ${j.present.slice(0, 4).join(', ')})` : ''}\n${j.why ? `How it fits: ${j.why}\n` : ''}${j.missing?.length ? `Not on your resume yet: ${j.missing.join(', ')}\n` : ''}Tailor for this job: ${j.tailorUrl}\n`)
       .join('\n') +
     (gapLine ? `\n${gapLine} See what it would take: ${d.dashboardUrl}\n` : '') +
+    (proLine ? `\n${proLine} See Pro: ${d.pro!.url}\n` : '') +
     `\nSee all your matches: ${d.dashboardUrl}\n` +
     textFooter(f)
 
@@ -222,6 +233,41 @@ ${steps
     steps.map(([h, p], i) => `${i + 1}. ${h} ${p}`).join('\n') +
     `\n\nStart with your resume: ${d.dashboardUrl}\n\nFree covers ${d.freeTailors} tailors a month. On Mondays we'll email you the best new jobs for your resume; turn that off any time. Questions or something broke? Just reply.\n\nJake, who builds ReWork\n` +
     textFooter(f)
+  return { subject, preheader, html: shell(preheader, body, f), text }
+}
+
+// ---------- one-time nudge (src/lib/email/nudge.ts) ----------
+
+export interface NudgeData {
+  firstName: string | null
+  /** upload: signed up, no resume yet. tailor: resume and matches, no tailor yet. */
+  stage: 'upload' | 'tailor'
+  ctaUrl: string
+  freeTailors: number
+  top?: { title: string; company: string; score: number } | null
+}
+
+export function nudgeEmail(d: NudgeData, f: Footer): EmailContent {
+  const hello = d.firstName ? `Hi ${d.firstName},` : 'Hi,'
+  const upload = d.stage === 'upload'
+  const subject = upload ? 'Your ReWork matches are one upload away' : d.top ? `Your best match: ${d.top.title} at ${d.top.company}` : 'Your first tailored resume is waiting'
+  const preheader = upload ? 'Upload your resume once and we find jobs that fit it.' : `Tailor it free. You have ${d.freeTailors} free tailors this month.`
+  const lines = upload
+    ? [
+        'You made a ReWork account but never added a resume, so we have nothing to match you on yet.',
+        'Upload it once (PDF, Word, or pasted text). We read it, you check what we read, and then we pull jobs that fit it from thousands of company boards.',
+      ]
+    : [
+        d.top
+          ? `Your top match right now is ${d.top.title} at ${d.top.company}, and your resume already shows ${d.top.score}% of what it asks for.`
+          : 'We found jobs that fit your resume, but you have not tailored one yet.',
+        `Tailoring rewrites your bullets in that job's words, from your real experience only. It takes about a minute, and you have ${d.freeTailors} free this month.`,
+      ]
+  const cta = upload ? 'Add my resume' : d.top ? 'Tailor for this job' : 'See my matches'
+  const body = `<tr><td style="padding:0 4px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${C.forest};">${esc(hello)}<br><br>${lines.map(esc).join('<br><br>')}</td></tr>
+<tr><td style="padding:0 4px 16px;">${button(d.ctaUrl, cta)}</td></tr>
+<tr><td style="padding:0 4px;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">This is the only nudge we send. Stuck on something or something broke? Just reply.<br><br>Jake, who builds ReWork</td></tr>`
+  const text = `${hello}\n\n${lines.join('\n\n')}\n\n${cta}: ${d.ctaUrl}\n\nThis is the only nudge we send. Stuck on something or something broke? Just reply.\n\nJake, who builds ReWork\n` + textFooter(f)
   return { subject, preheader, html: shell(preheader, body, f), text }
 }
 

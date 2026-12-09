@@ -16,6 +16,8 @@ import { isWorkplace, searchTitles } from '@/lib/feed/match'
 import { fitLabel, matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
+import { getAccess } from '@/lib/entitlements'
+import { FREE_FEED_MATCHES, PASS_DAYS, PRICING } from '@/lib/plans'
 import { mailingAddress, weeklyMode, type WeeklyMode } from './config'
 import { claimWeekly, getEmailPrefs } from './prefs'
 import { sendEmail } from './send'
@@ -93,7 +95,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
   })
   const picked = pickWeeklyJobs(matches, since, WEEKLY_JOBS)
   if (picked.length === 0) return null
-  const [checked, added, followUpsDue, open, who] = await Promise.all([
+  const [checked, added, followUpsDue, open, who, access] = await Promise.all([
     prisma.job.count({ where: { closedAt: null } }),
     prisma.job.count({ where: { closedAt: null, firstSeenAt: { gte: since } } }).catch(() => 0),
     prisma.jobApplication.count({ where: { userId, status: 'APPLIED', followUpAt: { lte: now } } }).catch(() => 0),
@@ -101,6 +103,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
       .findMany({ where: { userId, resumeId, dismissedAt: null, job: { closedAt: null } }, orderBy: [{ rank: 'desc' }], take: 50, select: { missing: true, score: true } })
       .catch(() => [] as { missing: string[]; score: number }[]),
     whoFor(resumeId).catch(() => null),
+    getAccess(userId, now).catch(() => null),
   ])
   // Only worth a line when one skill blocks several jobs.
   const gap = skillDemand(open.map((m) => ({ missing: m.missing ?? [], score: m.score ?? 0 })), 1, 3)[0] ?? null
@@ -121,8 +124,13 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     missing: (m.missing ?? []).slice(0, 2),
     tailorUrl: `${SITE_URL}/dashboard?match=${encodeURIComponent(m.id)}&${utm}`,
   }))
+  // FREE sees its top few matches; say how many more there are, once, under the jobs.
+  const pro =
+    access && !access.isPro
+      ? { matches: open.length, shown: FREE_FEED_MATCHES, passLine: `${PRICING.pass.name}: ${PRICING.pass.amount} once for ${PASS_DAYS} days, never renews.`, url: `${SITE_URL}/dashboard?upgrade=1&${utm}` }
+      : null
   const content = weeklyEmail(
-    { daily: cadence === 'daily', firstName: firstName(name), jobs, checked, added, followUpsDue, trackerUrl: `${SITE_URL}/dashboard/tracker?${utm}`, dashboardUrl: `${SITE_URL}/dashboard?${utm}`, topGap: gap },
+    { daily: cadence === 'daily', firstName: firstName(name), jobs, checked, added, followUpsDue, trackerUrl: `${SITE_URL}/dashboard/tracker?${utm}`, dashboardUrl: `${SITE_URL}/dashboard?${utm}`, topGap: gap, pro },
     footerFor(userId, whyFor(cadence))
   )
   return { content, jobs: jobs.length }
