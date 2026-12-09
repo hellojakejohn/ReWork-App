@@ -165,7 +165,10 @@ export function formatResetDate(d: Date): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
-export function pausedMessage(resetAt: Date): string {
+export function pausedMessage(resetAt: Date, kind?: CapPeriodKind): string {
+  if (kind === 'free') {
+    return `You've used this month's free AI allowance. Go Pro to keep tailoring now, or it resets on ${formatResetDate(resetAt)}. Downloads, the tracker and editing still work.`
+  }
   return `You've used this period's AI allowance, so AI features are paused until ${formatResetDate(resetAt)}. Downloads, the tracker and editing still work. If you need more before then, email ${CONTACT_EMAIL}.`
 }
 

@@ -99,7 +99,8 @@ export async function matchForResume(userId: string, resume: { id: string } & Pa
     await track('feed_match', { resumeId: resume.id, ok: false, feedUsd: usage().costUsd, ...usageProps(usage()) }, userId)
     return { ok: false, status: 500, error: "We couldn't look for jobs just now. Please try again in a minute." }
   } finally {
-    await ai.settle(usage().costUsd)
+    // Matching doesn't count toward the person's cap (readSpend), so it crosses no band.
+    await ai.settle(0)
   }
 }
 
