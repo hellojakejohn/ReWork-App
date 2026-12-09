@@ -11,6 +11,7 @@ import { runTailor, type ApplicationDetailDTO, type JobDraft, type MasterResumeD
 import { Card, CardBody, CardFooter, CardHeader, ErrorNote, StageList } from "./ui"
 import { Stitching } from "@/components/ui/tailor"
 import { useAdvance } from "./use-advance"
+import { InviteOffer } from "./invite-offer"
 import { FitSummary, SkillCheck, useFit } from "./skill-check"
 
 const TAILOR_STAGES = [
@@ -183,6 +184,7 @@ export function TailorCard({
             <Button onClick={() => onUpgrade()}>
               <Sparkles className="h-4 w-4" /> Tailor every job with Pro
             </Button>
+            <InviteOffer lead="Or get Pro free:" className="pt-1" />
           </div>
         ) : (
           error && <ErrorNote>{error}</ErrorNote>

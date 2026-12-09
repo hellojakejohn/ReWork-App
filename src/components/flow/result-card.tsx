@@ -14,6 +14,7 @@ import { AnswersPanel } from "./answers-panel"
 import { InterviewPanel } from "./interview-panel"
 import { DownloadMenu } from "./download-menu"
 import { ApplyBox } from "./apply-box"
+import { InviteOffer } from "./invite-offer"
 import { NextMatch } from "./next-match"
 import { LeftOutList, ReceiptCard, useReceipt } from "./receipt"
 import { missingNudge } from "@/lib/receipt"
@@ -318,6 +319,7 @@ function Result({
                 </button>
               </p>
             )}
+            {!isPro && <InviteOffer className="rounded-card border border-border p-3" />}
             <ApplyBox key={application.id} application={application} />
             {onOpenMatch && (
               <NextMatch key={application.id} resumeId={application.resumeId} current={{ title: application.jobTitle, company: application.company }} onOpen={onOpenMatch} />
