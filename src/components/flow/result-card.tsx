@@ -14,6 +14,7 @@ import { AnswersPanel } from "./answers-panel"
 import { InterviewPanel } from "./interview-panel"
 import { DownloadMenu } from "./download-menu"
 import { ApplyBox } from "./apply-box"
+import { NextMatch } from "./next-match"
 import { LeftOutList, ReceiptCard, useReceipt } from "./receipt"
 import { missingNudge } from "@/lib/receipt"
 import { GapPlans } from "./gap-plans"
@@ -32,6 +33,8 @@ export function ResultCard(props: {
   onChange: (application: ApplicationDetailDTO) => void
   onBack: () => void
   onAnotherJob: () => void
+  /** Opens a matched job, ready to tailor (the Next best match box). */
+  onOpenMatch?: (matchId: string) => void
   /** Finished with this job: back to Home. */
   onDone: () => void
   coverLetterQuota: Quota | null
@@ -62,6 +65,7 @@ function Result({
   onChange,
   onBack,
   onAnotherJob,
+  onOpenMatch,
   onDone,
   coverLetterQuota,
   onCoverLetterQuota,
@@ -315,6 +319,9 @@ function Result({
               </p>
             )}
             <ApplyBox key={application.id} application={application} />
+            {onOpenMatch && (
+              <NextMatch key={application.id} resumeId={application.resumeId} current={{ title: application.jobTitle, company: application.company }} onOpen={onOpenMatch} />
+            )}
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={onAnotherJob}>
                 Another job <ArrowRight className="h-3.5 w-3.5" />
