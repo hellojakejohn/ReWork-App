@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cronAuthorized } from '@/lib/cron-auth'
 import { runWeekly } from '@/lib/email/weekly'
+import { runNudges } from '@/lib/email/nudge'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -10,8 +11,10 @@ export const maxDuration = 300
 export async function GET(req: Request) {
   if (!cronAuthorized(req)) return NextResponse.json({ ok: false }, { status: 401 })
   try {
-    const summary = await runWeekly({ deadline: Date.now() + 270_000, cadence: 'daily' })
-    return NextResponse.json({ ok: true, summary, at: new Date().toISOString() })
+    const summary = await runWeekly({ deadline: Date.now() + 240_000, cadence: 'daily' })
+    // The one-time finish-setup email (src/lib/email/nudge.ts). Its own failure never fails the brief.
+    const nudges = await runNudges().catch((e) => ({ error: String(e).slice(0, 200) }))
+    return NextResponse.json({ ok: true, summary, nudges, at: new Date().toISOString() })
   } catch (e) {
     return NextResponse.json({ ok: false, error: String(e).slice(0, 300) }, { status: 500 })
   }
