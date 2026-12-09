@@ -34,6 +34,7 @@ import { ManageResumesDialog } from "./manage-resumes"
 import { JobCard, jobIsValid } from "./job-card"
 import { TailorCard } from "./tailor-card"
 import { previousTailor } from "@/lib/previous-tailor"
+import { FREE_FEED_MATCHES } from "@/lib/plans"
 import { ResultCard, type ResultTab } from "./result-card"
 import { HomeCard } from "./home-card"
 import { RecentDrawer } from "./recent-drawer"
@@ -118,8 +119,10 @@ export function OneFlow() {
     const tailorParam = params.get("tailor")
     const tabParam = params.get("tab")
     const matchParam = params.get("match")
-    if (open || applicationParam || tailorParam || tabParam || matchParam) {
-      for (const key of ["open", "application", "tailor", "tab", "match", "utm_source", "utm_medium"]) params.delete(key)
+    // From the weekly email's Pro line: ?upgrade=1 opens the upgrade sheet (FREE only).
+    const upgradeParam = params.get("upgrade")
+    if (open || applicationParam || tailorParam || tabParam || matchParam || upgradeParam) {
+      for (const key of ["open", "application", "tailor", "tab", "match", "upgrade", "utm_source", "utm_medium"]) params.delete(key)
       const query = params.toString()
       window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`)
     }
@@ -140,6 +143,7 @@ export function OneFlow() {
         if (closed) toast.message("Heads up: this job just closed on the company's site.")
       }
     }
+    if (upgradeParam && !result.quota?.isPro) setUpgrade({ open: true, reason: `Pro shows every match, not just your top ${FREE_FEED_MATCHES}, and tailors every job you apply to.` })
     if (open === "manage") setManageOpen(true)
     if (open === "start") {
       setResumeConfirmed(false)
