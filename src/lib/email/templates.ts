@@ -225,6 +225,41 @@ ${steps
   return { subject, preheader, html: shell(preheader, body, f), text }
 }
 
+// ---------- one-time nudge (src/lib/email/nudge.ts) ----------
+
+export interface NudgeData {
+  firstName: string | null
+  /** upload: signed up, no resume yet. tailor: resume and matches, no tailor yet. */
+  stage: 'upload' | 'tailor'
+  ctaUrl: string
+  freeTailors: number
+  top?: { title: string; company: string; score: number } | null
+}
+
+export function nudgeEmail(d: NudgeData, f: Footer): EmailContent {
+  const hello = d.firstName ? `Hi ${d.firstName},` : 'Hi,'
+  const upload = d.stage === 'upload'
+  const subject = upload ? 'Your ReWork matches are one upload away' : d.top ? `Your best match: ${d.top.title} at ${d.top.company}` : 'Your first tailored resume is waiting'
+  const preheader = upload ? 'Upload your resume once and we find jobs that fit it.' : `Tailor it free. You have ${d.freeTailors} free tailors this month.`
+  const lines = upload
+    ? [
+        'You made a ReWork account but never added a resume, so we have nothing to match you on yet.',
+        'Upload it once (PDF, Word, or pasted text). We read it, you check what we read, and then we pull jobs that fit it from thousands of company boards.',
+      ]
+    : [
+        d.top
+          ? `Your top match right now is ${d.top.title} at ${d.top.company}, and your resume already shows ${d.top.score}% of what it asks for.`
+          : 'We found jobs that fit your resume, but you have not tailored one yet.',
+        `Tailoring rewrites your bullets in that job's words, from your real experience only. It takes about a minute, and you have ${d.freeTailors} free this month.`,
+      ]
+  const cta = upload ? 'Add my resume' : d.top ? 'Tailor for this job' : 'See my matches'
+  const body = `<tr><td style="padding:0 4px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${C.forest};">${esc(hello)}<br><br>${lines.map(esc).join('<br><br>')}</td></tr>
+<tr><td style="padding:0 4px 16px;">${button(d.ctaUrl, cta)}</td></tr>
+<tr><td style="padding:0 4px;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">This is the only nudge we send. Stuck on something or something broke? Just reply.<br><br>Jake, who builds ReWork</td></tr>`
+  const text = `${hello}\n\n${lines.join('\n\n')}\n\n${cta}: ${d.ctaUrl}\n\nThis is the only nudge we send. Stuck on something or something broke? Just reply.\n\nJake, who builds ReWork\n` + textFooter(f)
+  return { subject, preheader, html: shell(preheader, body, f), text }
+}
+
 // ---------- free-tool leads (src/lib/leads.ts) ----------
 
 /** The ghost-job red flags checklist promised on /check. Plain facts, no verdicts. */
