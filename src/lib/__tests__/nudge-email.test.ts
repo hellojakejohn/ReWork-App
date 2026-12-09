@@ -25,7 +25,7 @@ describe('nudgeEmail', () => {
     expect(e.subject).toBe('Your best match: Data Analyst at Acme')
     expect(e.html).toContain('match=m1')
     expect(e.text).toContain('62%')
-    expect(e.html + e.text).not.toMatch(/—/)
+    expect(e.html + e.text).not.toMatch(/\u2014/)
   })
   it('upload copy asks for the resume', () => {
     const e = nudgeEmail({ firstName: null, stage: 'upload', ctaUrl: 'https://rework.careers/dashboard', freeTailors: 3 }, footer)
