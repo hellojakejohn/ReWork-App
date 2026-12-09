@@ -120,6 +120,8 @@ export interface WeeklyData {
   dashboardUrl: string
   /** The skill missing from the most of their open matches (src/lib/skill-demand.ts). */
   topGap?: { skill: string; jobs: number; of: number } | null
+  /** FREE only: how many open matches they have (Free shows the top few) and where to upgrade. */
+  pro?: { matches: number; shown: number; passLine: string; url: string } | null
 }
 
 const place = (j: WeeklyJob) => (j.remote && !/remote/i.test(j.location) ? `${j.location ? `${j.location}, ` : ''}Remote` : j.location)
@@ -170,10 +172,18 @@ ${button(j.tailorUrl, 'Tailor for this job')}
     ? `<tr><td style="padding:4px 4px 12px;font-family:${SANS};font-size:14px;line-height:21px;color:${C.forest};"><strong>${esc(gapLine)}</strong> <a href="${esc(d.dashboardUrl)}" style="color:${C.accent};">See what it would take</a></td></tr>`
     : ''
 
+  const proLine = d.pro && d.pro.matches > d.pro.shown
+    ? `You have ${d.pro.matches} open matches. Free shows your top ${d.pro.shown}; Pro shows all of them and tailors every one. ${d.pro.passLine}`
+    : ''
+  const pro = proLine
+    ? `<tr><td style="padding:4px 4px 12px;font-family:${SANS};font-size:14px;line-height:21px;color:${C.forest};">${esc(proLine)} <a href="${esc(d.pro!.url)}" style="color:${C.accent};">See Pro</a></td></tr>`
+    : ''
+
   const body = `<tr><td style="padding:0 4px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${C.forest};">${esc(hello)}<br>${esc(intro)}</td></tr>
 ${followUps}
 ${cards}
 ${gap}
+${pro}
 <tr><td style="padding:4px 4px 0;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">How the % works: we pull each job's key skills from the posting and rank them by how much the job leans on them. The % is how much of that your resume already shows, with the top skills counting most. It's the same score as Fit Check. Tailoring adds what you show in other words, and every tailor is checked against your resume: nothing invented. <a href="${esc(d.dashboardUrl)}" style="color:${C.accent};">See all your matches</a></td></tr>`
 
   const text =
@@ -183,6 +193,7 @@ ${gap}
       .map((j) => `${j.title}\n${[j.company, place(j), j.payLabel].filter(Boolean).join(' / ')}\nSkill match: ${j.score}% (weighted toward what this job needs most)${j.present.length ? ` (you show ${j.present.slice(0, 4).join(', ')})` : ''}\n${j.why ? `How it fits: ${j.why}\n` : ''}${j.missing?.length ? `Not on your resume yet: ${j.missing.join(', ')}\n` : ''}Tailor for this job: ${j.tailorUrl}\n`)
       .join('\n') +
     (gapLine ? `\n${gapLine} See what it would take: ${d.dashboardUrl}\n` : '') +
+    (proLine ? `\n${proLine} See Pro: ${d.pro!.url}\n` : '') +
     `\nSee all your matches: ${d.dashboardUrl}\n` +
     textFooter(f)
 

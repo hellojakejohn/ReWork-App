@@ -153,6 +153,15 @@ describe('the emails', () => {
     expect(e.text).toContain('See what it would take: https://d')
     expect(weeklyEmail(base, FOOTER).html).not.toContain('open the most doors')
   })
+  it('free: says how many matches Pro would show, only when there are more', () => {
+    const base = { firstName: null, jobs: [JOB], checked: 900, followUpsDue: 0, trackerUrl: 't', dashboardUrl: 'https://d' }
+    const pro = { matches: 25, shown: 5, passLine: 'Job Hunt Pass: $29 once for 90 days, never renews.', url: 'https://d?upgrade=1' }
+    const e = weeklyEmail({ ...base, pro }, FOOTER)
+    expect(e.html).toContain('You have 25 open matches. Free shows your top 5')
+    expect(e.text).toContain('See Pro: https://d?upgrade=1')
+    expect(weeklyEmail({ ...base, pro: { ...pro, matches: 4 } }, FOOTER).html).not.toContain('See Pro')
+    expect(weeklyEmail(base, FOOTER).html).not.toContain('See Pro')
+  })
   it('welcome: three steps, free tailors, footer', () => {
     const e = welcomeEmail({ firstName: 'Jake', dashboardUrl: 'https://d', freeTailors: 3 }, FOOTER)
     expect(e.subject).toBe('Welcome to ReWork')
