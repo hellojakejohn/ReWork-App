@@ -21,6 +21,7 @@ export type EventName =
   | 'interview_prep' // { ms, questions } + usage; same
   | 'ai_usage' // model calls with no event of their own (evidence questions/rewrites)
   | 'ai_call' // { tier, provider, model, task, tokensIn, tokensOut, cachedIn, costUsd, ms, ok } one per provider call; spend source of truth
+  | 'ai_check' // { status: ok | low_credit | low_credit_quiet, remainingUsd, spentUsd } one run of the 6-hourly AI check with a credit estimate (src/lib/ai-alert.ts); proves the cron ran
   | 'ai_inflight' // a model call running now (src/lib/ai-inflight.ts); deleted when it ends
   | 'ai_cap_band' // { band: downgrade | paused, period, percent } a user crossed 75% or 100% of their AI cap
   | 'ai_error' // { feature, kind, status }
