@@ -170,7 +170,7 @@ export function describeAccess(access: Access): string {
       if (access.cancelAtPeriodEnd) return date ? `Pro until ${date} (canceled)` : 'Pro (canceled)'
       return date ? `Pro via monthly, renews ${date}` : 'Pro via monthly'
     case 'STRIPE_PASS':
-      return `Job Hunt Pass, ${days} left`
+      return date ? `Pro pass, ${days} left (ends ${date})` : `Pro pass, ${days} left`
     case 'COMP':
       return date ? `Pro (complimentary) until ${date}` : 'Pro (complimentary)'
     case 'TOKEN_PAYMENT':
