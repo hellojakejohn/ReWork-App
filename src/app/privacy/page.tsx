@@ -66,6 +66,12 @@ export default function PrivacyPage() {
             used. These never contain your resume or job text.
           </li>
           <li>
+            <strong>Free tools.</strong> The free job check and fit check need no account. A pasted job post is sent to Anthropic to list its skills; your
+            pasted or uploaded resume is read on our server and is not stored. If you choose to leave your email under a result, we keep that email, which
+            tool you used and the site or link that brought you (and when you agreed), and send you that checklist or keyword list. Unsubscribe from any of those
+            emails and we stop; we don&apos;t merge that email with an account.
+          </li>
+          <li>
             <strong>Page views.</strong> Vercel Web Analytics counts page views without cookies and without identifying you.
           </li>
           <li>
@@ -87,8 +93,8 @@ export default function PrivacyPage() {
           <li>To find and fix problems, prevent abuse, and understand which parts of the product people use.</li>
           <li>To reply when you contact us.</li>
           <li>
-            To email you: a welcome note when you sign up and, on Mondays, the best new jobs for your resume (jobs and match numbers only, never your
-            resume text). Turn the weekly email off in Settings, Email, or with the unsubscribe link in any email.
+            To email you: a welcome note when you sign up, a one-time nudge if you sign up but don&apos;t finish a first tailored resume, and, on Mondays, the best new
+            jobs for your resume (jobs and match numbers only, never your resume text). Turn the weekly email off in Settings, Email, or with the unsubscribe link in any email.
           </li>
         </ul>
         <p>
@@ -130,8 +136,9 @@ export default function PrivacyPage() {
           from our server, not from you.
         </p>
         <p>
-          <strong>Job matches.</strong> We collect public job postings from employers&apos; own job boards (Greenhouse, Lever, Ashby and Workday)
-          into a shared list. To match you, we compare your resume with those postings on our server, and some posting text is sent to Anthropic
+          <strong>Job matches.</strong> We collect public job postings from employers&apos; own job boards (Greenhouse, Lever, Ashby, SmartRecruiters and Workday)
+          into a shared list, and at match time we also search job listings from Adzuna, Himalayas and USAJOBS (only the job-search words from your
+          resume, such as titles and your region, are sent to them, never the resume itself). To match you, we compare your resume with those postings on our server, and some posting text is sent to Anthropic
           to pick out the skills each job asks for. Employers don&apos;t see your resume or know you were matched; nothing is sent to them
           until you apply yourself.
         </p>

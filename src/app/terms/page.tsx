@@ -121,7 +121,7 @@ export default function TermsPage() {
       <Section title="Refunds">
         <ul>
           <li>
-            <strong>{PRICING.pass.name}</strong>: non-refundable once you’ve used it, meaning you’ve tailored a resume, written a cover letter, or
+            <strong>{PRICING.pass.name} and {PRICING.sprint.name}</strong>: non-refundable once you’ve used it, meaning you’ve tailored a resume, written a cover letter, or
             used any Pro feature after buying it. If you haven’t used it, we’ll refund it if you ask within 7 days.
           </li>
           <li>
