@@ -11,7 +11,7 @@ import { DeletedNotice } from "@/components/site/deleted-notice"
 import { Logo } from "@/components/ui/logo"
 import { Button } from "@/components/ui/button"
 import { LANDING_EXAMPLE as EX, highlightParts } from "@/components/site/landing-example"
-import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
+import { OG_DEFAULTS, SITE_URL, TWITTER_DEFAULTS } from "@/lib/site"
 import { CONTACT_EMAIL, FAIR_USE, FREE_FEED_MATCHES, FREE_PLAN_SHORT, FREE_TAILORS_PER_MONTH, POWERED_BY, PRICING } from "@/lib/plans"
 import { showPoweredBy } from "@/lib/ai/routing"
 import { jobsTicker } from "@/lib/feed/public-stats"
@@ -155,6 +155,44 @@ const FREE_TOOLS = [
   },
 ]
 
+// Plain-text copy of the key FAQ answers for search engines (FAQPage JSON-LD below).
+const FAQ_LD = [
+  {
+    q: "Won't it make stuff up?",
+    a: "No. After every rewrite a fact guard compares the result with your resume: numbers, employers, titles, dates, tools and credentials. Anything your resume doesn't support is removed or flagged, and every changed bullet comes with the reason so you can keep or revert it.",
+  },
+  {
+    q: "Can't I just use ChatGPT to tailor my resume?",
+    a: "You can, but it will often add a tool you never used or a number you never hit. ReWork checks every rewrite against your real resume in code before you see it, shows your job match before and after, finds open jobs that fit, and keeps every application in one tracker.",
+  },
+  {
+    q: "Will it apply for me?",
+    a: "No, on purpose. You apply on the employer's own site with your tailored resume, cover letter and answers ready to copy in, and you press submit yourself.",
+  },
+  {
+    q: "Is ReWork free?",
+    a: `Yes to start: your top ${FREE_FEED_MATCHES} job matches and ${FREE_TAILORS_PER_MONTH} tailors a month are free, no card. The ${PRICING.pass.name} is ${PRICING.pass.amount} once for 90 days of Pro, and Pro is ${PRICING.monthly.amount} a month.`,
+  },
+]
+
+const LANDING_LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "ReWork",
+    url: SITE_URL,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Any",
+    description: DESCRIPTION,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ_LD.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  },
+]
+
 const container = "mx-auto max-w-6xl px-4 sm:px-6"
 const h2 = "font-serif text-3xl font-medium tracking-tight text-text sm:text-4xl"
 const card = "rounded-card bg-surface p-6 sm:p-7"
@@ -184,14 +222,14 @@ export default async function HomePage() {
                 <Link href="/auth/signin">Find jobs that fit, free</Link>
               </Button>
               <Button asChild size="lg" variant="secondary">
-                <Link href="#example">See an example</Link>
+                <Link href="/fit">Check your fit, no sign-up</Link>
               </Button>
             </div>
             <p className="text-sm text-text-muted">
               Your top {FREE_FEED_MATCHES} job matches and {FREE_TAILORS_PER_MONTH} tailors a month, free. No card needed.
             </p>
-            <Link href="/fit" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-strong hover:underline">
-              Or take your measurements first: check your fit on any job, no sign-up <ArrowRight className="h-3.5 w-3.5" />
+            <Link href="#example" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-strong hover:underline">
+              Or see what a tailored resume looks like <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           <HeroReceipt />
@@ -354,6 +392,7 @@ export default async function HomePage() {
       </main>
 
       <SiteFooter />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(LANDING_LD) }} />
     </div>
   )
 }
