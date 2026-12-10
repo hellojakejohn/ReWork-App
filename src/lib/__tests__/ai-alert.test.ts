@@ -2,14 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
-  db: { event: { findFirst: vi.fn() } },
+  db: { event: { findFirst: vi.fn() }, $queryRaw: vi.fn() },
   track: vi.fn(async () => {}),
 }))
 vi.mock('@/lib/prisma', () => ({ prisma: h.db }))
 vi.mock('@/lib/track', () => ({ track: h.track }))
 vi.mock('@/lib/ai/health', () => ({ checkProviders: vi.fn() }))
 
-import { alertEmail, persistentProblems, problemKey, runAIAlert } from '@/lib/ai-alert'
+import { alertEmail, creditConfig, persistentProblems, problemKey, runAIAlert, runCreditWatch } from '@/lib/ai-alert'
 import type { ProviderCheck } from '@/lib/ai/health'
 import type { OutgoingEmail } from '@/lib/email/send'
 
@@ -105,6 +105,27 @@ describe('runAIAlert', () => {
   it('reports failed when Resend refuses every admin', async () => {
     const s = vi.fn(async () => ({ ok: false as const, error: 'RESEND_API_KEY is not set' }))
     expect(await runAIAlert({ now: NOW, check: checks({ anthropic: AUTH }), send: s })).toEqual({ status: 'failed', key: 'anthropic:auth', error: 'RESEND_API_KEY is not set' })
+  })
+})
+
+describe('credit watch', () => {
+  const env = { AI_CREDIT_USD: '20', AI_CREDIT_SINCE: '2026-12-02' }
+  it('is off without both env vars', () => {
+    expect(creditConfig({})).toBeNull()
+    expect(creditConfig({ AI_CREDIT_USD: '20' })).toBeNull()
+    expect(creditConfig(env)).toMatchObject({ creditUsd: 20, warnUsd: 5 })
+  })
+  it('emails once when the estimate drops under the threshold, then stays quiet', async () => {
+    const q = vi.fn(async () => [{ spent: 17 }])
+    h.db.$queryRaw = q
+    const s = send()
+    expect(await runCreditWatch({ now: NOW, send: s, env })).toEqual({ status: 'sent', remainingUsd: 3 })
+    expect(s).toHaveBeenCalledTimes(1)
+    h.db.event.findFirst.mockResolvedValue({ createdAt: new Date(NOW.getTime() - 3_600_000) })
+    expect((await runCreditWatch({ now: NOW, send: s, env })).status).toBe('already_alerted')
+    q.mockResolvedValue([{ spent: 5 }])
+    expect((await runCreditWatch({ now: NOW, send: s, env })).status).toBe('ok')
+    expect(s).toHaveBeenCalledTimes(1)
   })
 })
 
