@@ -12,6 +12,7 @@ import { SCAM_SAFETY_TIP } from "@/lib/job-checks"
 import { LeadCard } from "@/components/site/lead-card"
 import { Badge } from "@/components/ui/badge"
 import { checkSummary } from "@/lib/job-check-summary"
+import { ShareButtons } from "@/components/ui/share-button"
 
 interface Signal {
   id: string
@@ -148,6 +149,11 @@ export function JobCheck() {
               )}
             </div>
           )}
+
+          <ShareButtons
+            card={{ kind: "check", scam: result.scam.length, ghost: result.ghost.length, fine: result.fine.length, board: result.board?.known ? (result.board.open ? 1 : 2) : 0 }}
+            className="mt-6"
+          />
 
           <p className="mt-6 text-xs text-text-muted">Facts, not a verdict. A clean result isn&apos;t a promise; when in doubt, find the role on the company&apos;s own careers page.</p>
 

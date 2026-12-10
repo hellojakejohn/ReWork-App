@@ -38,7 +38,7 @@ export default async function SharedCard({ searchParams }: { searchParams: Searc
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
         {card ? (
           <>
-            <p className="text-sm font-semibold text-text-muted">Someone shared their measurements</p>
+            <p className="text-sm font-semibold text-text-muted">{card.kind === "check" ? "Someone checked a job before applying" : "Someone shared their measurements"}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={shareImagePath(card)} alt={shareHeadline(card)} width={1200} height={630} className="mt-4 w-full rounded-panel shadow-float" />
           </>
@@ -47,12 +47,14 @@ export default async function SharedCard({ searchParams }: { searchParams: Searc
         )}
         <h2 className="mt-10 font-serif text-3xl font-medium text-text">Now yours.</h2>
         <p className="mt-2 text-lg text-text-secondary">
-          See how well your resume fits a job in seconds, free and without signing up. Then have it tailored, from your real experience only.
+          {card?.kind === "check"
+            ? "Paste any job link or post and see scam signs, ghost-job signs, and whether it's still open on the employer's own board. Free, no sign-up."
+            : "See how well your resume fits a job in seconds, free and without signing up. Then have it tailored, from your real experience only."}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button asChild size="lg">
-            <Link href="/fit">
-              Take my measurements <ArrowRight className="h-4 w-4" />
+            <Link href={card?.kind === "check" ? "/check" : "/fit"}>
+              {card?.kind === "check" ? "Check a job" : "Take my measurements"} <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
           <Button asChild size="lg" variant="secondary">
