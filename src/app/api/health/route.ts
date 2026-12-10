@@ -55,6 +55,7 @@ export async function GET(request: Request) {
     stripe: set('STRIPE_SECRET_KEY'),
     stripeWebhook: set('STRIPE_WEBHOOK_SECRET'),
     stripePrices: set('STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PASS'),
+    stripePriceSprint: set('STRIPE_PRICE_SPRINT'),
     auth: set('NEXTAUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'),
     cron: set('CRON_SECRET'),
   }
@@ -66,13 +67,14 @@ export async function GET(request: Request) {
       await prisma.$queryRaw`SELECT 1`
     }),
     checkProviders(),
-    stripe ? checkStripePrices(stripe, OFFER_IDS.map((id) => PRICING[id])) : Promise.resolve(null),
+    stripe ? checkStripePrices(stripe, [...OFFER_IDS, 'sprint' as const].map((id) => PRICING[id])) : Promise.resolve(null),
     stripe ? checkStripeWebhook(stripe, baseUrl) : Promise.resolve(null),
     checkFileReading(),
   ])
   // A provider nothing routes to (an old key left set) can't break the app, so it can't fail health.
   const aiOk = Object.values(ai).every((c) => c.ok || !c.used)
-  const pricesOk = !!stripePrices && Object.values(stripePrices).every((c) => c.ok)
+  // The sprint price is optional until it is configured: unset means the offer is off, not broken.
+  const pricesOk = !!stripePrices && Object.entries(stripePrices).every(([id, c]) => c.ok || (id === 'sprint' && !c.priceId))
   const routes = allRoutes()
 
   const filesOk = files.pdf.ok && files.docx.ok

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { LegalPage, Section } from "@/components/site/legal-page"
-import { CONTACT_EMAIL, DAILY_CEILINGS, FAIR_USE, FREE_PLAN_SUMMARY, PASS_DAYS, PRICING } from "@/lib/plans"
+import { CONTACT_EMAIL, DAILY_CEILINGS, FAIR_USE, FREE_PLAN_SUMMARY, PASS_DAYS, PRICING, SPRINT_DAYS } from "@/lib/plans"
 import { REFERRAL_DAYS, REFERRER_MONTHLY_CAP } from "@/lib/referral-rules"
 
 
@@ -109,6 +109,9 @@ export default function TermsPage() {
           <li>
             <strong>{PRICING.pass.name}</strong>: {PRICING.pass.amount} once, for {PASS_DAYS} days (3 months) of Pro. It doesn’t renew. Buying
             another while one is active adds {PASS_DAYS} days.
+          </li>
+          <li>
+            <strong>{PRICING.sprint.name}</strong>: {PRICING.sprint.amount} once, for {SPRINT_DAYS} days of Pro. It doesn’t renew and stacks like a pass.
           </li>
           <li>Prices are in US dollars. Stripe may add sales tax where it applies.</li>
           <li>If we change the price of {PRICING.monthly.name}, we’ll email you at least 14 days before your next charge at the new price.</li>

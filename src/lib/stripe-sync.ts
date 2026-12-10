@@ -8,7 +8,7 @@ import { prisma } from '@/lib/prisma'
 import { mapStripeSubscriptionStatus, passWindow, restackPasses } from '@/lib/entitlement-rules'
 import { currentChainEnd, refreshPlanMirror } from '@/lib/entitlements'
 import { isConfiguredPrice, stripeId, subscriptionPeriodEnd } from '@/lib/stripe'
-import { PRICING } from '@/lib/plans'
+import { PASS_DAYS, PRICING, SPRINT_DAYS } from '@/lib/plans'
 
 /** Serializes entitlement writes per user so stacked passes can't race each other. */
 async function withUserLock<T>(userId: string, fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
@@ -130,8 +130,9 @@ export async function grantPassFromCheckout(stripe: Stripe, session: Stripe.Chec
 
   const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 1 })
   const priceId = lineItems.data[0]?.price?.id ?? null
-  if (!isConfiguredPrice(PRICING.pass, priceId)) {
-    console.warn(`[stripe] pass checkout ${session.id}: price ${priceId} is not STRIPE_PRICE_PASS, not granting a pass`)
+  const isSprint = isConfiguredPrice(PRICING.sprint, priceId)
+  if (!isSprint && !isConfiguredPrice(PRICING.pass, priceId)) {
+    console.warn(`[stripe] pass checkout ${session.id}: price ${priceId} is not STRIPE_PRICE_PASS or STRIPE_PRICE_SPRINT, not granting a pass`)
     return
   }
 
@@ -143,7 +144,7 @@ export async function grantPassFromCheckout(stripe: Stripe, session: Stripe.Chec
     if (existing) return
 
     const now = new Date()
-    const window = passWindow(now, await currentChainEnd(userId, 'STRIPE_PASS', now, tx))
+    const window = passWindow(now, await currentChainEnd(userId, 'STRIPE_PASS', now, tx), isSprint ? SPRINT_DAYS : PASS_DAYS)
     await tx.entitlement.create({
       data: {
         userId,

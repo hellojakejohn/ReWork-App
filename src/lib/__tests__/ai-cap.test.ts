@@ -49,6 +49,11 @@ describe('net revenue and caps', () => {
     const pass = capPeriod([row({ source: 'STRIPE_PASS', startsAt: at(-5), endsAt: at(85) })], now)
     expect(capUsd(monthly)).toBe(9.99) // about $9.99 per monthly period
     expect(capUsd(pass)).toBe(19.5) // about $19.50 for the whole 90-day window
+    // a 14-day sprint row is the $9 offer: cap follows its own price, about $5.90
+    const sprint = capPeriod([row({ source: 'STRIPE_PASS', startsAt: at(-2), endsAt: at(12) })], now)
+    expect(sprint.kind).toBe('pass')
+    expect(capUsd(sprint)).toBeLessThan(6.5)
+    expect(capUsd(sprint)).toBeGreaterThan(5)
     expect(capUsd(capPeriod([], now))).toBe(FREE_CAP_USD)
     expect(FREE_CAP_USD).toBe(0.5)
     expect(FREE_CAP_USD).toBe(FREE_AI_CAP_USD) // the number lives in plans.ts

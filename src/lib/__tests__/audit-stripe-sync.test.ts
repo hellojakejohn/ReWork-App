@@ -73,7 +73,7 @@ vi.mock('@/lib/prisma', () => ({ prisma: db.prisma }))
 import { grantPassFromCheckout, invoiceSubscriptionId, refundPassFromCharge, syncSubscription } from '@/lib/stripe-sync'
 import { expireEntitlements, getAccess } from '@/lib/entitlements'
 import { DAY_MS, PAST_DUE_GRACE_DAYS } from '@/lib/entitlement-rules'
-import { PASS_DAYS } from '@/lib/plans'
+import { PASS_DAYS, SPRINT_DAYS } from '@/lib/plans'
 
 const USER = 'user_1'
 beforeEach(() => {
@@ -81,6 +81,7 @@ beforeEach(() => {
   db.state.users = [{ id: USER, stripeCustomerId: 'cus_1', plan: 'FREE' }]
   process.env.STRIPE_PRICE_PRO_MONTHLY = 'price_monthly'
   process.env.STRIPE_PRICE_PASS = 'price_pass'
+  process.env.STRIPE_PRICE_SPRINT = 'price_sprint'
   vi.useRealTimers()
 })
 
@@ -107,6 +108,18 @@ describe('Job Hunt Pass grant', () => {
     await grantPassFromCheckout(stripePass(), session('cs_1'))
     const [p] = passes()
     expect(p.endsAt.getTime() - p.startsAt.getTime()).toBe(90 * DAY_MS)
+  })
+
+  it('the $9 sprint price grants SPRINT_DAYS (14) days, and stacks with a pass', async () => {
+    const sprint = {
+      checkout: { sessions: { listLineItems: vi.fn(async () => ({ data: [{ price: { id: 'price_sprint' } }] })), list: vi.fn() } },
+    } as unknown as Stripe
+    expect(SPRINT_DAYS).toBe(14)
+    await grantPassFromCheckout(sprint, session('cs_sprint'))
+    const [p] = passes()
+    expect(p.endsAt.getTime() - p.startsAt.getTime()).toBe(14 * DAY_MS)
+    await grantPassFromCheckout(stripePass(), session('cs_pass'))
+    expect((await getAccess(USER)).daysLeft).toBe(104)
   })
 
   it('duplicate checkout.session.completed (and async_payment_succeeded) for one session grants once, never 180 days', async () => {
