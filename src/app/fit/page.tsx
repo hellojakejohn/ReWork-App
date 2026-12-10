@@ -14,12 +14,31 @@ const DESCRIPTION =
   "Paste a job post, add your resume, and see your fit in seconds: the skills you match, the ones you have in other words, and what's missing. Free, no sign-up, nothing saved."
 
 export const metadata: Metadata = {
-  title: "Free resume fit check",
+  title: "Free resume vs job description match checker",
   description: DESCRIPTION,
   alternates: { canonical: "/fit" },
   openGraph: { ...OG_DEFAULTS, title: TITLE, description: DESCRIPTION, url: "/fit" },
   twitter: { ...TWITTER_DEFAULTS, title: TITLE, description: DESCRIPTION },
 }
+
+const FAQ = [
+  {
+    q: "How does the fit check work?",
+    a: "ReWork reads the job post and picks the 10 to 20 skills and keywords it cares about, most important first. Then it looks for each one in your resume: the exact words, the same skill said in other words, and what is missing.",
+  },
+  {
+    q: "Do you save my resume or the job?",
+    a: "No. The check runs without an account and nothing you paste or upload is stored. We only count that a check ran.",
+  },
+  {
+    q: "Is it an ATS score?",
+    a: "No. Nobody outside an employer's own system can honestly promise an ATS score. This shows how your resume lines up with what the job asks for, in plain words, so you can see what to fix.",
+  },
+  {
+    q: "What do I do about the missing skills?",
+    a: "If you really have a skill, say it in the job's words. If you don't, leave it out: adding things you never did costs you in the interview. ReWork's tailor only uses your real experience and asks you for anything it can't confirm.",
+  },
+]
 
 const MAX_JOB_CHARS = 12_000
 
@@ -51,6 +70,11 @@ async function startingJob(id: string | undefined): Promise<StartingJob | null> 
 export default async function FitPage({ searchParams }: { searchParams: Promise<{ job?: string | string[] }> }) {
   const raw = (await searchParams).job
   const start = await startingJob(typeof raw === "string" ? raw : undefined)
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  }
   return (
     <div className="min-h-screen bg-bg text-text">
       <SiteHeader />
@@ -64,6 +88,15 @@ export default async function FitPage({ searchParams }: { searchParams: Promise<
           </p>
         </div>
         <FitCheck startingJob={start} />
+        <section className="mt-16 max-w-3xl space-y-6" aria-label="Questions">
+          {FAQ.map((f) => (
+            <div key={f.q}>
+              <h2 className="font-serif text-2xl font-semibold text-text">{f.q}</h2>
+              <p className="mt-2 leading-relaxed text-text-secondary">{f.a}</p>
+            </div>
+          ))}
+        </section>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       </main>
       <SiteFooter />
     </div>
