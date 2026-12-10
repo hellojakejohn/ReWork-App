@@ -88,6 +88,11 @@ export const PASS_DAYS = 90
 export const PRO_MONTHLY_PRICE_USD = 15
 export const PASS_PRICE_USD = 29
 
+// The two-week sprint pass: $9, 14 days of Pro, never renews. Same entitlement source as the
+// Job Hunt Pass (STRIPE_PASS); the window length tells them apart (src/lib/ai-cap-rules.ts).
+export const SPRINT_DAYS = 14
+export const SPRINT_PRICE_USD = 9
+
 // Burn for Pro (src/lib/token-burn.ts): burning this many USD of $REWORK buys BURN_PRO_DAYS
 // of Pro, stacking like passes. The AI cap counts it as BURN_PRO_USD paid with no Stripe cut.
 export const BURN_PRO_USD = 15
@@ -101,7 +106,7 @@ export const FREE_AI_CAP_USD = 0.5
 // Never say "unlimited". Pro is generous, not infinite.
 export const FAIR_USE = 'Fair use: plenty for an active job search'
 
-export type OfferId = 'monthly' | 'pass'
+export type OfferId = 'monthly' | 'pass' | 'sprint'
 
 export interface Offer {
   id: OfferId
@@ -112,7 +117,7 @@ export interface Offer {
   display: string // "$15/month"
   cadence: string // short phrase for fine print
   // Env var holding the Stripe price id. /api/health checks its amount against priceUsd.
-  priceEnv: 'STRIPE_PRICE_PRO_MONTHLY' | 'STRIPE_PRICE_PASS'
+  priceEnv: 'STRIPE_PRICE_PRO_MONTHLY' | 'STRIPE_PRICE_PASS' | 'STRIPE_PRICE_SPRINT'
   mode: 'subscription' | 'payment'
   headline?: string
   blurb: string
@@ -131,6 +136,19 @@ export const PRICING: Record<OfferId, Offer> = {
     mode: 'payment',
     headline: '3 months of Pro. Pay once. Never renews.',
     blurb: `Cheaper than 2 months of Pro ($${PRO_MONTHLY_PRICE_USD * 2}). Nothing to cancel.`,
+  },
+  sprint: {
+    id: 'sprint',
+    name: '2-Week Sprint',
+    priceUsd: SPRINT_PRICE_USD,
+    amount: `$${SPRINT_PRICE_USD}`,
+    period: 'one-time',
+    display: `$${SPRINT_PRICE_USD} for 2 weeks`,
+    cadence: `${SPRINT_DAYS} days of Pro. Never renews.`,
+    priceEnv: 'STRIPE_PRICE_SPRINT',
+    mode: 'payment',
+    headline: '2 weeks of Pro. Pay once. Never renews.',
+    blurb: 'For a short push: a few applications this week or next.',
   },
   monthly: {
     id: 'monthly',
@@ -158,7 +176,7 @@ export const POWERED_BY = {
 } as const
 
 export function isOfferId(v: unknown): v is OfferId {
-  return v === 'monthly' || v === 'pass'
+  return v === 'monthly' || v === 'pass' || v === 'sprint'
 }
 
 export const PLAN_LIMITS = {

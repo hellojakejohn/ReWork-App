@@ -110,6 +110,20 @@ export function OfferCards({ access, compact = false, returnTo }: OfferCardsProp
           </div>
         )
       })}
+      {access && !subscribed && !onPass && (
+        <p className="text-center text-sm text-text-secondary sm:col-span-2">
+          Just need a quick push?{" "}
+          <button
+            type="button"
+            className="font-semibold text-text underline underline-offset-2 disabled:opacity-50"
+            disabled={pending !== null}
+            onClick={() => run("sprint", () => startCheckout("sprint", returnTo))}
+          >
+            {PRICING.sprint.display}
+          </button>
+          . Never renews.
+        </p>
+      )}
     </div>
   )
 }

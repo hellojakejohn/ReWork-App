@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
   if (!isOfferId(body.offer)) {
-    return NextResponse.json({ error: "offer must be 'monthly' or 'pass'" }, { status: 400 })
+    return NextResponse.json({ error: "offer must be 'monthly', 'pass' or 'sprint'" }, { status: 400 })
   }
   const offer = PRICING[body.offer]
 

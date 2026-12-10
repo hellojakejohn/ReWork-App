@@ -15,7 +15,7 @@
 //   75% to 100%  paid calls run on AI_FREE_TIER (Sonnet 5.5), with a small banner
 //                (AI_PRO_ALWAYS_OPUS=true turns this step off)
 //   100%         AI pauses until the reset date; downloads, tracker, editing still work
-import { BURN_PRO_USD, CONTACT_EMAIL, FREE_AI_CAP_USD, PASS_PRICE_USD, PRO_MONTHLY_PRICE_USD } from '@/lib/plans'
+import { BURN_PRO_USD, CONTACT_EMAIL, FREE_AI_CAP_USD, PASS_PRICE_USD, PRO_MONTHLY_PRICE_USD, SPRINT_DAYS, SPRINT_PRICE_USD } from '@/lib/plans'
 import { isLive, type EntitlementLike, type EntitlementSource } from '@/lib/entitlement-rules'
 
 export const STRIPE_PERCENT = 0.029
@@ -81,7 +81,10 @@ export function capPeriod(rows: Row[], now: Date): CapPeriod {
     .filter((r) => r.source === 'STRIPE_PASS' && r.endsAt)
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0]
   if (pass?.endsAt) {
-    return { kind: 'pass', start: pass.startsAt, resetAt: pass.endsAt, netRevenueUsd: netRevenueUsd(PASS_PRICE_USD) }
+    // A sprint row is 14 days long, a Job Hunt Pass 90: the window length says which was bought.
+    const days = (pass.endsAt.getTime() - pass.startsAt.getTime()) / 86_400_000
+    const price = days <= SPRINT_DAYS + 1 ? SPRINT_PRICE_USD : PASS_PRICE_USD
+    return { kind: 'pass', start: pass.startsAt, resetAt: pass.endsAt, netRevenueUsd: netRevenueUsd(price) }
   }
 
   // Burn rows work like passes: each is its own window, worth what was burned.
