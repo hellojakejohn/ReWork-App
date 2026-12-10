@@ -40,7 +40,9 @@ export function TestimonialsPanel() {
         <ul className="mt-3 space-y-3">
           {items.map((t) => (
             <li key={t.id} className="rounded-card bg-surface-raised p-3">
+              {t.before && <p className="text-xs text-text-muted">Before: {t.before}</p>}
               <p className="text-sm text-text">&ldquo;{t.text}&rdquo;</p>
+              {t.result && <p className="text-xs text-text-muted">Result: {t.result}</p>}
               <p className="mt-1 text-xs text-text-muted">
                 {t.firstName || 'No name'}
                 {t.role ? `, ${t.role}` : ''} · {t.avatarUrl ? 'photo' : 'no photo'} · {t.approved ? 'LIVE' : 'pending'}

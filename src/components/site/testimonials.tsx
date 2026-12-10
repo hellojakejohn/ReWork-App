@@ -12,7 +12,9 @@ export async function Testimonials({ className = "" }: { className?: string }) {
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {items.slice(0, 4).map((t) => (
           <figure key={t.id} className="rounded-card bg-surface p-5">
-            <blockquote className="text-text">&ldquo;{t.text}&rdquo;</blockquote>
+            {t.before && <p className="text-sm text-text-muted">Before: {t.before}</p>}
+            <blockquote className="mt-2 text-text">&ldquo;{t.text}&rdquo;</blockquote>
+            {t.result && <p className="mt-2 text-sm font-semibold text-text">Result: {t.result}</p>}
             <figcaption className="mt-4 flex items-center gap-3 text-sm text-text-secondary">
               {t.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element

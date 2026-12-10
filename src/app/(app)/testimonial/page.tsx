@@ -10,12 +10,14 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Logo } from "@/components/ui/logo"
-import { MAX_ROLE_CHARS, MAX_TESTIMONIAL_CHARS, TESTIMONIAL_QUESTION } from "@/lib/testimonials"
+import { BEFORE_QUESTION, MAX_ROLE_CHARS, MAX_SIDE_CHARS, MAX_TESTIMONIAL_CHARS, RESULT_QUESTION, TESTIMONIAL_QUESTION } from "@/lib/testimonials"
 
 export default function TestimonialPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  const [before, setBefore] = useState("")
   const [text, setText] = useState("")
+  const [result, setResult] = useState("")
   const [role, setRole] = useState("")
   const [useAvatar, setUseAvatar] = useState(false)
   const [consent, setConsent] = useState(false)
@@ -33,7 +35,9 @@ export default function TestimonialPage() {
       .then((r) => r.json())
       .then((d) => {
         if (d?.testimonial) {
+          setBefore(d.testimonial.before)
           setText(d.testimonial.text)
+          setResult(d.testimonial.result)
           setRole(d.testimonial.role)
           setUseAvatar(d.testimonial.useAvatar)
         }
@@ -49,7 +53,7 @@ export default function TestimonialPage() {
       const res = await fetch("/api/testimonial", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, role, useAvatar, consent }),
+        body: JSON.stringify({ before, text, result, role, useAvatar, consent }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -73,13 +77,21 @@ export default function TestimonialPage() {
         </div>
       ) : (
         <>
-          <h1 className="mt-10 font-serif text-4xl font-medium leading-tight text-text">{TESTIMONIAL_QUESTION}</h1>
-          <p className="mt-3 text-text-secondary">One or two sentences, in your own words. The honest version, good or bad, is the most useful.</p>
+          <h1 className="mt-10 font-serif text-4xl font-medium leading-tight text-text">Three quick questions</h1>
+          <p className="mt-3 text-text-secondary">One or two sentences each, in your own words. Only the middle one is required. The honest version, good or bad, is the most useful.</p>
           <div className="mt-6 space-y-5">
             <div>
-              <Label htmlFor="t-text">Your answer</Label>
+              <Label htmlFor="t-before">{BEFORE_QUESTION}</Label>
+              <Textarea id="t-before" value={before} onChange={(e) => setBefore(e.target.value)} maxLength={MAX_SIDE_CHARS} rows={2} className="mt-1" />
+            </div>
+            <div>
+              <Label htmlFor="t-text">{TESTIMONIAL_QUESTION}</Label>
               <Textarea id="t-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_TESTIMONIAL_CHARS} rows={4} className="mt-1" />
               <p className="mt-1 text-xs text-text-muted">{text.length} / {MAX_TESTIMONIAL_CHARS}</p>
+            </div>
+            <div>
+              <Label htmlFor="t-result">{RESULT_QUESTION}</Label>
+              <Textarea id="t-result" value={result} onChange={(e) => setResult(e.target.value)} maxLength={MAX_SIDE_CHARS} rows={2} className="mt-1" />
             </div>
             <div>
               <Label htmlFor="t-role">What you do (optional)</Label>
