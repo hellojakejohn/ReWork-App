@@ -7,6 +7,8 @@ import { safeAvatarUrl, type PublicTestimonial } from '@/lib/testimonials'
 const NAME = 'testimonial'
 
 interface Props {
+  before?: string
+  result?: string
   text?: string
   role?: string
   firstName?: string
@@ -20,11 +22,11 @@ export async function getOwnTestimonial(userId: string) {
   const row = await prisma.event.findFirst({ where: { name: NAME, userId }, orderBy: { createdAt: 'desc' } })
   if (!row) return null
   const p = asProps(row.props)
-  return { text: p.text ?? '', role: p.role ?? '', useAvatar: !!p.avatarUrl, approved: p.approved === true }
+  return { before: p.before ?? '', text: p.text ?? '', result: p.result ?? '', role: p.role ?? '', useAvatar: !!p.avatarUrl, approved: p.approved === true }
 }
 
 /** One testimonial per user: a new submission replaces the old one and goes back to pending. */
-export async function saveTestimonial(userId: string, data: { text: string; role: string; firstName: string; avatarUrl: string | null }) {
+export async function saveTestimonial(userId: string, data: { before: string; text: string; result: string; role: string; firstName: string; avatarUrl: string | null }) {
   await prisma.event.deleteMany({ where: { name: NAME, userId } })
   await prisma.event.create({
     data: { name: NAME, userId, props: { ...data, approved: false } as Prisma.InputJsonObject },
@@ -40,7 +42,7 @@ async function loadApproved(): Promise<PublicTestimonial[]> {
     })
     return rows.map((r) => {
       const p = asProps(r.props)
-      return { id: r.id, text: p.text ?? '', firstName: p.firstName ?? '', role: p.role ?? '', avatarUrl: safeAvatarUrl(p.avatarUrl) }
+      return { id: r.id, before: p.before ?? '', text: p.text ?? '', result: p.result ?? '', firstName: p.firstName ?? '', role: p.role ?? '', avatarUrl: safeAvatarUrl(p.avatarUrl) }
     }).filter((t) => t.text)
   } catch (error) {
     console.error('[testimonials] load failed:', (error as Error)?.message)
@@ -61,7 +63,9 @@ export async function listTestimonialsForAdmin(): Promise<AdminTestimonial[]> {
     const p = asProps(r.props)
     return {
       id: r.id,
+      before: p.before ?? '',
       text: p.text ?? '',
+      result: p.result ?? '',
       firstName: p.firstName ?? '',
       role: p.role ?? '',
       avatarUrl: safeAvatarUrl(p.avatarUrl),

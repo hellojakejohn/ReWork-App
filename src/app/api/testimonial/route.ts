@@ -22,10 +22,12 @@ export async function POST(request: NextRequest) {
   }
   const parsed = parseTestimonial(body)
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
-  const { text, role, useAvatar } = parsed.value
+  const { before, text, result, role, useAvatar } = parsed.value
   try {
     await saveTestimonial(session.user.id, {
+      before,
       text,
+      result,
       role,
       firstName: firstNameOf(session.user.name),
       avatarUrl: useAvatar ? safeAvatarUrl(session.user.image) : null,

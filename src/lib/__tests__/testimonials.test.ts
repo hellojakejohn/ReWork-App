@@ -7,7 +7,10 @@ describe('testimonials', () => {
     expect(parseTestimonial({ text: 'short', consent: true }).ok).toBe(false)
     expect(parseTestimonial({ text: 'x'.repeat(401), consent: true }).ok).toBe(false)
     const ok = parseTestimonial({ text: '  It found   jobs that fit me. ', role: ' Marketing ops ', consent: true, useAvatar: true })
-    expect(ok).toEqual({ ok: true, value: { text: 'It found jobs that fit me.', role: 'Marketing ops', useAvatar: true } })
+    expect(ok).toEqual({ ok: true, value: { before: '', text: 'It found jobs that fit me.', result: '', role: 'Marketing ops', useAvatar: true } })
+    const full = parseTestimonial({ before: ' Sent 100 apps,  nothing ', text: 'It found jobs that fit me.', result: '2 callbacks', consent: true })
+    expect(full).toMatchObject({ ok: true, value: { before: 'Sent 100 apps, nothing', result: '2 callbacks' } })
+    expect(parseTestimonial({ before: 'x'.repeat(301), text: 'It found jobs that fit me.', consent: true }).ok).toBe(false)
   })
 
   it('first name only', () => {
