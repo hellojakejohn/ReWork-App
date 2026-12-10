@@ -64,6 +64,10 @@ export function SignInPanel({ googleOn }: { googleOn: boolean }) {
         )}
       </div>
 
+      <p className="mt-4 text-sm leading-relaxed text-text-muted">
+        Google only shares your name, email and photo. We never read your Gmail or post anything. Then: upload your resume, see your matches, tailor one.
+      </p>
+
       <p className="mt-6 text-sm text-text-muted">New here? The same button creates your account. Your top {FREE_FEED_MATCHES} job matches and {FREE_TAILORS_PER_MONTH} tailors a month are free, no card.</p>
 
       <p className="mt-8 border-t border-border pt-6 text-xs leading-relaxed text-text-muted">
