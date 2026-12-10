@@ -75,6 +75,26 @@ function Card({ card }: { card: ShareCard }) {
       </div>
     )
   }
+  if (card.kind === 'check') {
+    const bad = card.scam > 0
+    const warn = bad || card.ghost > 0 || card.board === 2
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: PAPER, padding: '56px 64px', fontFamily: 'Arimo', color: FOREST }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ fontFamily: 'Tinos', fontSize: 48, fontWeight: 700, letterSpacing: -1 }}>ReWork</div>
+          <div style={{ display: 'flex', background: warn ? 'rgba(194,61,34,0.12)' : 'rgba(46,125,79,0.14)', color: warn ? ACCENT : SUCCESS, padding: '10px 22px', borderRadius: 999, fontSize: 24, fontWeight: 700 }}>Free job check</div>
+        </div>
+        <div style={{ display: 'flex', marginTop: 46, fontFamily: 'Tinos', fontSize: 96, fontWeight: 700, letterSpacing: -2, lineHeight: 1 }}>{shareHeadline(card)}</div>
+        <div style={{ display: 'flex', marginTop: 18, fontSize: 30, lineHeight: 1.3, color: SECONDARY, maxWidth: 1072 }}>{shareDetail(card)}</div>
+        <div style={{ display: 'flex', marginTop: 40, gap: 41 }}>
+          <Stat label="Scam signs" value={card.scam} strong={false} />
+          <Stat label="Ghost-job signs" value={card.ghost} strong={false} />
+          <Stat label="Looked fine" value={card.fine} strong={!warn} />
+        </div>
+        <div style={{ display: 'flex', marginTop: 'auto', fontSize: 28, fontWeight: 700, color: ACCENT }}>Check a job free at rework.careers/check</div>
+      </div>
+    )
+  }
   const fit = card.kind === 'fit'
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: PAPER, padding: '56px 64px', fontFamily: 'Arimo', color: FOREST }}>

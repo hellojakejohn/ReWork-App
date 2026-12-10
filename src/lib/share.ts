@@ -5,6 +5,8 @@
 export type ShareCard =
   | { kind: 'fit'; score: number; fits: number; otherWords: number; alterations: number }
   | { kind: 'tailor'; before: number; after: number; kept: number }
+  /** A free ghost job and scam check: counts of signs, and the employer-board result (0 unknown, 1 still open, 2 gone). */
+  | { kind: 'check'; scam: number; ghost: number; fine: number; board: 0 | 1 | 2 }
   /** A tracker milestone: their nth interview or offer, with the running counts. */
   | { kind: 'milestone'; stage: 'interview' | 'offer'; nth: number; applied: number; interviews: number; offers: number }
 
@@ -32,6 +34,14 @@ export function parseShare(params: { get(name: string): string | null }): ShareC
     if (before === null || after === null || kept === null) return null
     return { kind, before, after, kept }
   }
+  if (kind === 'check') {
+    const scam = int(params.get('sc'), 99)
+    const ghost = int(params.get('gh'), 99)
+    const fine = int(params.get('fn'), 99)
+    const board = int(params.get('bd'), 2)
+    if (scam === null || ghost === null || fine === null || board === null) return null
+    return { kind, scam, ghost, fine, board: board as 0 | 1 | 2 }
+  }
   if (kind === 'ms') {
     const st = params.get('st')
     const nth = int(params.get('x'), 999)
@@ -57,6 +67,12 @@ export function shareQuery(card: ShareCard): string {
     q.set('b', String(card.before))
     q.set('a', String(card.after))
     q.set('n', String(card.kept))
+  } else if (card.kind === 'check') {
+    q.set('k', 'check')
+    q.set('sc', String(card.scam))
+    q.set('gh', String(card.ghost))
+    q.set('fn', String(card.fine))
+    q.set('bd', String(card.board))
   } else {
     q.set('k', 'ms')
     q.set('st', card.stage === 'interview' ? 'i' : 'o')
@@ -101,6 +117,11 @@ export function shareImagePath(card: ShareCard): string {
 export function shareText(card: ShareCard): string {
   if (card.kind === 'fit') return `I took my resume's measurements for a job: ${card.score}% fit. Check yours free, no sign-up.`
   if (card.kind === 'tailor') return `Tailored my resume for a job: ${card.before}% to ${card.after}% match, and nothing made up.`
+  if (card.kind === 'check') {
+    return checkHeadline(card) === 'Looks real.'
+      ? `Checked a job posting before applying. Free ghost job and scam check, no sign-up.`
+      : `Good thing I checked this job posting before applying. Free ghost job and scam check, no sign-up.`
+  }
   if (card.stage === 'offer') return `Got an offer! Every resume I sent was tailored to the job, and nothing was made up.`
   return card.nth === 1 ? `Landed my first interview. Tailored resume, nothing made up.` : `Interview number ${card.nth}. Tailored resumes, nothing made up.`
 }
@@ -112,12 +133,23 @@ export function shareDetail(card: ShareCard): string {
     const shows = card.fits + card.otherWords
     return `The resume already shows ${shows} of the ${asked} skills this job asks for. ${card.alterations} to add or prove.`
   }
+  if (card.kind === 'check') {
+    const board = card.board === 1 ? ' Still open on the employer\'s own board.' : card.board === 2 ? ' No longer on the employer\'s own board.' : ''
+    return `${card.scam} scam ${card.scam === 1 ? 'sign' : 'signs'}, ${card.ghost} ghost-job ${card.ghost === 1 ? 'sign' : 'signs'}, ${card.fine} ${card.fine === 1 ? 'thing' : 'things'} that looked fine.${board}`
+  }
   if (card.kind === 'tailor') return `${card.kept} ${card.kept === 1 ? 'line' : 'lines'} rewritten for the job, each checked against the real resume. Nothing made up.`
   return `After ${card.applied} ${card.applied === 1 ? 'application' : 'applications'}, each resume tailored to the job. Nothing made up.`
 }
 
 /** Headline for the card and the /s page. */
+function checkHeadline(card: { scam: number; ghost: number; board: 0 | 1 | 2 }): string {
+  if (card.scam > 0) return 'Scam signs spotted.'
+  if (card.ghost > 0 || card.board === 2) return 'Ghost-job signs spotted.'
+  return 'Looks real.'
+}
+
 export function shareHeadline(card: ShareCard): string {
+  if (card.kind === 'check') return checkHeadline(card)
   if (card.kind === 'fit') return `A ${card.score}% fit, measured.`
   if (card.kind === 'tailor') return `${card.before}% to ${card.after}%, honestly.`
   if (card.stage === 'offer') return card.nth === 1 ? 'An offer.' : `Offer number ${card.nth}.`

@@ -15,6 +15,14 @@ describe('share cards', () => {
     expect(shareImagePath(fit)).toBe('/api/og/share?k=fit&s=40&f=5&o=1&m=8')
   })
 
+  it('round-trips a job check card', () => {
+    const check: ShareCard = { kind: 'check', scam: 0, ghost: 2, fine: 3, board: 2 }
+    const url = new URL(shareUrl('https://rework.careers', check))
+    expect(parseShare(url.searchParams)).toEqual(check)
+    expect(shareText(check)).not.toContain('—')
+    expect(parseShare(new URLSearchParams('k=check&sc=0&gh=0&fn=1&bd=3'))).toBeNull()
+  })
+
   it('rejects anything that is not a small number', () => {
     expect(parseShare(new URLSearchParams('k=fit&s=140&f=5&o=1&m=8'))).toBeNull()
     expect(parseShare(new URLSearchParams('k=fit&s=40&f=5&o=1'))).toBeNull()
