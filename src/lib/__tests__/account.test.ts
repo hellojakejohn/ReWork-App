@@ -34,6 +34,7 @@ vi.mock('@/lib/prisma', () => ({
   prisma: {
     user: { findUnique: vi.fn(async () => m.user), delete: m.userDelete },
     entitlement: { findMany: vi.fn(async () => m.subRows) },
+    event: { deleteMany: vi.fn(async () => ({ count: 0 })) },
   },
 }))
 vi.mock('@/lib/stripe', () => ({

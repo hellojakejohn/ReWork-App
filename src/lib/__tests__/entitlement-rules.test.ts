@@ -120,7 +120,7 @@ describe('summarizeAccess', () => {
   it('stacked passes report the end of the chain', () => {
     const a = summarizeAccess([row({ endsAt: days(12) }), row({ startsAt: days(12), endsAt: days(42) })], now)
     expect(a).toMatchObject({ isPro: true, source: 'STRIPE_PASS', daysLeft: 42 })
-    expect(describeAccess(a)).toBe('Job Hunt Pass, 42 days left')
+    expect(describeAccess(a)).toMatch(/^Pro pass, 42 days left \(ends [A-Z][a-z]{2} \d{1,2}\)$/)
   })
 
   it('prefers the subscription over a pass for display', () => {

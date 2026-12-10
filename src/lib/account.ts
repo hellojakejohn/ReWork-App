@@ -179,6 +179,8 @@ export async function deleteAccount(userId: string) {
   }
 
   // 3. The row (and, by cascade, everything else)
+  // A testimonial carries a first name and photo link: it goes with the account.
+  await prisma.event.deleteMany({ where: { name: 'testimonial', userId } })
   await prisma.user.delete({ where: { id: userId } })
 
   await track('account_deleted', { canceledSubscriptions: canceled.length, filesDeleted: files.deleted, fileError: !!files.error })

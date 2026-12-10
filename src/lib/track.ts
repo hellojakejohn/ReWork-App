@@ -52,6 +52,7 @@ export type EventName =
   | 'lead_email' // { source, status: sent | dry | off | failed, resendId?, error? } the one email that lead asked for
   | 'lead_unsubscribed' // { source }
   | 'indexnow' // { ok, status, urls, error? } the daily IndexNow ping (src/app/api/cron/indexnow)
+  | 'testimonial' // { text, role, firstName, avatarUrl, approved } a user-written line for the landing page; the one event with a name, shown only after an admin approves it (src/lib/testimonials.ts)
   | 'feed_pull' // { boards, ok, failed, failedBoards, skipped, listed, added, usajobs, closed, staleClosed, purged, ms } the daily job pull (src/lib/feed/sync.ts)
 
 export type EventProps = Record<string, string | number | boolean | null | undefined>

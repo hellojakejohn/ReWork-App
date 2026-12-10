@@ -7,6 +7,7 @@ import Link from "next/link"
 import { ArrowRight, Check, ShieldCheck, X } from "lucide-react"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
+import { Testimonials } from "@/components/site/testimonials"
 import { DeletedNotice } from "@/components/site/deleted-notice"
 import { Logo } from "@/components/ui/logo"
 import { Button } from "@/components/ui/button"
@@ -377,6 +378,8 @@ export default async function HomePage() {
             ))}
           </div>
         </section>
+
+        <Testimonials className={`${container} pb-12`} />
 
         {/* Closing */}
         <section className={`${container} flex flex-col items-center gap-6 pb-20 pt-8 text-center`}>
