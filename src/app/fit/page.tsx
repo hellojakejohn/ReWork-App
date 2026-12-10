@@ -10,6 +10,7 @@ import { fetchDescription } from "@/lib/feed/match"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
 const TITLE = "Take your measurements: how well does your resume fit this job?"
+const CARD = { url: "/api/og/fit", width: 1200, height: 630, alt: "Free resume fit check: see how your resume matches a job" }
 const DESCRIPTION =
   "Paste a job post, add your resume, and see your fit in seconds: the skills you match, the ones you have in other words, and what's missing. Free, no sign-up, nothing saved."
 
@@ -17,8 +18,8 @@ export const metadata: Metadata = {
   title: "Free resume vs job description match checker",
   description: DESCRIPTION,
   alternates: { canonical: "/fit" },
-  openGraph: { ...OG_DEFAULTS, title: TITLE, description: DESCRIPTION, url: "/fit" },
-  twitter: { ...TWITTER_DEFAULTS, title: TITLE, description: DESCRIPTION },
+  openGraph: { ...OG_DEFAULTS, title: TITLE, description: DESCRIPTION, url: "/fit", images: [CARD] },
+  twitter: { ...TWITTER_DEFAULTS, title: TITLE, description: DESCRIPTION, images: [CARD.url] },
 }
 
 const FAQ = [
