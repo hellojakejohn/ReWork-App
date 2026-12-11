@@ -13,6 +13,14 @@ describe('tickerTitle', () => {
     expect(tickerTitle('x'.repeat(60))).toBeNull()
     expect(tickerTitle('Bartender')).toBe('Bartender')
   })
+
+  it('recases ALL-CAPS titles and drops bare codes', () => {
+    expect(tickerTitle('SUPERVISORY IT SPECIALIST')).toBe('Supervisory IT Specialist')
+    expect(tickerTitle('NURSING ASSISTANT')).toBe('Nursing Assistant')
+    expect(tickerTitle('DIRECTOR OF HR')).toBe('Director of HR')
+    expect(tickerTitle('Staff Engineer, ML')).toBe('Staff Engineer, ML')
+    expect(tickerTitle('NRO')).toBeNull()
+  })
 })
 
 describe('pickTicker', () => {
@@ -28,5 +36,16 @@ describe('pickTicker', () => {
       { title: 'Cashier', company: 'Target' },
       { title: 'Nurse', company: 'Mayo' },
     ])
+  })
+
+  it('keeps any one source to a third of the ticker', () => {
+    const rows = [
+      ...['A', 'B', 'C', 'D', 'E'].map((c) => ({ title: 'Analyst', company: `Agency ${c}`, source: 'usajobs' })),
+      { title: 'Cashier', company: 'Target', source: 'greenhouse' },
+      { title: 'Nurse', company: 'Mayo', source: 'lever' },
+    ]
+    const picked = pickTicker(rows, 6)
+    expect(picked.filter((j) => j.company.startsWith('Agency'))).toHaveLength(2)
+    expect(picked.map((j) => j.company)).toContain('Target')
   })
 })

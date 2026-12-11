@@ -7,9 +7,10 @@ import { saveJobBookmarklet } from "@/lib/save-job-script"
 
 // /save does two things. Opened by the button with #job=..., it keeps the job and goes to
 // the dashboard (sign-in first if needed; localStorage survives that). Opened plainly, it
-// shows how to add the button.
+// shows how to add the button. The instructions render on the server (search engines and
+// slow phones see them); the hand-off swaps in a spinner once the hash is read.
 export function SaveJob() {
-  const [handoff, setHandoff] = useState<"checking" | "none" | "saving">("checking")
+  const [handoff, setHandoff] = useState<"none" | "saving">("none")
   const [clicked, setClicked] = useState(false)
   const link = useRef<HTMLAnchorElement>(null)
 
@@ -20,9 +21,7 @@ export function SaveJob() {
       setHandoff("saving")
       storeSavedJob(job)
       window.location.replace("/dashboard")
-      return
     }
-    setHandoff("none")
   }, [])
 
   // React refuses javascript: hrefs in JSX, so set it on the element directly.
@@ -33,7 +32,7 @@ export function SaveJob() {
   if (handoff !== "none") {
     return (
       <p className="flex items-center gap-2 text-text-muted" aria-live="polite">
-        <Loader2 className="h-4 w-4 animate-spin" /> {handoff === "saving" ? "Bringing the job into ReWork..." : "Loading..."}
+        <Loader2 className="h-4 w-4 animate-spin" /> Bringing the job into ReWork...
       </p>
     )
   }

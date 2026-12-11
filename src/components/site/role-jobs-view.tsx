@@ -4,9 +4,10 @@ import { ArrowRight, ExternalLink, Ruler } from "lucide-react"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
-import { money } from "@/lib/role-pages"
+import { typicalPay } from "@/lib/role-pages"
 import type { RolePageData } from "@/lib/role-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
+import { SITE_URL } from "@/lib/site"
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const asDate = (d: Date | string | null) => (d ? new Date(d) : null)
@@ -23,11 +24,26 @@ function ago(d: Date | null): string {
 export function RoleJobsView({ data }: { data: RolePageData }) {
   const { role, summary: s, state, states } = data
   const where = state ? ` in ${state.name}` : ""
-  const pay = s.yearly ? `${money(s.yearly.low, "year")} to ${money(s.yearly.high, "year")} a year` : s.hourly ? `${money(s.hourly.low, "hour")} to ${money(s.hourly.high, "hour")} an hour` : null
-  const payNote = s.yearly ? `median of ${s.yearly.n} posts that list pay` : s.hourly ? `median of ${s.hourly.n} posts that list pay` : ""
+  const typical = typicalPay(s)
+  const pay = typical?.text ?? null
+  const payNote = typical ? `median of ${typical.n} ${typical.basis} ${typical.n === 1 ? "rate" : "rates"} listed` : ""
+  const withPay = Math.round(s.payShare * s.count)
+
+  // Breadcrumbs for search results. No JobPosting markup: the jobs live on employers' boards.
+  const crumbs = [
+    { name: "Jobs", url: `${SITE_URL}/jobs` },
+    { name: role.title, url: `${SITE_URL}/jobs/${role.slug}` },
+    ...(state ? [{ name: state.name, url: `${SITE_URL}/jobs/${role.slug}/${state.slug}` }] : []),
+  ]
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })),
+  }
 
   return (
     <div className="min-h-screen bg-bg text-text">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
         <nav className="text-sm text-text-muted" aria-label="Breadcrumb">
@@ -58,7 +74,7 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
           <div className="col-span-2 rounded-card bg-surface p-4">
             <dt className="text-xs text-text-muted">Typical pay{payNote ? ` (${payNote})` : ""}</dt>
             <dd className="mt-1 font-serif text-2xl text-text">{pay ?? "Not enough posts list pay"}</dd>
-            <dd className="mt-1 text-xs text-text-muted">{pct(s.payShare)} of these posts list pay.</dd>
+            <dd className="mt-1 text-xs text-text-muted">{withPay.toLocaleString("en-US")} of {s.count.toLocaleString("en-US")} posts list pay.</dd>
           </div>
         </dl>
 

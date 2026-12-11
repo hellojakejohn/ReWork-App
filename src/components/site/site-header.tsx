@@ -20,7 +20,7 @@ export function SiteHeader({ links = true }: { links?: boolean }) {
     <header className="bg-bg">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
         <Link href="/" aria-label="ReWork home" className="-ml-1 rounded-input">
-          <Logo height={56} priority className="sm:hidden" />
+          <Logo height={46} priority className="sm:hidden" />
           <Logo height={104} priority className="hidden sm:inline-flex" />
         </Link>
         {links && (
@@ -31,7 +31,7 @@ export function SiteHeader({ links = true }: { links?: boolean }) {
             <Link href="/jobs" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text lg:inline">Jobs</Link>
             <Link href="/pricing" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text sm:inline">Pricing</Link>
             <Link href="/auth/signin" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text sm:inline">Sign in</Link>
-            <Button asChild variant="inverse" size="md" className="ml-1">
+            <Button asChild variant="inverse" size="md" className="ml-1 whitespace-nowrap">
               <Link href="/auth/signin">Get started</Link>
             </Button>
             <details className="group relative sm:hidden">

@@ -1,0 +1,82 @@
+{
+  "name": "Teacher -> Corporate trainer (career change)",
+  "job": {
+    "title": "Learning and Development Specialist",
+    "company": "Northline Health Partners",
+    "description": "We're hiring a Learning and Development Specialist to design and deliver training for our clinic and office staff across 9 locations.\n\nWhat you'll do:\n- Facilitate onboarding and skills training sessions, in person and virtual\n- Design training materials, job aids and e-learning modules\n- Assess training needs with managers and track completion\n- Measure learner outcomes and use the data to improve programs\n- Coach new team leads and support managers with performance conversations\n- Keep training content current in our learning management system (LMS)\n\nWhat you bring:\n- 3+ years designing or delivering training, teaching, or coaching\n- Strong presentation and facilitation skills\n- Experience with instructional design and adult learning principles\n- Comfort with Google Workspace or Microsoft 365\n- Clear written communication\n- Experience with an LMS or e-learning authoring tools (Articulate, Rise) is a plus"
+  },
+  "resume": {
+    "contactInfo": {
+      "firstName": "Dana",
+      "lastName": "Reyes",
+      "email": "dana@example.com",
+      "phone": "555-0147",
+      "location": "Bloomington, MN"
+    },
+    "professionalSummary": {
+      "summary": "Middle school science teacher, 8 years in the classroom. Love seeing kids get it, good at explaining hard stuff, always the one the new teachers come to.",
+      "keyStrengths": [],
+      "careerLevel": "mid"
+    },
+    "workExperience": [
+      {
+        "id": "exp_1",
+        "jobTitle": "7th Grade Science Teacher",
+        "company": "Valley View Middle School",
+        "startDate": "2018-08",
+        "endDate": "present",
+        "location": "Bloomington, MN",
+        "isCurrentRole": true,
+        "achievements": [
+          "Taught 5 sections of 7th grade science, about 140 kids a year",
+          "Wrote our whole unit on ecosystems from scratch, now used by all 4 science teachers in the building",
+          "Mentored 6 first-year teachers through their first year",
+          "Ran PD sessions for staff on Google Classroom when we went remote, in person and on Zoom",
+          "Used quiz data every week to regroup kids and reteach, and our state science scores went up 12 points in 3 years",
+          "Parent conferences twice a year, plus calls and emails with families when things got tough"
+        ]
+      },
+      {
+        "id": "exp_2",
+        "jobTitle": "Science Teacher",
+        "company": "Lincoln Academy",
+        "startDate": "2016-08",
+        "endDate": "2018-06",
+        "location": "Minneapolis, MN",
+        "isCurrentRole": false,
+        "description": "Taught 6th and 8th grade science\nBuilt lab safety training every student had to pass before labs\nCoached the robotics club to 2 regional competitions"
+      }
+    ],
+    "education": [
+      {
+        "id": "edu_1",
+        "degree": "BS",
+        "field": "Biology Education",
+        "institution": "University of Minnesota",
+        "graduationYear": "2016"
+      }
+    ],
+    "skills": {
+      "technical": [
+        "Google Workspace",
+        "Canvas LMS",
+        "Google Classroom",
+        "Microsoft 365"
+      ],
+      "frameworks": [],
+      "tools": [],
+      "cloud": [],
+      "databases": [],
+      "soft": [
+        "Presentation skills",
+        "Mentoring and coaching",
+        "Curriculum design",
+        "Classroom management"
+      ],
+      "certifications": [
+        "Minnesota Teaching License, Science 5-12"
+      ]
+    },
+    "projects": []
+  }
+}

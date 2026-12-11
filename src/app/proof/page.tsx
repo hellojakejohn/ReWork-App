@@ -17,6 +17,9 @@ export const metadata: Metadata = {
 
 const fmt = (n: number) => n.toLocaleString("en-US")
 
+// Below this many tailors the raw counts read as "nobody uses it", so only the rates show.
+const SHOW_COUNTS_FROM = 100
+
 async function loadStats(): Promise<ProofStats | null> {
   try {
     return await getProofStats()
@@ -53,21 +56,25 @@ export default async function ProofPage() {
         {stats ? (
           <>
             <dl className="mt-8 grid gap-4 sm:grid-cols-2">
-              <Stat label="Resumes tailored" value={fmt(stats.tailors)} note="Every tailor run, re-tailors included." />
+              {stats.tailors >= SHOW_COUNTS_FROM && <Stat label="Resumes tailored" value={fmt(stats.tailors)} note="Every tailor run, re-tailors included." />}
               <Stat
                 label="Invented"
                 value="0"
                 tone="success"
                 note="Always zero. Anything your resume doesn't support is taken out before you see the result."
               />
-              <Stat label="Improvements kept" value={fmt(stats.kept)} note="Rewritten bullets people kept in their tailored resume." />
-              <Stat label="Job keywords added" value={fmt(stats.keywordsAdded)} note="Words from the job post that the resume now covers, from experience it already had." />
-              <Stat
-                label="Claims left out"
-                value={fmt(stats.leftOut)}
-                tone="accent"
-                note="Numbers and claims the AI tried to add that weren't in the resume. We asked the person instead."
-              />
+              {stats.tailors >= SHOW_COUNTS_FROM && (
+                <>
+                  <Stat label="Improvements kept" value={fmt(stats.kept)} note="Rewritten bullets people kept in their tailored resume." />
+                  <Stat label="Job keywords added" value={fmt(stats.keywordsAdded)} note="Words from the job post that the resume now covers, from experience it already had." />
+                  <Stat
+                    label="Claims left out"
+                    value={fmt(stats.leftOut)}
+                    tone="accent"
+                    note="Numbers and claims the AI tried to add that weren't in the resume. We asked the person instead."
+                  />
+                </>
+              )}
               {stats.match && (
                 <Stat
                   label="Average job match"
@@ -76,6 +83,9 @@ export default async function ProofPage() {
                 />
               )}
             </dl>
+            {stats.tailors < SHOW_COUNTS_FROM && (
+              <p className="mt-6 text-sm">ReWork is new. Running totals (resumes tailored, keywords added, claims left out) show here once {SHOW_COUNTS_FROM} resumes have been tailored.</p>
+            )}
             <p className="mt-6 text-sm">Updated hourly. Counts come from saved results; a deleted account&apos;s results stop counting, except in the tailor total.</p>
           </>
         ) : (
