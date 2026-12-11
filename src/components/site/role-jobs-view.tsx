@@ -23,8 +23,12 @@ function ago(d: Date | null): string {
 export function RoleJobsView({ data }: { data: RolePageData }) {
   const { role, summary: s, state, states } = data
   const where = state ? ` in ${state.name}` : ""
-  const pay = s.yearly ? `${money(s.yearly.low, "year")} to ${money(s.yearly.high, "year")} a year` : s.hourly ? `${money(s.hourly.low, "hour")} to ${money(s.hourly.high, "hour")} an hour` : null
-  const payNote = s.yearly ? `median of ${s.yearly.n} posts that list pay` : s.hourly ? `median of ${s.hourly.n} posts that list pay` : ""
+  // Show whichever pay basis more posts use, and say exactly how many posts it comes from.
+  const useHourly = !!s.hourly && (!s.yearly || s.hourly.n > s.yearly.n)
+  const basis = useHourly ? s.hourly : s.yearly
+  const pay = !basis ? null : useHourly ? `${money(basis.low, "hour")} to ${money(basis.high, "hour")} an hour` : `${money(basis.low, "year")} to ${money(basis.high, "year")} a year`
+  const payNote = !basis ? "" : `median of ${basis.n} ${useHourly ? "hourly" : "yearly"} ${basis.n === 1 ? "rate" : "rates"} listed`
+  const withPay = Math.round(s.payShare * s.count)
 
   return (
     <div className="min-h-screen bg-bg text-text">
@@ -58,7 +62,7 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
           <div className="col-span-2 rounded-card bg-surface p-4">
             <dt className="text-xs text-text-muted">Typical pay{payNote ? ` (${payNote})` : ""}</dt>
             <dd className="mt-1 font-serif text-2xl text-text">{pay ?? "Not enough posts list pay"}</dd>
-            <dd className="mt-1 text-xs text-text-muted">{pct(s.payShare)} of these posts list pay.</dd>
+            <dd className="mt-1 text-xs text-text-muted">{withPay.toLocaleString("en-US")} of {s.count.toLocaleString("en-US")} posts list pay.</dd>
           </div>
         </dl>
 
