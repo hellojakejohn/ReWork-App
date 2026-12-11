@@ -4,7 +4,7 @@ import { ArrowRight, ExternalLink, Ruler } from "lucide-react"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
-import { money } from "@/lib/role-pages"
+import { typicalPay } from "@/lib/role-pages"
 import type { RolePageData } from "@/lib/role-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
 
@@ -23,11 +23,9 @@ function ago(d: Date | null): string {
 export function RoleJobsView({ data }: { data: RolePageData }) {
   const { role, summary: s, state, states } = data
   const where = state ? ` in ${state.name}` : ""
-  // Show whichever pay basis more posts use, and say exactly how many posts it comes from.
-  const useHourly = !!s.hourly && (!s.yearly || s.hourly.n > s.yearly.n)
-  const basis = useHourly ? s.hourly : s.yearly
-  const pay = !basis ? null : useHourly ? `${money(basis.low, "hour")} to ${money(basis.high, "hour")} an hour` : `${money(basis.low, "year")} to ${money(basis.high, "year")} a year`
-  const payNote = !basis ? "" : `median of ${basis.n} ${useHourly ? "hourly" : "yearly"} ${basis.n === 1 ? "rate" : "rates"} listed`
+  const typical = typicalPay(s)
+  const pay = typical?.text ?? null
+  const payNote = typical ? `median of ${typical.n} ${typical.basis} ${typical.n === 1 ? "rate" : "rates"} listed` : ""
   const withPay = Math.round(s.payShare * s.count)
 
   return (

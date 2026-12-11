@@ -201,6 +201,19 @@ export function money(n: number, period: 'year' | 'hour'): string {
   return period === 'hour' ? `$${n % 1 ? n.toFixed(2) : n}` : n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`
 }
 
+/**
+ * Typical pay for a page: whichever basis more posts use (hourly or yearly), with how many
+ * posts it comes from. Null when no post lists pay.
+ */
+export function typicalPay(s: Pick<RoleSummary, 'yearly' | 'hourly'>): { text: string; n: number; basis: 'hourly' | 'yearly' } | null {
+  const useHourly = !!s.hourly && (!s.yearly || s.hourly.n > s.yearly.n)
+  const b = useHourly ? s.hourly : s.yearly
+  if (!b) return null
+  return useHourly
+    ? { text: `${money(b.low, 'hour')} to ${money(b.high, 'hour')} an hour`, n: b.n, basis: 'hourly' }
+    : { text: `${money(b.low, 'year')} to ${money(b.high, 'year')} a year`, n: b.n, basis: 'yearly' }
+}
+
 // Role x state pages (/jobs/[role]/[state]). Only where there's real volume from several
 // employers, so no thin or one-company pages.
 export const MIN_STATE_JOBS = 10
