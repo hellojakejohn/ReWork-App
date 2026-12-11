@@ -1,14 +1,16 @@
 import type { NextConfig } from 'next';
 
 // Enforced on every response: no framing (clickjacking), no MIME sniffing, no full
-// URLs in Referer. The full CSP below is report-only until we've watched the console
-// for violations; frame-ancestors is enforced separately because browsers ignore it
-// in a report-only policy.
-const CSP_REPORT_ONLY = [
+// URLs in Referer. The full CSP below is enforced on the public pages (checked page by page
+// in a production build, Dec 11) and report-only on the signed-in app, where Stripe, Google
+// sign-in and the PDF preview haven't been watched yet. frame-ancestors is enforced
+// everywhere because browsers ignore it in a report-only policy.
+const CSP_FULL = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // Directory badges on /featured; Google profile photos on testimonials.
+  "img-src 'self' data: blob: https://postyourstartup.com https://*.googleusercontent.com",
   "font-src 'self' data:",
   "connect-src 'self'",
   "frame-src 'self' blob:",
@@ -22,7 +24,7 @@ const CSP_REPORT_ONLY = [
 
 const SECURITY_HEADERS = [
   { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
-  { key: 'Content-Security-Policy-Report-Only', value: CSP_REPORT_ONLY },
+  { key: 'Content-Security-Policy-Report-Only', value: CSP_FULL },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -30,7 +32,15 @@ const SECURITY_HEADERS = [
 
 const config: NextConfig = {
   async headers() {
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+    return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      // Public pages: the full policy enforced (replaces the frame-ancestors-only one above).
+      // Signed-in and money pages stay report-only for now.
+      {
+        source: '/:path((?!dashboard|admin|auth|api|testimonial|token|_next).*)',
+        headers: [{ key: 'Content-Security-Policy', value: CSP_FULL }],
+      },
+    ];
   },
   // The PDF fonts are read from disk at render time (src/lib/resume-pdf.tsx).
   outputFileTracingIncludes: {
