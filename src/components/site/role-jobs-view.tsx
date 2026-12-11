@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { typicalPay } from "@/lib/role-pages"
 import type { RolePageData } from "@/lib/role-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
+import { SITE_URL } from "@/lib/site"
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const asDate = (d: Date | string | null) => (d ? new Date(d) : null)
@@ -28,8 +29,21 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
   const payNote = typical ? `median of ${typical.n} ${typical.basis} ${typical.n === 1 ? "rate" : "rates"} listed` : ""
   const withPay = Math.round(s.payShare * s.count)
 
+  // Breadcrumbs for search results. No JobPosting markup: the jobs live on employers' boards.
+  const crumbs = [
+    { name: "Jobs", url: `${SITE_URL}/jobs` },
+    { name: role.title, url: `${SITE_URL}/jobs/${role.slug}` },
+    ...(state ? [{ name: state.name, url: `${SITE_URL}/jobs/${role.slug}/${state.slug}` }] : []),
+  ]
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })),
+  }
+
   return (
     <div className="min-h-screen bg-bg text-text">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
         <nav className="text-sm text-text-muted" aria-label="Breadcrumb">
