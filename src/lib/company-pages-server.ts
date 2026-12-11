@@ -69,11 +69,12 @@ async function loadCompany(board: string): Promise<CompanyPageData | null> {
     }
   } catch (error) {
     console.error('[company-pages] load failed:', (error as Error)?.message)
-    return null
+    // Rethrow: unstable_cache keeps a returned null for 6 hours (a cached 404), a throw it doesn't.
+    throw error
   }
 }
 
-export const getCompanyPage = unstable_cache(loadCompany, ['company-page-v1'], { revalidate: SIX_HOURS })
+export const getCompanyPage = unstable_cache(loadCompany, ['company-page-v2'], { revalidate: SIX_HOURS })
 
 /** Boards that qualify, biggest first, for the sitemap (capped so it stays a useful list). */
 async function loadCompanyIndex(): Promise<string[]> {
@@ -86,9 +87,10 @@ async function loadCompanyIndex(): Promise<string[]> {
       take: 500,
     })
     return rows.filter((r) => r._count._all >= MIN_COMPANY_JOBS && BOARD_RE.test(r.board)).map((r) => r.board)
-  } catch {
-    return []
+  } catch (error) {
+    // Rethrow so an empty list is never cached for 6 hours; callers fall back.
+    throw error
   }
 }
 
-export const getCompanyIndex = unstable_cache(loadCompanyIndex, ['company-index-v1'], { revalidate: SIX_HOURS })
+export const getCompanyIndex = unstable_cache(loadCompanyIndex, ['company-index-v2'], { revalidate: SIX_HOURS })

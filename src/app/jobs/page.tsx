@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 }
 
 export default async function JobsIndex() {
-  const roles = await getRoleIndex()
+  const roles = await getRoleIndex().catch(() => [])
   return (
     <div className="min-h-screen bg-bg text-text">
       <SiteHeader />
