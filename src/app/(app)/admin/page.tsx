@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { AnalyticsPanel } from '@/components/admin/analytics-panel'
 import { EmailPanel } from '@/components/admin/email-panel'
 import { TestimonialsPanel } from '@/components/admin/testimonials-panel'
+import { ShareExamplesPanel } from '@/components/admin/share-examples-panel'
 import { Button } from '@/components/ui/button'
 
 interface User {
@@ -146,6 +147,7 @@ export default function AdminPage() {
       <AnalyticsPanel />
       <EmailPanel />
       <TestimonialsPanel />
+      <ShareExamplesPanel />
       <div className="mb-8">
         <h2 className="font-serif text-2xl font-semibold mb-4 text-text">Users</h2>
         

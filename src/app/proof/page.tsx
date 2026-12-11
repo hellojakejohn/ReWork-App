@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
+import { ShareExamples } from "@/components/site/share-examples"
 import { getProofStats, type ProofStats } from "@/lib/proof-stats"
 
 // /proof: running totals of every tailor's receipt (docs/token-plan.md idea 2). Counts only:
@@ -80,6 +81,8 @@ export default async function ProofPage() {
         ) : (
           <p className="mt-8 rounded-card bg-surface p-6">The numbers didn&apos;t load just now. Try again in a minute.</p>
         )}
+
+        <ShareExamples className="mt-10" />
 
         <Link
           href="/dashboard"

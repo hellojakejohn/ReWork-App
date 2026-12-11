@@ -14,6 +14,7 @@ import { AnswersPanel } from "./answers-panel"
 import { InterviewPanel } from "./interview-panel"
 import { DownloadMenu } from "./download-menu"
 import { ApplyBox } from "./apply-box"
+import { ShareExampleButton } from "./share-example-modal"
 import { InviteOffer } from "./invite-offer"
 import { NextMatch } from "./next-match"
 import { LeftOutList, ReceiptCard, useReceipt } from "./receipt"
@@ -321,6 +322,7 @@ function Result({
             )}
             {!isPro && <InviteOffer className="rounded-card border border-border p-3" />}
             <ApplyBox key={application.id} application={application} />
+            <ShareExampleButton applicationId={application.id} className="w-full" />
             {onOpenMatch && (
               <NextMatch key={application.id} resumeId={application.resumeId} current={{ title: application.jobTitle, company: application.company }} onOpen={onOpenMatch} />
             )}
