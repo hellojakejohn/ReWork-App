@@ -330,6 +330,9 @@ export default async function HomePage() {
         </section>
 
         {/* Pricing */}
+        {/* Real users' words, right before the price (renders nothing until one is approved in /admin) */}
+        <Testimonials className={`${container} pt-4`} />
+
         <section id="pricing" className={`${container} scroll-mt-8 py-16 sm:py-20`}>
           <h2 className={h2}>Pricing that fits a job search</h2>
           {poweredBy && <p className="mt-3 text-sm text-text-muted">{POWERED_BY.copy}</p>}
@@ -378,8 +381,6 @@ export default async function HomePage() {
             ))}
           </div>
         </section>
-
-        <Testimonials className={`${container} pb-12`} />
 
         {/* Closing */}
         <section className={`${container} flex flex-col items-center gap-6 pb-20 pt-8 text-center`}>
