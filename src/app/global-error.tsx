@@ -20,6 +20,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           >
             Try again
           </button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the root layout is broken here, so a full page load is the point */}
+          <a href="/" style={{ marginLeft: 16, color: "#17301F", fontWeight: 600 }}>Home</a>
         </main>
       </body>
     </html>

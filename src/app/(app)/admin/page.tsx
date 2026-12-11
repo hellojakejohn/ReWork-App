@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { Logo } from '@/components/ui/logo'
 import { AnalyticsPanel } from '@/components/admin/analytics-panel'
 import { EmailPanel } from '@/components/admin/email-panel'
 import { TestimonialsPanel } from '@/components/admin/testimonials-panel'
@@ -143,6 +145,12 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-bg text-text">
     <div className="p-4 sm:p-8 max-w-7xl mx-auto">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link href="/dashboard" aria-label="ReWork home" className="rounded-input">
+          <Logo height={56} />
+        </Link>
+        <Link href="/dashboard" className="text-sm font-semibold text-text-secondary underline underline-offset-4 hover:text-text">Back to app</Link>
+      </div>
       <h1 className="font-serif text-3xl font-semibold mb-6 text-text">Admin Dashboard</h1>
       <AnalyticsPanel />
       <EmailPanel />
