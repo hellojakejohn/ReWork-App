@@ -39,6 +39,7 @@ const config: NextConfig = {
     '/api/og/share': ['./src/lib/fonts/**'],
     '/api/og/check': ['./src/lib/fonts/**'],
     '/api/og/fit': ['./src/lib/fonts/**'],
+    '/api/og/role/**': ['./src/lib/fonts/**'],
     // pdfjs (src/lib/resume-source-text.ts): its worker (belt and braces with the import
     // there) and @napi-rs/canvas, which it loads by a runtime require for DOMMatrix. Without
     // it pdf.mjs throws "DOMMatrix is not defined" on import. The glob picks up whichever
