@@ -68,7 +68,7 @@ export default function TestimonialPage() {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
-      <Logo height={28} />
+      <Logo height={44} />
       {done ? (
         <div className="mt-10">
           <h1 className="font-serif text-4xl font-medium text-text">Thank you{first ? `, ${first}` : ""}.</h1>
