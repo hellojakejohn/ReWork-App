@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Logo } from "@/components/ui/logo"
+import { SiteHeader } from "@/components/site/site-header"
+import { SiteFooter } from "@/components/site/site-footer"
 import { BEFORE_QUESTION, MAX_ROLE_CHARS, MAX_SIDE_CHARS, MAX_TESTIMONIAL_CHARS, RESULT_QUESTION, TESTIMONIAL_QUESTION } from "@/lib/testimonials"
 
 export default function TestimonialPage() {
@@ -67,8 +68,9 @@ export default function TestimonialPage() {
   }
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-12 sm:py-16">
-      <Logo height={44} />
+    <div className="min-h-screen bg-bg text-text">
+    <SiteHeader />
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 sm:pt-10">
       {done ? (
         <div className="mt-10">
           <h1 className="font-serif text-4xl font-medium text-text">Thank you{first ? `, ${first}` : ""}.</h1>
@@ -110,5 +112,7 @@ export default function TestimonialPage() {
         </>
       )}
     </main>
+    <SiteFooter />
+    </div>
   )
 }
