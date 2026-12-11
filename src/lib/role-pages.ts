@@ -56,6 +56,8 @@ export const ROLES: RoleDef[] = [
 ]
 
 export const MIN_ROLE_JOBS = 8
+/** Pages with fewer open jobs still render for visitors but ask search engines not to index them. */
+export const INDEX_MIN_JOBS = 20
 
 export function roleBySlug(slug: string): RoleDef | null {
   return ROLES.find((r) => r.slug === slug) ?? null

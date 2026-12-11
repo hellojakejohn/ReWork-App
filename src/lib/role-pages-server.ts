@@ -73,7 +73,7 @@ async function loadRoleState(slug: string, stateSlugParam: string): Promise<Role
 export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v3'], { revalidate: SIX_HOURS })
 
 /** Every role x state page that qualifies, for the sitemap. One read of every open job. */
-async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
+async function loadStateIndex(): Promise<{ role: string; state: string; count: number }[]> {
   let jobs: { title: string; usState: string | null; company: string }[]
   try {
     jobs = await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, ...publicSource, usState: { not: null } }, select: { title: true, usState: true, company: true } })
@@ -81,10 +81,10 @@ async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
     // Rethrow so an empty list is never cached for 6 hours; callers fall back.
     throw error
   }
-  return ROLES.flatMap((role) => statesForRole(jobs.filter((j) => titleInRole(j.title, role))).map((st) => ({ role: role.slug, state: st.slug })))
+  return ROLES.flatMap((role) => statesForRole(jobs.filter((j) => titleInRole(j.title, role))).map((st) => ({ role: role.slug, state: st.slug, count: st.count })))
 }
 
-export const getRoleStateIndex = unstable_cache(loadStateIndex, ['role-state-index-v3'], { revalidate: SIX_HOURS })
+export const getRoleStateIndex = unstable_cache(loadStateIndex, ['role-state-index-v4'], { revalidate: SIX_HOURS })
 
 async function loadIndex(): Promise<{ slug: string; title: string; count: number }[]> {
   // One read of every open title, then each role counted in memory.

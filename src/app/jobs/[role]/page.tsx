@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { RoleJobsView } from "@/components/site/role-jobs-view"
 import { getRolePage } from "@/lib/role-pages-server"
-import { roleBySlug } from "@/lib/role-pages"
+import { INDEX_MIN_JOBS, roleBySlug } from "@/lib/role-pages"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
 export const dynamic = "force-dynamic"
@@ -21,6 +21,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title,
     description,
+    // Thin pages stay up for visitors but out of search results.
+    ...(((data?.summary.count) ?? 0) < INDEX_MIN_JOBS ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: `/jobs/${role.slug}` },
     openGraph: { ...OG_DEFAULTS, images: [image], title, description, url: `/jobs/${role.slug}` },
     twitter: { ...TWITTER_DEFAULTS, images: [image.url], title, description },
