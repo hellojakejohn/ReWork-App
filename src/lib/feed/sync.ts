@@ -145,28 +145,29 @@ export async function pullListBoards(
 
 /**
  * Jobs we only find by searching (Workday, USAJOBS, Adzuna) can't be closed by a full board read.
- * Close them once nobody's search has seen them for a while: 30 days for Workday, 14 for
- * USAJOBS (federal postings are short), unless someone saved or tailored them.
+ * Close them once nobody's search has seen them for 14 days, unless someone saved or tailored them.
  */
 export async function closeStaleSearched(db: Db, now = new Date()): Promise<number> {
   const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000)
   // A job someone saved or tailored stays: unseen by search is no proof it closed, and it
   // must not vanish from their list.
   const kept = { matches: { none: { OR: [{ savedAt: { not: null } }, { applicationId: { not: null } }] } } }
-  const workday = await db.job.updateMany({ where: { source: 'workday', closedAt: null, lastSeenAt: { lt: daysAgo(30) }, ...kept }, data: { closedAt: now } })
+  const workday = await db.job.updateMany({ where: { source: 'workday', closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
   const federal = await db.job.updateMany({ where: { source: 'usajobs', closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
   // Adzuna and Himalayas jobs are short-lived and re-found by the next search when still up.
-  const adzuna = await db.job.updateMany({ where: { source: { in: ['adzuna', 'himalayas'] }, closedAt: null, lastSeenAt: { lt: daysAgo(21) }, ...kept }, data: { closedAt: now } })
+  const adzuna = await db.job.updateMany({ where: { source: { in: ['adzuna', 'himalayas'] }, closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
   // SmartRecruiters companies read only in part (Domino's: newest 2,000 of 25k). Fully read
   // ones are seen daily, so this never touches them.
   const partial = await db.job.updateMany({ where: { source: 'smartrecruiters', closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
   return workday.count + federal.count + adzuna.count + partial.count
 }
 
-export const PURGE_CLOSED_AFTER_DAYS = 60
+// Was 60 until Dec 12 2026: closed rows were a quarter of the table (27k of 113k, ~75 MB of
+// text). A week still covers "this job just closed" for anyone mid-application.
+export const PURGE_CLOSED_AFTER_DAYS = 7
 
 /**
- * Delete jobs closed more than 60 days ago, so the table (most of the database) doesn't grow
+ * Delete jobs closed more than 7 days ago, so the table (most of the database) doesn't grow
  * forever on Supabase's free 500 MB. Their matches go with them (cascade). Jobs someone saved
  * or tailored stay, like in closeStaleSearched. Tracker entries don't point at jobs, so
  * nobody's applications change.
