@@ -80,7 +80,7 @@ function question(w: FactGuardWarning): string {
     case 'new_number':
       return REAL_NUMBER_QUESTION
     case 'new_claim':
-      return "That isn't in your resume, so we left it out. If it's true, add it to your resume and tailor again."
+      return "The rewrite added this, but it isn't in your resume, so we cut it. If it's true, add it to your resume and tailor again."
     case 'skill_dropped':
       return "These aren't in your resume. If you have them, add them to your resume and tailor again."
     case 'entry_discarded':
@@ -142,4 +142,19 @@ export function buildReceipt(input: ReceiptInput): Receipt {
 export function missingNudge(target: string[], missing: string[]): string[] | null {
   if (missing.length < 3 || weightedScore(target, missing) < 40) return null
   return target.filter((k) => missing.includes(k)).slice(0, 3)
+}
+
+/**
+ * The missing job keywords that would add the most to the match if the user really has
+ * them, biggest first, with the points each adds (each on its own, from where the tailored
+ * resume is now). Only ranks; adding one still goes through the skill check.
+ */
+export function biggestGains(target: string[], presentAfter: string[], missing: string[], limit = 3): { keyword: string; gain: number }[] {
+  const base = weightedScore(target, presentAfter)
+  return target
+    .filter((k) => missing.includes(k))
+    .map((keyword) => ({ keyword, gain: weightedScore(target, [...presentAfter, keyword]) - base }))
+    .filter((g) => g.gain > 0)
+    .sort((a, b) => b.gain - a.gain)
+    .slice(0, limit)
 }

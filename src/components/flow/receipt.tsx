@@ -38,12 +38,15 @@ export function ReceiptCard({
   applicationId,
   garment,
   company,
+  shareExtras,
   children,
 }: {
   receipt: Receipt
   applicationId: string
   garment: string
   company?: string | null
+  /** More ways to share, kept inside the tag's share area. */
+  shareExtras?: React.ReactNode
   children?: React.ReactNode
 }) {
   const row = "flex items-baseline justify-between gap-3 border-b border-[#2b2a25]/70 py-1 text-[13px]"
@@ -56,9 +59,14 @@ export function ReceiptCard({
         <p className="font-serif text-[15px] font-bold">
           No. <span className="alt-tag-no text-xl tracking-wider">{tagNumber(applicationId)}</span>
         </p>
-        <h3 id="receipt-title" className="mt-0.5 text-xl font-extrabold tracking-wide">
-          ALTERATION
-        </h3>
+        <div className="mt-1 flex items-center gap-2">
+          {/* The tag is paper in both themes, so it always takes the dark-on-light logo. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- static brand file */}
+          <img src="/brand/rework-logo.webp" alt="ReWork" width={70} height={25} className="h-[25px] w-[70px]" />
+          <h3 id="receipt-title" className="text-xl font-extrabold tracking-wide">
+            ALTERATION
+          </h3>
+        </div>
         <dl className="mt-3">
           <div className={row}>
             <dt className="opacity-70">Garment</dt>
@@ -80,12 +88,16 @@ export function ReceiptCard({
             <p className="flex items-baseline gap-2 tabular-nums">
               <span className="font-serif text-6xl font-medium leading-none">{m.after}</span>
               <span className="font-serif text-2xl">%</span>
-              <span className="ml-1 text-xs opacity-70">fit, was {m.before}%</span>
+              <span className="ml-1 text-xs opacity-70">{m.after > m.before ? `fit, was ${m.before}%` : "fit"}</span>
             </p>
             <div className="alt-tag-tape mt-2" role="img" aria-label={`Job match ${m.after} percent, was ${m.before}`}>
               <i style={{ width: `${Math.max(0, Math.min(100, m.after))}%` }} />
             </div>
-            <p className="mt-1.5 text-[11px] opacity-70">Words from the job your resume uses, top skills counting most. Only what you really have counts.</p>
+            <p className="mt-1.5 text-[11px] opacity-70">
+              {m.after > m.before
+                ? "Words from the job your resume uses, top skills counting most. Only what you really have counts."
+                : "Your resume already says what it honestly can for this job. Tailoring only rewords what you have, so the fit moves when you add real skills."}
+            </p>
           </div>
         )}
         <dl className="alt-tag-grid mt-3 text-[13px]">
@@ -108,10 +120,8 @@ export function ReceiptCard({
           <dt className="font-bold">Invented</dt>
           <dd className="font-bold">{receipt.invented}</dd>
         </dl>
-        {m && m.after > m.before && (
-          <ShareButtons card={{ kind: "tailor", before: m.before, after: m.after, kept: receipt.kept }} className="mt-3 pb-4" />
-        )}
-        {!(m && m.after > m.before) && <div className="pb-4" />}
+        {m && m.after > m.before && <ShareButtons card={{ kind: "tailor", before: m.before, after: m.after, kept: receipt.kept }} className="mt-3" />}
+        <div className="space-y-1.5 pb-4 pt-2">{shareExtras}</div>
       </div>
       <div className="alt-tag-stub px-5 pb-5 pt-3">
         <p className="mb-2 text-center text-xs font-extrabold tracking-widest">CUSTOMER&apos;S CLAIM CHECK</p>
@@ -171,7 +181,7 @@ export function LeftOutList({
       {open.map((claim, i) => (
         <LeftOutCard
           key={claim.key}
-          title={i === 0 ? (count === 1 ? "We left one thing out" : `We left ${count} things out`) : undefined}
+          title={i === 0 && count > 1 ? `${count} lines cut` : undefined}
           claim={claim}
           application={application}
           isPro={isPro}
