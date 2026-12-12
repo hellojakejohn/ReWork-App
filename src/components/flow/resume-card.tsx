@@ -316,20 +316,6 @@ export function ResumeCard({
         ) : "Here's what we read."}
         right={
           <div className="flex items-center gap-1">
-            {switchable.length > 1 && (
-              <select
-                aria-label="Switch resume"
-                value={active.id}
-                onChange={(e) => onSelect(e.target.value)}
-                className="max-w-[10rem] rounded-full border border-input bg-surface px-2.5 py-1 text-xs text-text-secondary"
-              >
-                {switchable.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.title}
-                  </option>
-                ))}
-              </select>
-            )}
             <Button variant="text" size="sm" onClick={() => openNew(true)} title="Upload a new version; this one is kept in Manage resumes">
               <RefreshCw className="h-3.5 w-3.5" /> Replace
             </Button>
@@ -402,6 +388,41 @@ export function ResumeCard({
             ))}
           </div>
         )}
+        <section aria-label="Your resumes" className="space-y-2 pt-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Your resumes</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {switchable.map((m) => {
+              const on = m.id === active.id
+              const ms = summarizeResume(m.resume)
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => !on && onSelect(m.id)}
+                  aria-pressed={on}
+                  className={`rounded-card border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text/40 ${on ? "border-accent bg-surface-raised" : "border-border hover:border-text/30"}`}
+                >
+                  <span className="flex items-center gap-2 text-sm font-semibold text-text">
+                    <FileText className="h-4 w-4 shrink-0 text-text-muted" />
+                    <span className="truncate">{m.title}</span>
+                  </span>
+                  <span className="mt-1 block truncate text-xs text-text-secondary">{ms.headline || ms.name}</span>
+                  <span className="mt-1 flex items-center justify-between text-xs text-text-muted">
+                    <span>Updated {new Date(m.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                    {on && <span className="font-semibold text-accent-strong">Active</span>}
+                  </span>
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              onClick={() => openNew(false)}
+              className="flex min-h-[5rem] items-center justify-center gap-1.5 rounded-card border border-dashed border-border text-sm text-text-muted transition-colors hover:border-text/30 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text/40"
+            >
+              <Plus className="h-4 w-4" /> Add another resume
+            </button>
+          </div>
+        </section>
         {toCheck > 0 && (
           <div className="rounded-input border border-warn/30 bg-warn-tint p-3 text-sm">
             <p className="mb-1 font-medium text-warn">We left these out because they aren&apos;t in your file:</p>
