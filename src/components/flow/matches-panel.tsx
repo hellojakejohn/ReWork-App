@@ -395,7 +395,7 @@ export function MatchesPanel({
           {shown.map((m, i) => (
             <li
               key={m.id}
-              className="rounded-card border border-border p-3 transition-colors hover:border-text/25 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 motion-safe:fill-mode-both"
+              className="rounded-card border border-border p-3 transition-colors hover:border-text/25 motion-safe:animate-rise-in"
               style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}
             >
               <div className="flex items-start gap-3">

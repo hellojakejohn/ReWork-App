@@ -149,7 +149,7 @@ export function FitCheck({ startingJob }: { startingJob?: StartingJob | null } =
       {error && <p className="mt-4 rounded-card bg-removed px-4 py-3 text-sm text-text">{error}</p>}
 
       {result && (
-        <div ref={resultRef} className="mt-12 scroll-mt-6 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
+        <div ref={resultRef} className="mt-12 scroll-mt-6 motion-safe:animate-rise-in">
           <Result result={result} />
           <LeadCard source="fit" missing={result.missing} className="mt-6" />
         </div>
