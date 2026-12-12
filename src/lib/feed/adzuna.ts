@@ -134,9 +134,17 @@ export function parseAdzuna(data: Json): (Omit<FeedJob, 'facts'> & { postedAt: D
 export async function searchAdzuna(
   db: Db,
   urls: string[],
-  { fetchFn = fetch, now = new Date(), auth = adzunaConfigured() }: { fetchFn?: typeof fetch; now?: Date; auth?: AdzunaAuth | null } = {}
+  { fetchFn = fetch, now = new Date(), auth = adzunaConfigured(), errors }: { fetchFn?: typeof fetch; now?: Date; auth?: AdzunaAuth | null; errors?: Record<string, number> } = {}
 ): Promise<number> {
-  if (!auth || urls.length === 0) return 0
+  const fail = (why: string) => {
+    if (errors) errors[why] = (errors[why] ?? 0) + 1
+  }
+  // No keys is worth seeing in feed_match too: Adzuna stored 0 jobs through Dec 12 and nothing said why.
+  if (!auth) {
+    if (urls.length) fail('nokeys')
+    return 0
+  }
+  if (urls.length === 0) return 0
   const found = new Set<string>()
   await Promise.all(
     urls.map(async (url) => {
@@ -145,15 +153,22 @@ export async function searchAdzuna(
         u.searchParams.set('app_id', auth.appId)
         u.searchParams.set('app_key', auth.appKey)
         const res = await fetchFn(u.toString(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) })
-        if (!res.ok) return
+        if (!res.ok) return fail(`${res.status}`)
         const jobs = parseAdzuna(await res.json())
         if (!jobs.length) return
         await syncBoard(db as never, ADZUNA_BOARD, jobs.map((j) => toJobRow(j, now)), { complete: false, now })
         for (const j of jobs) found.add(j.key)
       } catch {
         // Adzuna being slow or out of calls never stops the rest of the match.
+        fail('error')
       }
     })
   )
   return found.size
+}
+
+/** "401x3 nokeys" for the feed_match event, or undefined when nothing failed. */
+export function adzunaErrorLabel(errors: Record<string, number>): string | undefined {
+  const parts = Object.entries(errors).map(([k, n]) => (n > 1 ? `${k}x${n}` : k))
+  return parts.length ? parts.join(' ') : undefined
 }

@@ -1,5 +1,6 @@
 // SmartRecruiters company job lists (public, no key) for matches on upload. Pulled daily with
-// the other boards: every US posting of each company, as title + place only. The full text is
+// the other boards: every posting of each company worldwide (US only where `usOnly`), as
+// title + place only, so a row costs a few hundred bytes. The full text is
 // fetched at match time like Workday's (the resolver reads jobs.smartrecruiters.com links).
 // https://developers.smartrecruiters.com/docs/posting-api
 import type { PrismaClient } from '@prisma/client'
@@ -13,6 +14,8 @@ export interface SmartRecruitersBoard {
   /** The company id in jobs.smartrecruiters.com/{id}/... */
   id: string
   company: string
+  /** Read US postings only (Domino's: 25k US stores, the window would be all US anyway). */
+  usOnly?: boolean
 }
 
 // Checked live Nov 14 (US postings): fitness clubs, car rental, manufacturing, media, credit, tech.
@@ -28,7 +31,7 @@ export const SMARTRECRUITERS_BOARDS: SmartRecruitersBoard[] = [
   { id: 'Continental', company: 'Continental' },
   // Nov 19 (checked live): pizza delivery and stores (25k US postings; the newest pages are
   // pulled), restaurants, pharma.
-  { id: 'Dominos', company: "Domino's" },
+  { id: 'Dominos', company: "Domino's", usOnly: true },
   { id: 'RaisingCanes', company: "Raising Cane's" },
   // Nov 22 (checked live, 231 US postings): retail stores.
   { id: 'Primark', company: 'Primark' },
@@ -37,15 +40,32 @@ export const SMARTRECRUITERS_BOARDS: SmartRecruitersBoard[] = [
   { id: 'PublicStorage', company: 'Public Storage' },
   { id: 'LinkedIn3', company: 'LinkedIn' },
   { id: 'Freshworks', company: 'Freshworks' },
+  // Dec 12 (checked live, worldwide): testing and inspection in 100+ countries (Africa, India,
+  // Europe), hotels, games studios.
+  { id: 'SGS', company: 'SGS' },
+  { id: 'Accor', company: 'Accor' },
+  { id: 'Ubisoft2', company: 'Ubisoft' },
 ]
 
 const PAGE = 100
-const MAX_PAGES = 20
+// Bosch alone lists about 5,000 worldwide.
+const MAX_PAGES = 60
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '')
 
 export const srBoardId = (b: SmartRecruitersBoard) => `smartrecruiters:${b.id}`
 
-/** One page of postings as feed jobs (no text yet). US only, by the API's own filter. */
+/** SmartRecruiters' ISO country code as a name the region check knows ("de" -> "Germany"). */
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
+function countryLabel(code: string): string {
+  if (!/^[a-z]{2}$/i.test(code) || code.toLowerCase() === 'us') return ''
+  try {
+    return countryNames.of(code.toUpperCase()) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+/** One page of postings as feed jobs (no text yet). */
 export function parseSmartRecruitersList(b: SmartRecruitersBoard, data: Json): (Omit<FeedJob, 'facts'> & { postedAt: Date | null })[] {
   const out: (Omit<FeedJob, 'facts'> & { postedAt: Date | null })[] = []
   for (const p of Array.isArray(data?.content) ? data.content : []) {
@@ -53,7 +73,10 @@ export function parseSmartRecruitersList(b: SmartRecruitersBoard, data: Json): (
     const title = str(p?.name)
     if (!id || !title) continue
     const loc = p?.location ?? {}
-    const place = [str(loc.city), str(loc.region)].filter(Boolean).join(', ') || str(loc.fullLocation)
+    // Outside the US the region alone ("BW", "Lagos State") doesn't say the country: add it.
+    const country = countryLabel(str(loc.country))
+    const local = [str(loc.city), str(loc.region)].filter(Boolean).join(', ') || str(loc.fullLocation)
+    const place = country && !local.toLowerCase().includes(country.toLowerCase()) ? [local, country].filter(Boolean).join(', ') : local
     const remote = loc.remote === true
     const posted = str(p?.releasedDate)
     out.push({
@@ -72,7 +95,7 @@ export function parseSmartRecruitersList(b: SmartRecruitersBoard, data: Json): (
 }
 
 /**
- * Every US posting of one company (newest first, up to 2,000). Closes what's gone only when
+ * Every posting of one company (newest first, up to 6,000). Closes what's gone only when
  * every posting was read: Domino's has 25k, so its newest 2,000 are a window, not the list,
  * and jobs that slid out of it are still open. Those close after 14 days unseen
  * (`closeStaleSearched`).
@@ -81,7 +104,7 @@ export async function pullSmartRecruiters(db: Db, b: SmartRecruitersBoard, { fet
   const jobs: ReturnType<typeof parseSmartRecruitersList> = []
   let total = Infinity
   for (let page = 0; page < MAX_PAGES && page * PAGE < total; page++) {
-    const res = await fetchFn(`https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(b.id)}/postings?country=us&limit=${PAGE}&offset=${page * PAGE}`, {
+    const res = await fetchFn(`https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(b.id)}/postings?${b.usOnly ? 'country=us&' : ''}limit=${PAGE}&offset=${page * PAGE}`, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(20_000),
     })
@@ -91,22 +114,38 @@ export async function pullSmartRecruiters(db: Db, b: SmartRecruitersBoard, { fet
     jobs.push(...parseSmartRecruitersList(b, data))
   }
   const complete = jobs.length > 0 && jobs.length >= total
-  return syncBoard(db, srBoardId(b), jobs.map((j) => toJobRow(j, now)), { complete, now })
+  return syncBoard(
+    db,
+    srBoardId(b),
+    jobs.map((j) => toJobRow(j, now)),
+    { complete, now }
+  )
 }
 
-/** All SmartRecruiters companies, one at a time (a few pages each). Failures are listed, never thrown. */
-export async function pullAllSmartRecruiters(db: Db, opts: { fetchFn?: typeof fetch; now?: Date; boards?: SmartRecruitersBoard[] } = {}) {
+/** All SmartRecruiters companies, three at a time (a few pages each). Failures are listed, never thrown. */
+export async function pullAllSmartRecruiters(
+  db: Db,
+  opts: {
+    fetchFn?: typeof fetch
+    now?: Date
+    boards?: SmartRecruitersBoard[]
+  } = {}
+) {
   const sum = { ok: 0, failed: [] as string[], listed: 0, added: 0, closed: 0 }
-  for (const b of opts.boards ?? SMARTRECRUITERS_BOARDS) {
-    try {
-      const r = await pullSmartRecruiters(db, b, opts)
-      sum.ok++
-      sum.listed += r.listed
-      sum.added += r.added
-      sum.closed += r.closed
-    } catch (e) {
-      sum.failed.push(`${srBoardId(b)}: ${String((e as Error)?.message ?? e).slice(0, 120)}`)
+  const queue = [...(opts.boards ?? SMARTRECRUITERS_BOARDS)]
+  const worker = async () => {
+    for (let b = queue.shift(); b; b = queue.shift()) {
+      try {
+        const r = await pullSmartRecruiters(db, b, opts)
+        sum.ok++
+        sum.listed += r.listed
+        sum.added += r.added
+        sum.closed += r.closed
+      } catch (e) {
+        sum.failed.push(`${srBoardId(b)}: ${String((e as Error)?.message ?? e).slice(0, 120)}`)
+      }
     }
   }
+  await Promise.all([worker(), worker(), worker()])
   return sum
 }

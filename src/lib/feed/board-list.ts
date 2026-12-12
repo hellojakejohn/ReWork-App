@@ -36,6 +36,13 @@ const GREENHOUSE = [
     // small business software, travel, nonprofits and education.
     'orchard', 'roofstock', 'homelight', 'pacaso', 'hootsuite', 'sproutsocial', 'later',
     'constantcontact', 'godaddy', 'thirdlove', 'tripactions', 'mozilla', 'khanacademy',
+    // Dec 12 (checked live, mostly outside the US): banks and payments in the UK, EU, Gulf and
+    // Nigeria, travel and delivery in Europe and Asia, crypto exchanges, open source.
+    'monzo', 'n26', 'deliveroo', 'contentful', 'trivago', 'cabify', 'celonis', 'moniepoint',
+    'jumia', 'groww', 'inmobi', 'gocardless', 'druva', 'highradius', 'tide', 'adyen', 'ebury',
+    'mirakl', 'algolia', 'dataiku', 'bybit', 'okx', 'binance', 'canonical', 'fireblocks',
+    'catawiki', 'wise', 'tamara', 'flix', 'wolt', 'agoda', 'xendit', 'vtex', 'grafanalabs',
+    'vercel', 'cultureamp', 'careem', 'appen', 'turing', 'contentstack', 'commercetools',
 ]
 const LEVER = [
     'palantir', 'spotify', 'zoox', 'gopuff', 'jumpcloud', 'anchorage', 'ro', 'veeva', 'tala',
@@ -43,6 +50,8 @@ const LEVER = [
     'arrivelogistics',
     // Dec 3 (checked live): care navigation, investing support, pet care.
     'includedhealth', 'wealthfront', 'rover',
+    // Dec 12 (checked live): India payments and shopping, Turkey retail, fashion, cross-border pay.
+    'paytm', 'meesho', 'zeta', 'nium', 'trendyol', 'farfetch', 'toptal', 'cred', 'blablacar',
 ]
 const ASHBY = [
     'ramp', 'notion', 'linear', 'openai', 'supabase', 'posthog', 'replit', 'cursor', 'ashby',
@@ -54,6 +63,12 @@ const ASHBY = [
     'equip', 'talkiatry',
     // Dec 3 (checked live): therapy networks, contract AI training work, primary care.
     'sondermind', 'mercor', 'rula', 'sesame',
+    // Dec 12 (checked live, mostly Europe, India and Africa): fintech, health insurance and
+    // clinics, groceries, car sales, AI labs.
+    'airwallex', 'legora', 'pennylane', 'alan', 'doctolib', 'langchain', 'n8n', 'lovable',
+    'rohlik', 'qonto', 'mollie', 'sarvam', 'carwow', 'lemfi', 'incident', 'glia', 'anyscale',
+    'motorway', 'paxos', 'pleo', 'synthesia', 'phantom', 'zilch', 'ledger', 'pika', 'oyster',
+    'safe', 'alchemy', 'bitvavo', 'primer', 'flink', 'paddle', 'stellar',
 ]
 
 export const LIST_BOARDS: Board[] = [

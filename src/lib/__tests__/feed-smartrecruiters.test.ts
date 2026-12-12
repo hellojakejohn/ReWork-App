@@ -15,6 +15,25 @@ describe('SmartRecruiters', () => {
     expect(r.location).toBe('Remote')
   })
 
+  it('adds the country outside the US so the region check can place it', () => {
+    const [de] = parseSmartRecruitersList(b, { content: [post('1', { location: { city: 'Stuttgart', region: 'BW', country: 'de' } })] })
+    expect(de.location).toBe('Stuttgart, BW, Germany')
+    const [ng] = parseSmartRecruitersList(b, { content: [post('2', { location: { city: 'Lagos', region: 'Lagos', country: 'ng' } })] })
+    expect(ng.location).toBe('Lagos, Lagos, Nigeria')
+    const [it2] = parseSmartRecruitersList(b, { content: [post('3', { location: { city: 'Milan', region: 'Italy', country: 'it' } })] })
+    expect(it2.location).toBe('Milan, Italy')
+  })
+
+  it('asks for US postings only where the board says so', async () => {
+    const urls: string[] = []
+    const fetchFn = (async (u: string) => (urls.push(u), new Response(JSON.stringify({ totalFound: 1, content: [post('x')] })))) as never
+    const db: any = { job: { findMany: async () => [], createMany: async ({ data }: any) => ({ count: data.length }), updateMany: async () => ({ count: 0 }) } }
+    await pullSmartRecruiters(db, b, { fetchFn })
+    await pullSmartRecruiters(db, { ...b, usOnly: true }, { fetchFn })
+    expect(urls[0]).not.toContain('country=us')
+    expect(urls[1]).toContain('country=us')
+  })
+
   it('reads every page and closes gone jobs only after a full read', async () => {
     const pages = [{ totalFound: 150, content: Array.from({ length: 100 }, (_, i) => post(`a${i}`)) }, { totalFound: 150, content: Array.from({ length: 50 }, (_, i) => post(`b${i}`)) }]
     let call = 0
@@ -27,10 +46,10 @@ describe('SmartRecruiters', () => {
     expect(rows[0]).toMatchObject({ usState: 'MN', description: '' })
   })
 
-  it("doesn't close anything when only the newest 2,000 of a bigger list were read", async () => {
+  it("doesn't close anything when only the newest 6,000 of a bigger list were read", async () => {
     const fetchFn = (async () => new Response(JSON.stringify({ totalFound: 25000, content: Array.from({ length: 100 }, (_, i) => post(`p${Math.random()}${i}`)) }))) as never
     const db: any = { job: { findMany: async () => [], createMany: async ({ data }: any) => ({ count: data.length }), updateMany: async ({ data }: any) => ({ count: data.closedAt ? 99 : 0 }) } }
     const r = await pullSmartRecruiters(db, b, { fetchFn })
-    expect(r).toMatchObject({ listed: 2000, closed: 0 })
+    expect(r).toMatchObject({ listed: 6000, closed: 0 })
   })
 })
