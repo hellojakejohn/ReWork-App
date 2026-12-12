@@ -369,9 +369,10 @@ export function MatchesPanel({
         </div>
       )}
       {running && !compact && (
-        <p className="flex items-center gap-2 text-xs text-text-muted" aria-live="polite">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking for new jobs...
-        </p>
+        <div className="space-y-2" aria-live="polite">
+          <StageList stages={SEARCH_STAGES} current={searchStage} />
+          <p className="text-xs text-text-muted">Checking for new jobs. Usually under a minute, and your current matches stay usable below.</p>
+        </div>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}
 

@@ -120,7 +120,7 @@ function Result({
     { id: "changes", label: "Changes", count: changes.length },
     { id: "keywords", label: "Keywords" },
     { id: "letter", label: "Cover letter", count: application.coverLetter?.warnings.length || undefined },
-    { id: "linkedin", label: "LinkedIn" },
+    { id: "linkedin", label: "LinkedIn copy" },
     { id: "answers", label: "Questions", count: application.answers.length || undefined },
     { id: "interview", label: "Interview" },
   ]
@@ -334,8 +334,8 @@ function Result({
               <Button variant="secondary" onClick={onAnotherJob}>
                 Another job <ArrowRight className="h-3.5 w-3.5" />
               </Button>
-              <Button variant="secondary" onClick={onDone}>
-                <Check className="h-3.5 w-3.5" /> Done
+              <Button variant="inverse" onClick={onDone}>
+                <Check className="h-3.5 w-3.5" /> Finish
               </Button>
             </div>
           </div>
