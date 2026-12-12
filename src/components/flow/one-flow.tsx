@@ -347,7 +347,7 @@ export function OneFlow() {
               <Button variant="secondary" onClick={() => void load()}>Try again</Button>
             </div>
           ) : (
-            <div className="h-64 w-full max-w-2xl animate-pulse rounded-panel border border-border bg-surface-raised" />
+            <div className="h-64 w-full max-w-2xl lg:max-w-4xl animate-pulse rounded-panel border border-border bg-surface-raised" />
           )}
         </div>
       </div>
