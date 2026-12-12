@@ -18,7 +18,6 @@ import { ShareExampleButton } from "./share-example-modal"
 import { InviteOffer } from "./invite-offer"
 import { SprintNudge, STRONG_MATCH } from "./sprint-nudge"
 import { NextMatch } from "./next-match"
-import { HangTag } from "@/components/ui/tailor"
 import { LeftOutList, ReceiptCard, useReceipt } from "./receipt"
 import { missingNudge } from "@/lib/receipt"
 import { GapPlans } from "./gap-plans"
@@ -274,7 +273,32 @@ function Result({
   return (
     <Card wide className="bg-bg">
       {/* One scroll on phones; each column scrolls on its own from lg up. */}
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-y-auto lg:grid-cols-[360px_minmax(0,1fr)] lg:overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-y-auto lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
+        <div className="flex flex-col p-2 pt-0 sm:p-3 lg:min-h-0 lg:py-3 lg:pr-0">
+          <div className="flex flex-col rounded-panel border border-border bg-surface lg:min-h-0 lg:flex-1">
+            <div role="tablist" aria-label="Result" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 pt-2">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                  className={cn(
+                    "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text/40",
+                    tab === t.id ? "border-accent text-text" : "border-transparent text-text-muted hover:text-text"
+                  )}
+                >
+                  {t.label}
+                  {t.count ? <span className="ml-1.5 rounded-full bg-surface-raised px-1.5 text-xs">{t.count}</span> : null}
+                </button>
+              ))}
+            </div>
+            <div className="p-4 sm:p-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" role="tabpanel">
+              {panels[tab]}
+            </div>
+          </div>
+        </div>
+
         <aside className="space-y-4 p-4 sm:p-5 lg:min-h-0 lg:overflow-y-auto">
           <div className="flex items-start gap-2">
             <Button variant="text" size="icon-sm" onClick={onBack} className="-ml-1.5 shrink-0" aria-label="Back" title="Back (Esc)">
@@ -286,21 +310,18 @@ function Result({
               {pay && <span className="block text-xs font-semibold text-text-secondary">{pay}</span>}
             </p>
           </div>
-          <HangTag company={application.company} score={application.coverageAfter ?? null} />
-          <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight text-text">Nice. Here&apos;s what changed.</h2>
-          <ReceiptCard receipt={receipt} />
-          <div className="space-y-2 pt-1">
-            <DownloadMenu application={application} template={template} isPro={isPro} onUpgrade={onUpgrade} className="h-12 w-full text-base" />
+          <ReceiptCard receipt={receipt} applicationId={application.id} garment={application.jobTitle} company={application.company}>
+            <DownloadMenu application={application} template={template} isPro={isPro} onUpgrade={onUpgrade} className="h-11 w-full text-base" />
             {!isPro && (
-              <p className="text-center text-xs text-text-muted">
+              <p className="text-center text-[11px] opacity-70">
                 Free PDFs end with a small &ldquo;Tailored with ReWork&rdquo; line.{" "}
-                <button type="button" className="underline hover:text-text" onClick={() => onUpgrade("Pro downloads have no ReWork line, and Word files for application portals.")}>
+                <button type="button" className="underline" onClick={() => onUpgrade("Pro downloads have no ReWork line, and Word files for application portals.")}>
                   Pro removes it
                 </button>
               </p>
             )}
             <ApplyBox key={application.id} application={application} />
-          </div>
+          </ReceiptCard>
           {nudge && added === 0 && (
             <div className="space-y-2 rounded-card border border-border bg-surface-raised p-4 text-sm">
               <p className="text-text">
@@ -336,31 +357,6 @@ function Result({
             )}
           </div>
         </aside>
-
-        <div className="flex flex-col p-2 pt-0 sm:p-3 lg:min-h-0 lg:py-3 lg:pl-0">
-          <div className="flex flex-col rounded-panel border border-border bg-surface lg:min-h-0 lg:flex-1">
-            <div role="tablist" aria-label="Result" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 pt-2">
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={cn(
-                    "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text/40",
-                    tab === t.id ? "border-accent text-text" : "border-transparent text-text-muted hover:text-text"
-                  )}
-                >
-                  {t.label}
-                  {t.count ? <span className="ml-1.5 rounded-full bg-surface-raised px-1.5 text-xs">{t.count}</span> : null}
-                </button>
-              ))}
-            </div>
-            <div className="p-4 sm:p-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" role="tabpanel">
-              {panels[tab]}
-            </div>
-          </div>
-        </div>
       </div>
       <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border bg-surface px-4 py-3 sm:px-5">
         <Button variant="secondary" size="sm" onClick={onAnotherJob}>

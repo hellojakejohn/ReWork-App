@@ -171,3 +171,15 @@
 @keyframes fit-tag { 0% { opacity: 0; transform: translateY(-14px) rotate(-6deg); } 60% { opacity: 1; transform: translateY(2px) rotate(2deg); } 100% { opacity: 1; transform: translateY(0) rotate(0); } }
 .fit-tag { transform-origin: 20px 0; animation: fit-tag 0.9s cubic-bezier(.2,.8,.2,1) both; }
 
+
+/* Alteration tag: a paper object, so its colors stay the same in dark mode. */
+.alt-tag { background: #f3ead0; color: #1d1b16; border-radius: 6px 6px 10px 10px; clip-path: polygon(14% 0, 86% 0, 100% 3.5%, 100% 100%, 0 100%, 0 3.5%); }
+.alt-tag-hole { position: absolute; top: 14px; left: 50%; width: 26px; height: 26px; transform: translateX(-50%); border-radius: 50%; background: #fff; border: 6px solid #6b3b1f; }
+.alt-tag-no { color: #b3341f; }
+.alt-tag-tape { position: relative; height: 14px; border: 1px solid #2b2a25; background: repeating-linear-gradient(90deg, transparent 0 9px, #2b2a25 9px 10px); }
+.alt-tag-tape i { position: absolute; inset: 0 auto 0 0; background: rgba(179, 52, 31, 0.2); border-right: 2px solid #b3341f; }
+.alt-tag-grid { display: grid; grid-template-columns: 1fr auto; border: 1px solid #2b2a25; }
+.alt-tag-grid > * { padding: 4px 8px; border-bottom: 1px solid #2b2a25; }
+.alt-tag-grid > dd { border-left: 1px solid #2b2a25; text-align: right; min-width: 2.75rem; font-variant-numeric: tabular-nums; }
+.alt-tag-grid > :nth-last-child(-n + 2) { border-bottom: 0; }
+.alt-tag-stub { border-top: 2px dashed #2b2a25; background: #ecdfbb; }
