@@ -6,6 +6,7 @@ import { closeStaleSearched, pullListBoards, purgeClosedJobs } from '@/lib/feed/
 import { pullAllSmartRecruiters } from '@/lib/feed/smartrecruiters'
 import { pullUsajobs } from '@/lib/feed/usajobs'
 import { pullJobicy } from '@/lib/feed/jobicy'
+import { pullAllWorkable } from '@/lib/feed/workable'
 import { track } from '@/lib/track'
 
 export const dynamic = 'force-dynamic'
@@ -24,15 +25,15 @@ export async function GET(req: Request) {
       (r) => ({ ...r, failed: '' }),
       (e) => ({ listed: 0, added: 0, closed: 0, failed: String((e as Error)?.message ?? e).slice(0, 120) })
     )
-    const [pulled, smartRecruiters, usajobs, remote] = await Promise.all([pullListBoards(prisma, LIST_BOARDS), pullAllSmartRecruiters(prisma), pullUsajobs(prisma), jobicy])
+    const [pulled, smartRecruiters, usajobs, remote, workable] = await Promise.all([pullListBoards(prisma, LIST_BOARDS), pullAllSmartRecruiters(prisma), pullUsajobs(prisma), jobicy, pullAllWorkable(prisma)])
     const summary = {
       ...pulled,
-      failed: [...pulled.failed, ...smartRecruiters.failed, ...(usajobs.failed ? [`usajobs: ${usajobs.failed}`] : []), ...(remote.failed ? [`jobicy: ${remote.failed}`] : [])],
-      listed: pulled.listed + smartRecruiters.listed + usajobs.listed + remote.listed,
-      added: pulled.added + smartRecruiters.added + usajobs.added + remote.added,
+      failed: [...pulled.failed, ...smartRecruiters.failed, ...workable.failed, ...(usajobs.failed ? [`usajobs: ${usajobs.failed}`] : []), ...(remote.failed ? [`jobicy: ${remote.failed}`] : [])],
+      listed: pulled.listed + smartRecruiters.listed + usajobs.listed + remote.listed + workable.listed,
+      added: pulled.added + smartRecruiters.added + usajobs.added + remote.added + workable.added,
       usajobs: usajobs.listed,
       jobicy: remote.listed,
-      closed: pulled.closed + smartRecruiters.closed + remote.closed,
+      closed: pulled.closed + smartRecruiters.closed + remote.closed + workable.closed,
       staleClosed: await closeStaleSearched(prisma),
       purged: await purgeClosedJobs(prisma),
     }
