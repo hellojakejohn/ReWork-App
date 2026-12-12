@@ -70,5 +70,5 @@ export function blendedFit(keywordShare: number, why?: MatchWhy): number {
 
 /** A plain word next to the %, from the blended fit: 75+ Strong, 55+ Good, else Stretch. */
 export function fitLabel(blended: number): FitLabel {
-  return blended >= 75 ? 'Strong' : blended >= 55 ? 'Good' : 'Stretch'
+  return blended >= 80 ? 'Strong' : blended >= 60 ? 'Good' : 'Stretch'
 }

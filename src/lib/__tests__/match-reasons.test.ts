@@ -64,6 +64,6 @@ describe('blendedFit and fitLabel', () => {
     const { fitLabel } = await import('@/lib/feed/match-reasons')
     expect(fitLabel(80)).toBe('Strong')
     expect(fitLabel(60)).toBe('Good')
-    expect(fitLabel(40)).toBe('Stretch')
+    expect(fitLabel(40)).toBe('Stretch'); expect(fitLabel(59)).toBe('Stretch'); expect(fitLabel(79)).toBe('Good')
   })
 })
