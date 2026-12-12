@@ -1,5 +1,6 @@
 // The company boards the job feed reads (docs/job-feed-plan.md). Every one was checked live on
 // 2026-11-08. Add freely: a board that stops answering is skipped and logged, never fatal.
+// Dropped Dec 12 (404 daily since at least Dec 8): Greenhouse udemy, Ashby cursor.
 import type { Board, WorkdayBoard } from './boards'
 
 // Full lists, pulled daily by /api/cron/pull-jobs.
@@ -13,7 +14,7 @@ const GREENHOUSE = [
     'flatironhealth', 'gemini', 'glossier', 'hellofresh', 'honeycomb', 'intercom', 'justworks',
     'lattice', 'lucidmotors', 'medium', 'mercury', 'mixpanel', 'nextdoor', 'nuro', 'oscar',
     'pagerduty', 'ripple', 'roblox', 'rubrik', 'scaleai', 'seatgeek', 'sofi', 'sumologic',
-    'tripadvisor', 'udemy', 'upstart', 'verkada', 'yext', 'zocdoc', 'block', 'taskrabbit',
+    'tripadvisor', 'upstart', 'verkada', 'yext', 'zocdoc', 'block', 'taskrabbit',
     'everlane', 'mejuri', 'parachutehome', 'harrys', 'stitchfix', 'onemedical',
     // Nov 14: health care and service jobs (checked live).
     'blankstreet', 'cloverhealth', 'honor', 'omadahealth', 'talkspace', 'doordashusa', 'oura', 'instawork',
@@ -54,7 +55,7 @@ const LEVER = [
     'paytm', 'meesho', 'zeta', 'nium', 'trendyol', 'farfetch', 'toptal', 'cred', 'blablacar',
 ]
 const ASHBY = [
-    'ramp', 'notion', 'linear', 'openai', 'supabase', 'posthog', 'replit', 'cursor', 'ashby',
+    'ramp', 'notion', 'linear', 'openai', 'supabase', 'posthog', 'replit', 'ashby',
     'cohere', 'clickup', 'zapier', 'hex', 'modal', 'perplexity', 'elevenlabs', 'plaid',
     'snowflake', 'docker', 'benchling', 'watershed', 'quora', 'multiverse', 'harvey',
     // Nov 19 (checked live): mental health and clinics, plus a few large boards.
