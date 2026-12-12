@@ -55,6 +55,10 @@ export type EventName =
   | 'indexnow' // { ok, status, urls, error? } the daily IndexNow ping (src/app/api/cron/indexnow)
   | 'testimonial' // { text, role, firstName, avatarUrl, approved } a user-written line for the landing page; the one event with a name, shown only after an admin approves it (src/lib/testimonials.ts)
   | 'resume_share' // { applicationId, example, approved } an opt-in anonymized before/after, public on /proof only after an admin approves (src/lib/share-example.ts); no name or contact info
+  | 'feed_board_fail' // { board, why } one board that failed in a pull; 7 days of these skip it (src/lib/feed/board-health.ts)
+  | 'board_discovered' // { ats, slug, jobs } a company board the weekly discovery found; the daily pull reads it (src/lib/feed/discover.ts)
+  | 'board_probed' // { slug } a board guess discovery tried (not retried for 90 days)
+  | 'board_discovery' // { names, probed, found, boards, ms } one weekly discovery run
   | 'feed_pull' // { boards, ok, failed, failedBoards, skipped, listed, added, usajobs, closed, staleClosed, purged, ms } the daily job pull (src/lib/feed/sync.ts)
 
 export type EventProps = Record<string, string | number | boolean | null | undefined>

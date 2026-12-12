@@ -95,27 +95,27 @@ describe('pullUsajobs (daily)', () => {
 })
 
 describe('closeStaleSearched', () => {
-  it('closes Workday jobs unseen for 30 days, USAJOBS for 14 and Adzuna for 21', async () => {
+  it('closes search-found jobs unseen for 14 days', async () => {
     const calls: any[] = []
     const db: any = { job: { updateMany: async (q: any) => { calls.push(q); return { count: 2 } } } }
     expect(await closeStaleSearched(db, now)).toBe(8)
     expect(calls[3].where).toMatchObject({ source: 'smartrecruiters', closedAt: null })
     expect(calls[3].where.lastSeenAt.lt.toISOString()).toBe('2026-10-31T12:00:00.000Z')
     expect(calls[2].where).toMatchObject({ source: { in: ['adzuna', 'himalayas'] }, closedAt: null })
-    expect(calls[2].where.lastSeenAt.lt.toISOString()).toBe('2026-10-24T12:00:00.000Z')
+    expect(calls[2].where.lastSeenAt.lt.toISOString()).toBe('2026-10-31T12:00:00.000Z')
     expect(calls[0].where).toMatchObject({ source: 'workday', closedAt: null })
     expect(calls[0].where.matches.none.OR).toHaveLength(2)
-    expect(calls[0].where.lastSeenAt.lt.toISOString()).toBe('2026-10-15T12:00:00.000Z')
+    expect(calls[0].where.lastSeenAt.lt.toISOString()).toBe('2026-10-31T12:00:00.000Z')
     expect(calls[1].where.lastSeenAt.lt.toISOString()).toBe('2026-10-31T12:00:00.000Z')
   })
 })
 
 describe('purgeClosedJobs', () => {
-  it('deletes jobs closed over 60 days ago unless someone saved or tailored them', async () => {
+  it('deletes jobs closed over 7 days ago unless someone saved or tailored them', async () => {
     const calls: any[] = []
     const db: any = { job: { deleteMany: async (q: any) => { calls.push(q); return { count: 7 } } } }
     expect(await purgeClosedJobs(db, now)).toBe(7)
-    expect(calls[0].where.closedAt.lt.toISOString()).toBe('2026-09-15T12:00:00.000Z')
+    expect(calls[0].where.closedAt.lt.toISOString()).toBe('2026-11-07T12:00:00.000Z')
     expect(calls[0].where.matches.none.OR).toHaveLength(2)
   })
 })
