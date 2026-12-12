@@ -32,6 +32,10 @@ export interface GapLink {
   href: string
   /** True when the link carries an affiliate tag (the UI shows a disclosure). */
   partner: boolean
+  /** Hand-vetted links only: "Free, certificate", "Official docs". */
+  note?: string
+  /** Vetted links: exact (names the skill) or related (adjacent). */
+  kind?: 'exact' | 'related'
 }
 
 export class GapPlanError extends Error {

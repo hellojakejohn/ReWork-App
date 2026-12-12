@@ -3,13 +3,72 @@
 // Close the gap: what it would take to really gain the skills a job wants and the resume
 // doesn't show. Nothing goes on the resume from here; once they've done it, the skill
 // check's "Yes" adds what they say.
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ExternalLink, Route } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { loadGapPlans, type GapPlanDTO } from "./api"
-import { ErrorNote } from "./ui"
+import { ErrorNote, inputClass } from "./ui"
 import { skillDemand } from "@/lib/skill-demand"
 import { skillLabel } from "@/lib/utils"
+
+
+const DONE_KEY = "rework.gapdone"
+type Done = Record<string, { proof: string }>
+function readDone(): Done {
+  try {
+    return JSON.parse(window.localStorage.getItem(DONE_KEY) || "{}") as Done
+  } catch {
+    return {}
+  }
+}
+
+/** "I did this" for one skill, with an optional proof link (certificate or repo). Kept in this browser. */
+function DidThis({ skill }: { skill: string }) {
+  const [done, setDone] = useState<Done>({})
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from localStorage after mount
+    setDone(readDone())
+  }, [])
+  const key = skill.toLowerCase()
+  const entry = done[key]
+  const save = (next: Done) => {
+    setDone(next)
+    try {
+      window.localStorage.setItem(DONE_KEY, JSON.stringify(next))
+    } catch {}
+  }
+  return (
+    <div className="mt-2 border-t border-dashed border-border pt-2">
+      <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-text">
+        <input
+          type="checkbox"
+          className="h-3.5 w-3.5 accent-accent"
+          checked={!!entry}
+          onChange={(e) => {
+            const next = { ...done }
+            if (e.target.checked) next[key] = { proof: "" }
+            else delete next[key]
+            save(next)
+          }}
+        />
+        I did this
+      </label>
+      {entry && (
+        <div className="mt-1.5 space-y-1">
+          <input
+            className={inputClass}
+            type="url"
+            value={entry.proof}
+            placeholder="Link to proof: certificate or project (optional)"
+            aria-label={`Proof link for ${skill}`}
+            onChange={(e) => save({ ...done, [key]: { proof: e.target.value.slice(0, 300) } })}
+          />
+          <p className="text-xs text-text-muted">Now say &ldquo;Yes&rdquo; to it in the fitting check and paste this link in the note, so it lands on your resume.</p>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export function GapPlans({ resumeId, skills, className }: { resumeId: string; skills: string[]; className?: string }) {
   const [state, setState] = useState<{ phase: "idle" | "loading" } | { phase: "done"; plans: GapPlanDTO[]; partner: boolean } | { phase: "error"; error: string }>({ phase: "idle" })
@@ -55,7 +114,7 @@ export function GapPlans({ resumeId, skills, className }: { resumeId: string; sk
             )}
             {p.addAs && <p className="mt-1 text-xs text-text-muted">On your resume once done: {p.addAs}</p>}
             {p.links.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                 {p.links.map((l) => (
                   <a
                     key={l.label}
@@ -65,10 +124,12 @@ export function GapPlans({ resumeId, skills, className }: { resumeId: string; sk
                     className="inline-flex items-center gap-1 text-xs font-semibold text-accent-strong hover:underline"
                   >
                     {l.label} <ExternalLink className="h-3 w-3" aria-hidden />
+                    {l.note && <span className="font-normal text-text-muted">· {l.note}{l.kind === "related" ? ", related" : ""}</span>}
                   </a>
                 ))}
               </div>
             )}
+            {p.closeable && <DidThis skill={p.skill} />}
           </li>
         ))}
       </ul>
