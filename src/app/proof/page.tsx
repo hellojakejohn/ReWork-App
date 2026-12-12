@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
+import { Testimonials } from "@/components/site/testimonials"
 import { ShareExamples } from "@/components/site/share-examples"
 import { getProofStats, type ProofStats } from "@/lib/proof-stats"
 
@@ -82,7 +83,9 @@ export default async function ProofPage() {
           <p className="mt-8 rounded-card bg-surface p-6">The numbers didn&apos;t load just now. Try again in a minute.</p>
         )}
 
-        <ShareExamples className="mt-10" />
+        <Testimonials className="mt-12" heading="In their words" />
+
+        <ShareExamples className="mt-12" />
 
         <Link
           href="/dashboard"
@@ -90,6 +93,12 @@ export default async function ProofPage() {
         >
           Tailor my resume, free
         </Link>
+        <p className="mt-3 text-sm">
+          Want to see yours first?{" "}
+          <Link href="/fit" className="font-semibold text-accent-strong underline underline-offset-4 hover:text-text">
+            Take a free fit check, no sign-up
+          </Link>
+        </p>
       </main>
       <SiteFooter />
     </div>

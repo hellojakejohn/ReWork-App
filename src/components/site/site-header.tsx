@@ -29,6 +29,7 @@ export function SiteHeader({ links = true }: { links?: boolean }) {
             <Link href="/fit" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text md:inline">Fit check</Link>
             <Link href="/check" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text md:inline">Job check</Link>
             <Link href="/jobs" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text lg:inline">Jobs</Link>
+            <Link href="/proof" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text lg:inline">Proof</Link>
             <Link href="/pricing" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text sm:inline">Pricing</Link>
             <Link href="/auth/signin" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text sm:inline">Sign in</Link>
             <Button asChild variant="inverse" size="md" className="ml-1">

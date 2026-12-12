@@ -3,12 +3,13 @@
 import { getApprovedTestimonials } from "@/lib/testimonials-server"
 import { TESTIMONIAL_QUESTION } from "@/lib/testimonials"
 
-export async function Testimonials({ className = "" }: { className?: string }) {
+export async function Testimonials({ className = "", heading }: { className?: string; heading?: string }) {
   const items = await getApprovedTestimonials()
   if (items.length === 0) return null
   return (
     <section className={className} aria-label="What people say">
-      <p className="text-sm font-semibold text-text-muted">{TESTIMONIAL_QUESTION}</p>
+      {heading && <h2 className="font-serif text-2xl font-medium text-text">{heading}</h2>}
+      <p className={`text-sm font-semibold text-text-muted ${heading ? "mt-1" : ""}`}>{TESTIMONIAL_QUESTION}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {items.slice(0, 4).map((t) => (
           <figure key={t.id} className="rounded-card bg-surface p-5">

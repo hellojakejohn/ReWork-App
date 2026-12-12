@@ -12,8 +12,8 @@ export async function ShareExamples({ className = "" }: { className?: string }) 
       <p className="mt-1 text-sm">Shared by the people who ran them, with names, contact details and employers removed. Struck-through is the original line.</p>
       <div className="mt-4 grid gap-4">
         {items.slice(0, 4).map((x) => (
-          <div key={x.id} className="rounded-card bg-surface p-5">
-            <ExampleView example={x} />
+          <div key={x.id} className="rounded-card bg-surface p-5 sm:p-6">
+            <ExampleView example={x} public />
           </div>
         ))}
       </div>

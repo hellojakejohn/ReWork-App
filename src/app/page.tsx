@@ -379,7 +379,12 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <Testimonials className={`${container} pb-12`} />
+        <Testimonials className={`${container} pb-6`} />
+        <p className={`${container} pb-12 text-center text-sm text-text-muted`}>
+          <Link href="/proof" className="font-semibold text-accent-strong underline underline-offset-4 hover:text-text">
+            See the receipts: every resume tailored, counted
+          </Link>
+        </p>
 
         {/* Closing */}
         <section className={`${container} flex flex-col items-center gap-6 pb-20 pt-8 text-center`}>
