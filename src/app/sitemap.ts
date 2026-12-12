@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/site'
 import { ROLES } from '@/lib/role-pages'
 import { AUDIENCES } from '@/lib/audiences'
+import { GUIDES } from '@/lib/guides'
 import { getRoleStateIndex } from '@/lib/role-pages-server'
 import { getCompanyIndex } from '@/lib/company-pages-server'
 
@@ -20,6 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...roleStates.map((rs) => ({ url: `${SITE_URL}/jobs/${rs.role}/${rs.state}`, changeFrequency: 'weekly' as const, priority: 0.6 })),
     ...companies.map((board) => ({ url: `${SITE_URL}/companies/${board}`, changeFrequency: 'weekly' as const, priority: 0.5 })),
     ...AUDIENCES.map((a) => ({ url: `${SITE_URL}/for/${a.slug}`, changeFrequency: 'monthly' as const, priority: 0.7 })),
+    { url: `${SITE_URL}/guides`, changeFrequency: 'monthly', priority: 0.7 },
+    ...GUIDES.map((g) => ({ url: `${SITE_URL}/guides/${g.slug}`, changeFrequency: 'monthly' as const, priority: 0.8 })),
     { url: `${SITE_URL}/visa-sponsorship-jobs`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/opt-unemployment-days`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/pricing`, changeFrequency: 'monthly', priority: 0.8 },
