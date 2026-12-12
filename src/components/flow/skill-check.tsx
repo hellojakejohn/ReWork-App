@@ -119,6 +119,26 @@ export function FitSummary({ fit, loading, failed, onCheck }: { fit: Fit | null;
         {related.length > 0 ? ` ${related.length} more are there under different wording, and tailoring puts them in the job's words.` : ""} The job&apos;s top skills count most.
         {low && missing.length > 0 && " As it stands, this job is a stretch."}
       </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">Already on your resume</p>
+          <div className="flex flex-wrap gap-1.5">
+            {present.length === 0 && <span className="text-xs text-text-muted">Nothing yet in the job&apos;s words.</span>}
+            {present.slice(0, 14).map((k) => (
+              <span key={k} className="rounded-full bg-success-tint px-2.5 py-0.5 text-xs text-text">{skillLabel(k)}</span>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">Not on it yet</p>
+          <div className="flex flex-wrap gap-1.5">
+            {missing.length === 0 && <span className="text-xs text-text-muted">Nothing missing.</span>}
+            {missing.slice(0, 14).map((k) => (
+              <span key={k} className="rounded-full border border-dashed border-border px-2.5 py-0.5 text-xs text-text-secondary">{skillLabel(k)}</span>
+            ))}
+          </div>
+        </div>
+      </div>
       {missing.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" size="sm" onClick={onCheck}>
@@ -246,7 +266,7 @@ export function SkillCheck({
           {error && <ErrorNote>{error}</ErrorNote>}
           <div className="flex items-center justify-end gap-2">
             <Button variant="text" onClick={onClose} disabled={phase === "placing"}>
-              Cancel
+              Not now
             </Button>
             <Button loading={phase === "placing"} disabled={given.length === 0} onClick={() => void place()}>
               Next{given.length > 0 ? ` (${given.length})` : ""}

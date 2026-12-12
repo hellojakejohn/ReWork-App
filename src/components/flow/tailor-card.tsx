@@ -86,7 +86,11 @@ export function TailorCard({
   const s = master ? summarizeResume(master.resume) : null
   return (
     <Card>
-      <CardHeader title="Tailor" subtitle="We rewrite your bullets for this job, using only what's in your resume." onBack={running ? undefined : onBack} />
+      <CardHeader
+        title={checking ? "Fitting check" : "Tailor"}
+        subtitle={checking ? "Tell us what you've really done. The back arrow returns to tailoring." : "We rewrite your bullets for this job, using only what's in your resume."}
+        onBack={running ? undefined : checking ? () => setChecking(false) : onBack}
+      />
       <CardBody className="space-y-5">
         {checking && master && fit ? (
           <SkillCheck
