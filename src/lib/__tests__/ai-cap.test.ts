@@ -12,6 +12,7 @@ const db = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     entitlement: { findMany: vi.fn(async () => db.entitlements) },
+    user: { findUnique: vi.fn(async () => ({ email: 'someone@example.com' })) },
     aiCapOverride: { findUnique: vi.fn(async () => (db.override === null ? null : { capUsd: db.override })) },
     $queryRaw: vi.fn(async () => [{ spent: db.spent }]),
     event: { create: vi.fn(async (args: any) => db.events.push(args.data)) },

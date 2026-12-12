@@ -65,7 +65,7 @@ vi.mock('@/lib/prisma', () => ({
       findMany: vi.fn(async ({ where }: any) => db.entitlements.filter((e) => e.userId === where.userId)),
       create: vi.fn(async ({ data }: any) => db.entitlements.push(data)),
     },
-    user: { update: vi.fn(async () => ({})) },
+    user: { update: vi.fn(async () => ({})), findUnique: vi.fn(async () => ({ email: 'someone@example.com' })) },
     event: { create: vi.fn(async ({ data }: any) => db.events.push(data)) },
   },
 }))

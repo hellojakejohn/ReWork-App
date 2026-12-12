@@ -7,6 +7,7 @@
 
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { isAdminEmail } from '@/lib/admin'
 import {
   DAY_MS,
   PAST_DUE_GRACE_DAYS,
@@ -24,7 +25,13 @@ export async function getAccess(userId: string, now = new Date()): Promise<Acces
     where: { userId, status: { in: ['ACTIVE', 'PAST_DUE'] } },
     select: { source: true, status: true, startsAt: true, endsAt: true, cancelAtPeriodEnd: true, pastDueAt: true },
   })
-  return summarizeAccess(rows, now)
+  const access = summarizeAccess(rows, now)
+  if (access.isPro) return access
+  // Admins are never capped: they test every flow, and a lapsed comp must not lock them out.
+  // Virtual (no row), so it doesn't show up as a paid or comped user in /admin.
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } })
+  if (isAdminEmail(user?.email)) return { isPro: true, source: 'COMP', endsAt: null, cancelAtPeriodEnd: false, daysLeft: null, pastDue: false }
+  return access
 }
 
 /** Keeps User.plan in sync as a cached mirror for the admin page. Nothing else reads it. */
