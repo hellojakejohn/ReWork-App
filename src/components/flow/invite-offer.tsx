@@ -15,7 +15,7 @@ interface ReferralInfo {
   days?: number
 }
 
-export function InviteOffer({ lead, className }: { lead?: string; className?: string }) {
+export function InviteOffer({ lead, className, compact }: { lead?: string; className?: string; compact?: boolean }) {
   const [info, setInfo] = useState<ReferralInfo | null>(null)
   useEffect(() => {
     let live = true
@@ -37,6 +37,12 @@ export function InviteOffer({ lead, className }: { lead?: string; className?: st
       toast.error(`Couldn't copy. Your link: ${link}`)
     }
   }
+  if (compact)
+    return (
+      <button type="button" onClick={() => void copy()} className={cn("flex w-full items-center justify-center gap-1.5 text-xs underline-offset-2 hover:underline", className)}>
+        <Gift className="h-3.5 w-3.5" /> Copy invite link: you both get {info.days ?? 7} days of Pro
+      </button>
+    )
   return (
     <div className={cn("flex flex-wrap items-center gap-2 text-xs text-text-muted", className)}>
       <Gift className="h-3.5 w-3.5 shrink-0" />
