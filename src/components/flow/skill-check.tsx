@@ -214,7 +214,7 @@ export function SkillCheck({
       {phase === "asking" || phase === "placing" ? (
         <>
           <div>
-            <p className="font-medium text-text">Have you done any of these?</p>
+            <p className="font-medium text-text">Finishing touches: have you done any of these?</p>
             <p className="text-sm text-text-muted">
               This job asks for them and your resume doesn&apos;t show them. Only say yes if it&apos;s true: we add exactly what you tell us, nothing more.
             </p>
