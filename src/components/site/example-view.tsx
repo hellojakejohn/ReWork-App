@@ -2,8 +2,37 @@
 // modal preview, the admin panel and the public page all show exactly the same thing.
 import type { ShareExample } from "@/lib/share-example"
 
-export function ExampleView({ example, picked, onToggle }: { example: ShareExample; picked?: Set<string>; onToggle?: (id: string) => void }) {
+export function ExampleView({ example, picked, onToggle, public: isPublic = false }: { example: ShareExample; picked?: Set<string>; onToggle?: (id: string) => void; public?: boolean }) {
   const { coverageBefore: from, coverageAfter: to } = example
+  if (isPublic) {
+    // The /proof layout: labeled Before and After side by side, the match as a pill.
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-serif text-xl font-medium text-text">{example.jobTitle}</p>
+          {from != null && to != null && (
+            <p className="rounded-full bg-sage px-3 py-1 text-sm font-semibold text-text">
+              Job match {from}% <span aria-hidden>→</span> <span className="sr-only">to</span> {to}%
+            </p>
+          )}
+        </div>
+        <ul className="space-y-3">
+          {example.changes.map((c) => (
+            <li key={c.id} className="grid gap-3 rounded-card border border-border bg-bg p-4 text-sm leading-relaxed sm:grid-cols-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Before</p>
+                <p className="mt-1 text-text-muted">{c.before}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-success">After</p>
+                <p className="mt-1 text-text">{c.after}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
