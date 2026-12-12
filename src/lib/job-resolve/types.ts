@@ -8,6 +8,7 @@ export type JobSource =
   | 'usajobs'
   | 'adzuna'
   | 'himalayas'
+  | 'jobicy'
   | 'smartrecruiters'
   | 'workable'
   | 'oracle'

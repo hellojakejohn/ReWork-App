@@ -3,7 +3,7 @@
 // preview call them directly. Never the resume text: jobs, fit numbers and skills only.
 
 import { ADZUNA_HOME, ADZUNA_LABEL, ADZUNA_LABEL_MIN } from '@/lib/feed/adzuna-label'
-import { HIMALAYAS_HOME, HIMALAYAS_LABEL } from '@/lib/feed/himalayas-label'
+import { HIMALAYAS_HOME, HIMALAYAS_LABEL, JOBICY_HOME, JOBICY_LABEL } from '@/lib/feed/himalayas-label'
 
 const C = {
   paper: '#FBFAF7',
@@ -90,6 +90,8 @@ export interface WeeklyJob {
   adzuna?: boolean
   /** A Himalayas job: credits them (their terms). */
   himalayas?: boolean
+  /** A Jobicy job: credits them (their terms). */
+  jobicy?: boolean
   /** Strong / Good / Stretch, shown beside the %. */
   fit?: string
   /** Exact-words Job match, 0-100. */
@@ -152,7 +154,7 @@ export function weeklyEmail(d: WeeklyData, f: Footer): EmailContent {
       return `<tr><td style="padding:0 0 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border:1px solid ${C.border};border-radius:12px;"><tr><td style="padding:16px;">
 <div style="font-family:${SERIF};font-size:18px;line-height:24px;color:${C.forest};">${esc(j.title)}</div>
 <div style="padding:2px 0 12px;font-family:${SANS};font-size:13px;color:${C.muted};">${meta}</div>
-${j.adzuna ? adzunaLabel() : ''}${j.himalayas ? `<div style="padding:0 0 12px;font-family:${SANS};font-size:12px;"><a href="${HIMALAYAS_HOME}" style="color:${C.muted};">${HIMALAYAS_LABEL}</a></div>` : ''}${tape(j.score)}${lift}
+${j.adzuna ? adzunaLabel() : ''}${j.himalayas ? `<div style="padding:0 0 12px;font-family:${SANS};font-size:12px;"><a href="${HIMALAYAS_HOME}" style="color:${C.muted};">${HIMALAYAS_LABEL}</a></div>` : ''}${j.jobicy ? `<div style="padding:0 0 12px;font-family:${SANS};font-size:12px;"><a href="${JOBICY_HOME}" style="color:${C.muted};">${JOBICY_LABEL}</a></div>` : ''}${tape(j.score)}${lift}
 ${j.why ? `<div style="padding:10px 0 0;font-family:${SANS};font-size:13px;line-height:19px;color:${C.forest};"><strong>How it fits:</strong> ${esc(j.why)}</div>` : ''}
 ${skills.length ? `<div style="padding:10px 0 0;font-family:${SANS};font-size:12px;color:${C.muted};">You already show: ${skills.map((s) => `<span style="display:inline-block;background:${C.sage};color:${C.forest};border-radius:999px;padding:2px 8px;margin:2px 2px 0 0;">${esc(s)}</span>`).join('')}</div>` : ''}
 ${j.missing?.length ? `<div style="padding:8px 0 0;font-family:${SANS};font-size:12px;color:${C.muted};">Not on your resume yet: ${esc(j.missing.join(', '))}</div>` : ''}

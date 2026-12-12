@@ -116,6 +116,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     payLabel: m.job.payLabel,
     adzuna: m.job.source === 'adzuna',
     himalayas: m.job.source === 'himalayas',
+    jobicy: m.job.source === 'jobicy',
     score: m.score,
     reach: Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])),
     fit: fitLabel(Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])), who ? matchWhy(m.job.title, m, who.wanted, who.years) : undefined),
