@@ -411,7 +411,13 @@ export function MatchesPanel({
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold leading-snug text-text">
-                    {m.job.title}
+                    {/^https:\/\//.test(m.job.url) ? (
+                      <a href={m.job.url} target="_blank" rel="noopener noreferrer" title="Open the original posting" className="underline-offset-2 hover:underline">
+                        {m.job.title}
+                      </a>
+                    ) : (
+                      m.job.title
+                    )}
                     {m.isNew && <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wide text-accent-strong">New</span>}
                   </p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
