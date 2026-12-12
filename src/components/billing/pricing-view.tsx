@@ -35,7 +35,7 @@ export function PricingView({ poweredBy }: { poweredBy: boolean }) {
 
         {access && status === "authenticated" && (
           <div className="mt-10 max-w-xl">
-            <AccessSummary access={access} returnTo="/pricing" from="pricing" />
+            <AccessSummary access={access} returnTo="/pricing" />
           </div>
         )}
 
