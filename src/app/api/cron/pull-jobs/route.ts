@@ -5,6 +5,7 @@ import { LIST_BOARDS } from '@/lib/feed/board-list'
 import { closeStaleSearched, pullListBoards, purgeClosedJobs } from '@/lib/feed/sync'
 import { pullAllSmartRecruiters } from '@/lib/feed/smartrecruiters'
 import { pullUsajobs } from '@/lib/feed/usajobs'
+import { pullJobicy } from '@/lib/feed/jobicy'
 import { track } from '@/lib/track'
 
 export const dynamic = 'force-dynamic'
@@ -18,14 +19,20 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false }, { status: 401 })
   }
   try {
-    const [pulled, smartRecruiters, usajobs] = await Promise.all([pullListBoards(prisma, LIST_BOARDS), pullAllSmartRecruiters(prisma), pullUsajobs(prisma)])
+    // Jobicy is one small list; a failure is logged, never fatal.
+    const jobicy = pullJobicy(prisma).then(
+      (r) => ({ ...r, failed: '' }),
+      (e) => ({ listed: 0, added: 0, closed: 0, failed: String((e as Error)?.message ?? e).slice(0, 120) })
+    )
+    const [pulled, smartRecruiters, usajobs, remote] = await Promise.all([pullListBoards(prisma, LIST_BOARDS), pullAllSmartRecruiters(prisma), pullUsajobs(prisma), jobicy])
     const summary = {
       ...pulled,
-      failed: [...pulled.failed, ...smartRecruiters.failed, ...(usajobs.failed ? [`usajobs: ${usajobs.failed}`] : [])],
-      listed: pulled.listed + smartRecruiters.listed + usajobs.listed,
-      added: pulled.added + smartRecruiters.added + usajobs.added,
+      failed: [...pulled.failed, ...smartRecruiters.failed, ...(usajobs.failed ? [`usajobs: ${usajobs.failed}`] : []), ...(remote.failed ? [`jobicy: ${remote.failed}`] : [])],
+      listed: pulled.listed + smartRecruiters.listed + usajobs.listed + remote.listed,
+      added: pulled.added + smartRecruiters.added + usajobs.added + remote.added,
       usajobs: usajobs.listed,
-      closed: pulled.closed + smartRecruiters.closed,
+      jobicy: remote.listed,
+      closed: pulled.closed + smartRecruiters.closed + remote.closed,
       staleClosed: await closeStaleSearched(prisma),
       purged: await purgeClosedJobs(prisma),
     }
