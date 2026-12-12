@@ -338,6 +338,8 @@ export function MatchesPanel({
   // ---------- the list ----------
   const visible = needsVisa && sponsorOnly ? feed.matches.filter((m) => !rulesOutSponsor(m)) : feed.matches
   const shown = compact ? visible.slice(0, 3) : visible
+  // Weak list: nothing reaches Good (25%+, about the top quarter of all matches) or Strong (40%+).
+  const weak = shown.length > 0 && shown.every((m) => (m.fit ? m.fit === "Stretch" : m.score < 25))
   const visaHidden = feed.matches.length - visible.length
   const hidden = feed.total - feed.matches.length
   const looking = feed.prefs ? `${feed.prefs.targetTitles.join(", ") || "Your kind of job"} · ${placeLabel(feed.prefs.workplace, home)}` : ""
@@ -391,6 +393,28 @@ export function MatchesPanel({
           </div>
         )
       ) : (
+        <>
+          {weak && !running && (
+            <div className="rounded-card border border-border bg-surface-raised p-4 text-sm" role="status">
+              <p className="font-semibold text-text">Nothing here is a strong fit yet.</p>
+              <p className="mt-1 text-text-muted">
+                The % counts how many of a job&apos;s key skills your resume already shows, so 25% is a decent fit and 40% is strong. Got a job you actually want? Paste it and we&apos;ll tailor for that one.
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-3"
+                onClick={() => {
+                  if (compact) return onSeeAll?.()
+                  const el = document.getElementById("job-input")
+                  el?.scrollIntoView({ behavior: "smooth", block: "center" })
+                  el?.focus()
+                }}
+              >
+                Paste a job I want
+              </Button>
+            </div>
+          )}
         <ul className="space-y-2">
           {shown.map((m, i) => (
             <li
@@ -484,6 +508,7 @@ export function MatchesPanel({
             </li>
           ))}
         </ul>
+        </>
       )}
 
       {compact && feed.total > shown.length && onSeeAll && (

@@ -75,6 +75,11 @@ export default function PrivacyPage() {
             <strong>Page views.</strong> Vercel Web Analytics counts page views without cookies and without identifying you.
           </li>
           <li>
+            <strong>Usage analytics.</strong> PostHog records which buttons and pages are used and short screen recordings to find where people get stuck. All text
+            and form fields are masked in recordings, so your resume and anything you type are not captured. It sets no cookies, identifies you only by an internal
+            id, and is never run on our admin pages.
+          </li>
+          <li>
             <strong>Server logs.</strong> Our host (Vercel) keeps standard request logs, such as IP address, browser and time, for a short period.
           </li>
           <li>
@@ -109,6 +114,9 @@ export default function PrivacyPage() {
           <li>
             <strong>Supabase</strong>: our database and file storage, hosted on AWS in the US (Oregon, us-west-2). Your resumes, tailored versions,
             cover letters, tracker and account live here.
+          </li>
+          <li>
+            <strong>PostHog</strong>: usage analytics and masked screen recordings, as described above (US servers).
           </li>
           <li>
             <strong>Vercel</strong>: hosts the website and API, keeps request logs, and provides cookieless page-view analytics.
