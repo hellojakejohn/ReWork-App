@@ -325,7 +325,7 @@ function ResumeTile({
       <button onClick={onOpen} className="mt-3 flex flex-1 flex-col items-start text-left after:absolute after:inset-0 after:rounded-card after:content-['']">
         <span className="line-clamp-2 text-sm font-medium text-text">{s.headline || s.name || "Resume"}</span>
         {s.topSkills.length > 0 && <span className="mt-1 line-clamp-2 text-xs text-text-muted">{s.topSkills.slice(0, 3).join(" · ")}</span>}
-        <span className="mt-auto pt-2 text-xs text-text-faint">{active ? "In use" : `Updated ${new Date(master.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}</span>
+        <span className="mt-auto pt-2 text-xs text-text-faint">{active ? "In use · tap to open" : `Tap to use · updated ${new Date(master.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}</span>
       </button>
     </div>
   )

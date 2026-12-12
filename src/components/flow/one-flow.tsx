@@ -487,8 +487,9 @@ export function OneFlow() {
                 go(1)
               }}
               onOpenResume={(id) => {
+                // Another resume just becomes the active one; the active one opens its summary.
                 if (id !== activeId) selectMaster(id)
-                openResume("summary")
+                else openResume("summary")
               }}
               onAddResume={() => openResume("new")}
               onRenamed={(m) => setMasters((list) => list.map((x) => (x.id === m.id ? m : x)))}
