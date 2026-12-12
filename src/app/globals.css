@@ -162,4 +162,12 @@
 }
 @keyframes fit-stitch { to { stroke-dashoffset: -28; } }
 .fit-stitch { animation: fit-stitch 0.8s linear infinite; }
+/* Tailoring: the needle runs along the seam and thread is left behind it. */
+@keyframes fit-sew { 0% { stroke-dashoffset: 240; } 80%, 100% { stroke-dashoffset: 0; } }
+@keyframes fit-needle { 0% { transform: translate(0, 0); } 10% { transform: translate(24px, -3px); } 20% { transform: translate(48px, 3px); } 30% { transform: translate(72px, -3px); } 40% { transform: translate(96px, 3px); } 50% { transform: translate(120px, -3px); } 60% { transform: translate(144px, 3px); } 70% { transform: translate(168px, -3px); } 80%, 100% { transform: translate(192px, 0); } }
+.fit-sew-thread { stroke-dasharray: 240; animation: fit-sew 2.6s ease-in-out infinite; }
+.fit-needle { animation: fit-needle 2.6s ease-in-out infinite; }
+/* Result: the hang tag swings in once and settles. */
+@keyframes fit-tag { 0% { opacity: 0; transform: translateY(-14px) rotate(-6deg); } 60% { opacity: 1; transform: translateY(2px) rotate(2deg); } 100% { opacity: 1; transform: translateY(0) rotate(0); } }
+.fit-tag { transform-origin: 20px 0; animation: fit-tag 0.9s cubic-bezier(.2,.8,.2,1) both; }
 

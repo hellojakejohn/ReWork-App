@@ -5,7 +5,6 @@
 // panels. Colors come from the brand tokens (--tape in globals.css); motion respects
 // reduced motion (the global rule in globals.css stops it).
 import { useEffect, useState } from "react"
-import { Scissors } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 /** A dashed, sewn-looking edge for panels people fill in. */
@@ -71,15 +70,33 @@ export function TapeMeasure({
   )
 }
 
-/** A running stitch with scissors, for "working on it". */
+/** A needle sewing a seam, for "working on it": thread draws in behind the needle, then repeats. */
 export function Stitching({ label, className }: { label: string; className?: string }) {
   return (
     <div className={cn("flex items-center gap-3 text-sm text-text-muted", className)} role="status">
-      <Scissors className="h-4 w-4 shrink-0" aria-hidden />
-      <svg viewBox="0 0 240 8" className="h-2 w-40 shrink-0 sm:w-60" aria-hidden>
-        <line x1="0" y1="4" x2="240" y2="4" stroke="currentColor" strokeWidth="2" strokeDasharray="8 6" className="fit-stitch" />
+      <svg viewBox="0 0 240 28" className="h-7 w-40 shrink-0 sm:w-60" aria-hidden>
+        <line x1="0" y1="14" x2="240" y2="14" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" strokeDasharray="8 6" />
+        <line x1="8" y1="14" x2="200" y2="14" stroke="rgb(var(--accent))" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="8 6" className="fit-sew-thread" style={{ strokeDasharray: "240" }} />
+        <g className="fit-needle">
+          <line x1="2" y1="4" x2="14" y2="22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <ellipse cx="3.5" cy="6.5" rx="1" ry="2" transform="rotate(-30 3.5 6.5)" fill="none" stroke="currentColor" strokeWidth="1" />
+        </g>
       </svg>
       <span>{label}</span>
+    </div>
+  )
+}
+
+/** A hang tag, like the ones on altered garments: who the resume was altered for, and the fit. */
+export function HangTag({ company, score, className }: { company: string; score: number | null; className?: string }) {
+  return (
+    <div className={cn("fit-tag inline-flex items-center gap-3 rounded-md border border-dashed border-text/30 bg-surface-raised py-1.5 pl-2 pr-3", className)}>
+      <span className="h-3 w-3 shrink-0 rounded-full border-2 border-text/40 bg-bg" aria-hidden />
+      <span className="text-xs">
+        <span className="block text-[10px] font-semibold uppercase tracking-wider text-text-muted">Altered for</span>
+        <span className="font-semibold text-text">{company || "this job"}</span>
+        {score !== null && <span className="text-text-muted"> · {score}% fit</span>}
+      </span>
     </div>
   )
 }

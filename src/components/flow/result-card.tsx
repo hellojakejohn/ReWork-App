@@ -18,6 +18,7 @@ import { ShareExampleButton } from "./share-example-modal"
 import { InviteOffer } from "./invite-offer"
 import { SprintNudge, STRONG_MATCH } from "./sprint-nudge"
 import { NextMatch } from "./next-match"
+import { HangTag } from "@/components/ui/tailor"
 import { LeftOutList, ReceiptCard, useReceipt } from "./receipt"
 import { missingNudge } from "@/lib/receipt"
 import { GapPlans } from "./gap-plans"
@@ -285,6 +286,7 @@ function Result({
               {pay && <span className="block text-xs font-semibold text-text-secondary">{pay}</span>}
             </p>
           </div>
+          <HangTag company={application.company} score={application.coverageAfter ?? null} />
           <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight text-text">Nice. Here&apos;s what changed.</h2>
           <ReceiptCard receipt={receipt} />
           <div className="space-y-2 pt-1">
