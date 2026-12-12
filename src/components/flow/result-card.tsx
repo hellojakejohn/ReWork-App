@@ -287,6 +287,18 @@ function Result({
           </div>
           <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight text-text">Nice. Here&apos;s what changed.</h2>
           <ReceiptCard receipt={receipt} />
+          <div className="space-y-2 pt-1">
+            <DownloadMenu application={application} template={template} isPro={isPro} onUpgrade={onUpgrade} className="h-12 w-full text-base" />
+            {!isPro && (
+              <p className="text-center text-xs text-text-muted">
+                Free PDFs end with a small &ldquo;Tailored with ReWork&rdquo; line.{" "}
+                <button type="button" className="underline hover:text-text" onClick={() => onUpgrade("Pro downloads have no ReWork line, and Word files for application portals.")}>
+                  Pro removes it
+                </button>
+              </p>
+            )}
+            <ApplyBox key={application.id} application={application} />
+          </div>
           {nudge && added === 0 && (
             <div className="space-y-2 rounded-card border border-border bg-surface-raised p-4 text-sm">
               <p className="text-text">
@@ -311,33 +323,15 @@ function Result({
             onUpgrade={(reason) => onUpgrade(reason)}
             onMasterSaved={onMasterSaved}
           />
-          <div className="space-y-2 pt-1">
-            <DownloadMenu application={application} template={template} isPro={isPro} onUpgrade={onUpgrade} className="h-12 w-full text-base" />
-            {!isPro && (
-              <p className="text-center text-xs text-text-muted">
-                Free PDFs end with a small &ldquo;Tailored with ReWork&rdquo; line.{" "}
-                <button type="button" className="underline hover:text-text" onClick={() => onUpgrade("Pro downloads have no ReWork line, and Word files for application portals.")}>
-                  Pro removes it
-                </button>
-              </p>
-            )}
+          <div className="space-y-2">
             {!isPro && (application.coverageAfter ?? 0) >= STRONG_MATCH && (
               <SprintNudge applicationId={application.id} score={application.coverageAfter ?? 0} onUpgrade={onUpgrade} />
             )}
             {!isPro && <InviteOffer className="rounded-card border border-border p-3" />}
-            <ApplyBox key={application.id} application={application} />
             <ShareExampleButton applicationId={application.id} className="w-full" />
             {onOpenMatch && (
               <NextMatch key={application.id} resumeId={application.resumeId} current={{ title: application.jobTitle, company: application.company }} onOpen={onOpenMatch} />
             )}
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" onClick={onAnotherJob}>
-                Another job <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-              <Button variant="inverse" onClick={onDone}>
-                <Check className="h-3.5 w-3.5" /> Finish
-              </Button>
-            </div>
           </div>
         </aside>
 
@@ -365,6 +359,14 @@ function Result({
             </div>
           </div>
         </div>
+      </div>
+      <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border bg-surface px-4 py-3 sm:px-5">
+        <Button variant="secondary" size="sm" onClick={onAnotherJob}>
+          Another job <ArrowRight className="h-3.5 w-3.5" />
+        </Button>
+        <Button variant="inverse" onClick={onDone}>
+          <Check className="h-3.5 w-3.5" /> Finish
+        </Button>
       </div>
     </Card>
   )
