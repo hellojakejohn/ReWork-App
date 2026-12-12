@@ -69,15 +69,16 @@ export function ReceiptCard({ receipt }: { receipt: Receipt }) {
 function MatchMeter({ before, after }: { before: number; after: number }) {
   const gain = after - before
   return (
-    <div className="mt-4 rounded-input bg-surface-raised p-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm text-text-secondary">Job match</p>
-        <p className="tabular-nums text-text">
-          <span className="text-text-muted">{before}%</span> <span aria-hidden>→</span>
-          <span className="sr-only">to</span> <span className="text-2xl font-bold">{after}%</span>
-        </p>
-      </div>
-      <TapeMeasure value={after} from={before} size="sm" className="mt-2" />
+    <div className="mt-4 rounded-input bg-surface-raised p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Job match</p>
+      <p className="mt-1 flex items-baseline gap-2 tabular-nums text-text">
+        <span className="font-serif text-6xl font-medium leading-none">{after}</span>
+        <span className="font-serif text-2xl">%</span>
+        <span className="ml-1 text-sm text-text-muted">
+          was {before}%<span className="sr-only"> before tailoring</span>
+        </span>
+      </p>
+      <TapeMeasure value={after} from={before} size="sm" className="mt-3" />
       <p className="mt-2 text-xs text-text-muted">
         {gain > 0 ? `+${gain} points. ` : ""}
         The job&apos;s keywords your resume uses word for word, top skills counting most. Only what you really have counts.
