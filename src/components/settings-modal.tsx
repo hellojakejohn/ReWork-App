@@ -151,7 +151,7 @@ export function SettingsModal({ isOpen, onClose, initialTab = "account" }: Setti
                         Compare plans
                       </Link>
                     </div>
-                    <OfferCards access={access} compact />
+                    <OfferCards access={access} compact from="settings" />
                   </div>
                 )}
               </div>

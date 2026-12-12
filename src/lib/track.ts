@@ -27,7 +27,8 @@ export type EventName =
   | 'ai_error' // { feature, kind, status }
   | 'server_error' // { feature: route or job, kind, method?, message, digest? } src/instrumentation.ts and webhook failures
   | 'upgrade_viewed' // { reason, limit } the upgrade sheet opened for a signed-in user (src/app/api/billing/viewed)
-  | 'checkout_started' // { offer }
+  | 'upgrade_nudge' // { where, action: shown | click } a Sprint pass nudge (src/lib/upgrade-nudge.ts)
+  | 'checkout_started' // { offer, from } from = the surface the buyer clicked (src/lib/upgrade-nudge.ts checkoutFrom)
   | 'checkout_completed' // { offer }
   | 'limit_hit' // { kind }
   | 'download' // { format, doc }

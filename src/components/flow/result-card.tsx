@@ -16,6 +16,7 @@ import { DownloadMenu } from "./download-menu"
 import { ApplyBox } from "./apply-box"
 import { ShareExampleButton } from "./share-example-modal"
 import { InviteOffer } from "./invite-offer"
+import { SprintNudge, STRONG_MATCH } from "./sprint-nudge"
 import { NextMatch } from "./next-match"
 import { LeftOutList, ReceiptCard, useReceipt } from "./receipt"
 import { missingNudge } from "@/lib/receipt"
@@ -319,6 +320,9 @@ function Result({
                   Pro removes it
                 </button>
               </p>
+            )}
+            {!isPro && (application.coverageAfter ?? 0) >= STRONG_MATCH && (
+              <SprintNudge applicationId={application.id} score={application.coverageAfter ?? 0} onUpgrade={onUpgrade} />
             )}
             {!isPro && <InviteOffer className="rounded-card border border-border p-3" />}
             <ApplyBox key={application.id} application={application} />

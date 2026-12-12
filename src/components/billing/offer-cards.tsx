@@ -7,15 +7,18 @@ import { Button } from "@/components/ui/button"
 import { OFFER_IDS, PRICING, PRO_FEATURES, type OfferId } from "@/lib/plans"
 import { describeAccess, type Access } from "@/lib/entitlement-rules"
 import { openPortal, startCheckout } from "@/lib/billing-client"
+import { reportNudge } from "@/lib/upgrade-nudge"
 
 interface OfferCardsProps {
   access: Access | null // null = signed out
   compact?: boolean // hide feature list (upgrade sheet shows it once above)
   returnTo?: string
+  /** Which surface this is on, saved on checkout_started (src/lib/upgrade-nudge.ts). */
+  from?: string
 }
 
 /** The two ways to buy Pro, with buttons that reflect what the user already has. */
-export function OfferCards({ access, compact = false, returnTo }: OfferCardsProps) {
+export function OfferCards({ access, compact = false, returnTo, from }: OfferCardsProps) {
   const [pending, setPending] = useState<OfferId | 'portal' | null>(null)
   const subscribed = access?.source === "STRIPE_SUBSCRIPTION"
   const onPass = access?.source === "STRIPE_PASS"
@@ -42,14 +45,14 @@ export function OfferCards({ access, compact = false, returnTo }: OfferCardsProp
       if (subscribed) return { label: "Manage subscription", onClick: () => run("portal", () => openPortal(returnTo)) }
       return {
         label: `Subscribe for ${PRICING.monthly.display}`,
-        onClick: () => run("monthly", () => startCheckout("monthly", returnTo)),
+        onClick: () => run("monthly", () => startCheckout("monthly", returnTo, from)),
         note: onPass ? "Your pass days keep running alongside the subscription." : undefined,
       }
     }
     if (subscribed) return { label: "Included in your subscription", disabled: true }
     return {
       label: onPass ? `Add 3 more months (${PRICING.pass.amount})` : `Get 3 months for ${PRICING.pass.amount}`,
-      onClick: () => run("pass", () => startCheckout("pass", returnTo)),
+      onClick: () => run("pass", () => startCheckout("pass", returnTo, from)),
       note: onPass ? `Stacks onto your current pass: ${describeAccess(access)}.` : undefined,
     }
   }
@@ -111,18 +114,23 @@ export function OfferCards({ access, compact = false, returnTo }: OfferCardsProp
         )
       })}
       {access && !subscribed && !onPass && (
-        <p className="text-center text-sm text-text-secondary sm:col-span-2">
-          Just need a quick push?{" "}
-          <button
-            type="button"
-            className="font-semibold text-text underline underline-offset-2 disabled:opacity-50"
+        <div className="flex flex-col items-center justify-between gap-3 rounded-card border border-border p-4 sm:col-span-2 sm:flex-row">
+          <p className="text-sm text-text-secondary">
+            <span className="font-semibold text-text">Just need a quick push?</span> {PRICING.sprint.headline}
+          </p>
+          <Button
+            variant="secondary"
+            className="shrink-0"
             disabled={pending !== null}
-            onClick={() => run("sprint", () => startCheckout("sprint", returnTo))}
+            loading={pending === "sprint"}
+            onClick={() => {
+              if (from === "sheet_limit") reportNudge("limit_sheet", "click")
+              void run("sprint", () => startCheckout("sprint", returnTo, from))
+            }}
           >
-            {PRICING.sprint.display}
-          </button>
-          . Never renews.
-        </p>
+            {pending !== "sprint" && `Get 2 weeks for ${PRICING.sprint.amount}`}
+          </Button>
+        </div>
       )}
     </div>
   )

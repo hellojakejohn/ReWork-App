@@ -35,7 +35,7 @@ export function PricingView({ poweredBy }: { poweredBy: boolean }) {
 
         {access && status === "authenticated" && (
           <div className="mt-10 max-w-xl">
-            <AccessSummary access={access} returnTo="/pricing" />
+            <AccessSummary access={access} returnTo="/pricing" from="pricing" />
           </div>
         )}
 
@@ -62,7 +62,7 @@ export function PricingView({ poweredBy }: { poweredBy: boolean }) {
             )}
           </div>
 
-          <OfferCards access={status === "loading" ? NO_ACCESS : access} returnTo="/pricing" />
+          <OfferCards access={status === "loading" ? NO_ACCESS : access} returnTo="/pricing" from="pricing" />
         </div>
         <p className="mt-10 text-sm text-text-muted">
           Cancel {PRICING.monthly.name} anytime from the billing portal. Refunds within 7 days on request, except a {PRICING.pass.name} you&apos;ve

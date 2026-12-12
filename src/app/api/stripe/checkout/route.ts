@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { PRICING, isOfferId } from '@/lib/plans'
 import { currentChainEnd } from '@/lib/entitlements'
 import { track } from '@/lib/track'
+import { checkoutFrom } from '@/lib/upgrade-nudge'
 import { subscriptionTrialEnd } from '@/lib/entitlement-rules'
 import {
   BLOCKING_SUB_STATUSES,
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  let body: { offer?: unknown; returnTo?: unknown }
+  let body: { offer?: unknown; returnTo?: unknown; from?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -119,7 +120,7 @@ export async function POST(request: NextRequest) {
         : { payment_intent_data: { metadata } }),
     })
 
-    await track('checkout_started', { offer: offer.id }, user.id)
+    await track('checkout_started', { offer: offer.id, from: checkoutFrom(body.from) }, user.id)
     return NextResponse.json({ url: checkout.url })
   } catch (error) {
     console.error('Error creating checkout session:', error)

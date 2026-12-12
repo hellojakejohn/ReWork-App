@@ -101,7 +101,7 @@ describe('POST /api/stripe/checkout', () => {
   it('records checkout_started with the offer', async () => {
     mocks.eventCreate.mockClear()
     await checkout('pass')
-    expect(mocks.eventCreate).toHaveBeenCalledWith({ data: { name: 'checkout_started', userId: 'user_1', props: { offer: 'pass' } } })
+    expect(mocks.eventCreate).toHaveBeenCalledWith({ data: { name: 'checkout_started', userId: 'user_1', props: { offer: 'pass', from: 'other' } } })
   })
 
   it('reads STRIPE_PRICE_PASS only: the old STRIPE_PRICE_PASS_30D name is never used', async () => {
