@@ -12,7 +12,6 @@ import { buildReceipt, type LeftOutClaim, type Receipt } from "@/lib/receipt"
 import type { EvidenceAnswer, EvidenceItem, EvidenceRewrite } from "@/lib/evidence-shared"
 import { applyEvidence, submitEvidence, type ApplicationDetailDTO, type MasterResumeDTO } from "./api"
 import { ErrorNote, inputClass } from "./ui"
-import { TapeMeasure, stitchedEdge } from "@/components/ui/tailor"
 import { ShareButtons } from "@/components/ui/share-button"
 
 export const ADD_IT_UPSELL =
@@ -22,70 +21,107 @@ export function useReceipt(application: ApplicationDetailDTO): Receipt {
   return useMemo(() => buildReceipt(application), [application])
 }
 
-export function ReceiptCard({ receipt }: { receipt: Receipt }) {
-  const row = "flex items-baseline justify-between gap-4 text-sm"
+/** A stable 4-digit ticket number from the application id. */
+function tagNumber(id: string) {
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 10000
+  return String(h).padStart(4, "0")
+}
+
+/**
+ * The receipt as a paper alteration tag. Above the dashed tear line is the part that gets
+ * shared; the claim-check stub below holds the actions (children), so Download and Apply
+ * stay part of the same object.
+ */
+export function ReceiptCard({
+  receipt,
+  applicationId,
+  garment,
+  company,
+  children,
+}: {
+  receipt: Receipt
+  applicationId: string
+  garment: string
+  company?: string | null
+  children?: React.ReactNode
+}) {
+  const row = "flex items-baseline justify-between gap-3 border-b border-[#2b2a25]/70 py-1 text-[13px]"
+  const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+  const m = receipt.match
   return (
-    <section aria-labelledby="receipt-title" className={cn("rounded-card bg-surface p-5", stitchedEdge)}>
-      <h3 id="receipt-title" className="font-bold text-text">
-        Your receipt
-      </h3>
-      <span className="mt-1.5 inline-block rounded-full bg-sage px-2.5 py-0.5 text-xs font-semibold text-text">Checked against your resume</span>
-      {receipt.match && <MatchMeter {...receipt.match} />}
-      <dl className="mt-3 space-y-2">
-        <div className={row}>
-          <dt className="text-text-secondary">Improvements kept</dt>
-          <dd className="font-bold tabular-nums text-text">{receipt.kept}</dd>
-        </div>
-        {receipt.keywordsAdded !== null && (
-          <div className={row} title={receipt.keywordsAddedList.join(", ") || undefined}>
-            <dt className="text-text-secondary">Job keywords added</dt>
-            <dd className="font-bold tabular-nums text-text">{receipt.keywordsAdded}</dd>
-          </div>
-        )}
-        <div className={row}>
-          <dt className={receipt.leftOut.length ? "text-accent-strong" : "text-text-secondary"}>Left out</dt>
-          <dd className={cn("font-bold tabular-nums", receipt.leftOut.length ? "text-accent-strong" : "text-text")}>{receipt.leftOut.length}</dd>
-        </div>
-        {receipt.restored > 0 && (
+    <section aria-labelledby="receipt-title" className="alt-tag relative mx-auto w-full max-w-[22rem] pt-14 shadow-lg">
+      <span aria-hidden className="alt-tag-hole" />
+      <div className="px-5">
+        <p className="font-serif text-[15px] font-bold">
+          No. <span className="alt-tag-no text-xl tracking-wider">{tagNumber(applicationId)}</span>
+        </p>
+        <h3 id="receipt-title" className="mt-0.5 text-xl font-extrabold tracking-wide">
+          ALTERATION
+        </h3>
+        <dl className="mt-3">
           <div className={row}>
-            <dt className="text-text-secondary">Entries put back</dt>
-            <dd className="font-bold tabular-nums text-text">{receipt.restored}</dd>
+            <dt className="opacity-70">Garment</dt>
+            <dd className="text-right font-semibold">{garment}</dd>
+          </div>
+          {company && (
+            <div className={row}>
+              <dt className="opacity-70">Tailored for</dt>
+              <dd className="text-right font-semibold">{company}</dd>
+            </div>
+          )}
+          <div className={row}>
+            <dt className="opacity-70">Date</dt>
+            <dd className="font-semibold">{date}</dd>
+          </div>
+        </dl>
+        {m && (
+          <div className="mt-3">
+            <p className="flex items-baseline gap-2 tabular-nums">
+              <span className="font-serif text-6xl font-medium leading-none">{m.after}</span>
+              <span className="font-serif text-2xl">%</span>
+              <span className="ml-1 text-xs opacity-70">fit, was {m.before}%</span>
+            </p>
+            <div className="alt-tag-tape mt-2" role="img" aria-label={`Job match ${m.after} percent, was ${m.before}`}>
+              <i style={{ width: `${Math.max(0, Math.min(100, m.after))}%` }} />
+            </div>
+            <p className="mt-1.5 text-[11px] opacity-70">Words from the job your resume uses, top skills counting most. Only what you really have counts.</p>
           </div>
         )}
-        <div className={cn(row, "border-t border-dashed border-input pt-2.5 text-base")}>
-          <dt className="font-bold text-success">Invented</dt>
-          <dd className="font-bold tabular-nums text-success">{receipt.invented}</dd>
-        </div>
-      </dl>
-      {receipt.match && receipt.match.after > receipt.match.before && (
-        <ShareButtons card={{ kind: "tailor", before: receipt.match.before, after: receipt.match.after, kept: receipt.kept }} className="mt-4 border-t border-dashed border-input pt-3" />
-      )}
+        <dl className="alt-tag-grid mt-3 text-[13px]">
+          <dt>Improvements kept</dt>
+          <dd>{receipt.kept}</dd>
+          {receipt.keywordsAdded !== null && (
+            <>
+              <dt title={receipt.keywordsAddedList.join(", ") || undefined}>Job keywords added</dt>
+              <dd>{receipt.keywordsAdded}</dd>
+            </>
+          )}
+          <dt>Left out</dt>
+          <dd>{receipt.leftOut.length}</dd>
+          {receipt.restored > 0 && (
+            <>
+              <dt>Entries put back</dt>
+              <dd>{receipt.restored}</dd>
+            </>
+          )}
+          <dt className="font-bold">Invented</dt>
+          <dd className="font-bold">{receipt.invented}</dd>
+        </dl>
+        {m && m.after > m.before && (
+          <ShareButtons card={{ kind: "tailor", before: m.before, after: m.after, kept: receipt.kept }} className="mt-3 pb-4" />
+        )}
+        {!(m && m.after > m.before) && <div className="pb-4" />}
+      </div>
+      <div className="alt-tag-stub px-5 pb-5 pt-3">
+        <p className="mb-2 text-center text-xs font-extrabold tracking-widest">CUSTOMER&apos;S CLAIM CHECK</p>
+        <div className="space-y-2">{children}</div>
+      </div>
     </section>
   )
 }
 
-// The share of the job's keywords your resume shows, before and after tailoring. It only
-// rises with keywords you really have, so it's a floor, not a promise.
-function MatchMeter({ before, after }: { before: number; after: number }) {
-  const gain = after - before
-  return (
-    <div className="mt-4 rounded-input bg-surface-raised p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Job match</p>
-      <p className="mt-1 flex items-baseline gap-2 tabular-nums text-text">
-        <span className="font-serif text-6xl font-medium leading-none">{after}</span>
-        <span className="font-serif text-2xl">%</span>
-        <span className="ml-1 text-sm text-text-muted">
-          was {before}%<span className="sr-only"> before tailoring</span>
-        </span>
-      </p>
-      <TapeMeasure value={after} from={before} size="sm" className="mt-3" />
-      <p className="mt-2 text-xs text-text-muted">
-        {gain > 0 ? `+${gain} points. ` : ""}
-        The job&apos;s keywords your resume uses word for word, top skills counting most. Only what you really have counts.
-      </p>
-    </div>
-  )
-}
+// The share of the job's keywords your resume shows is now on the tag (see ReceiptCard).
 
 type CardState = { phase: "idle" } | { phase: "working" } | { phase: "review"; rewrite: EvidenceRewrite } | { phase: "saving"; rewrite: EvidenceRewrite } | { phase: "done"; message: string }
 
