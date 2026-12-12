@@ -250,7 +250,7 @@ function Result({
         ) : (
           keywords.missing.length > 0 && (
             <Button variant="secondary" size="sm" onClick={() => setChecking(true)}>
-              <ListChecks className="h-4 w-4" /> Have you done any of these?
+              <ListChecks className="h-4 w-4" /> Finishing touches
             </Button>
           )
         )}
@@ -302,7 +302,7 @@ function Result({
           {nudge && added === 0 && (
             <div className="space-y-2 rounded-card border border-border bg-surface-raised p-4 text-sm">
               <p className="text-text">
-                Tailoring only rewords what you have. {keywords.missing.length} of this job&apos;s skills aren&apos;t in your resume yet, like {nudge.join(", ")}.
+                Tailoring only rewords what you have. A few finishing touches can close the gap: {keywords.missing.length} of this job&apos;s skills aren&apos;t in your resume yet, like {nudge.join(", ")}.
               </p>
               <Button
                 variant="secondary"
@@ -312,7 +312,7 @@ function Result({
                   setChecking(true)
                 }}
               >
-                <ListChecks className="h-4 w-4" /> Have you done any of these?
+                <ListChecks className="h-4 w-4" /> Finishing touches
               </Button>
             </div>
           )}
