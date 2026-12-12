@@ -14,7 +14,7 @@ import { applySkillAnswers, checkFit, placeSkillAnswers, type JobDraft, type Mas
 import { ErrorNote, inputClass } from "./ui"
 import { GapPlans } from "./gap-plans"
 import { Stitching, TapeMeasure } from "@/components/ui/tailor"
-import { PILES, VERDICT_WORDS, verdictFor } from "@/lib/fit-words"
+import { VERDICT_WORDS, verdictFor } from "@/lib/fit-words"
 
 export interface Fit {
   keywords: string[]
@@ -115,8 +115,8 @@ export function FitSummary({ fit, loading, failed, onCheck }: { fit: Fit | null;
       </div>
       <TapeMeasure value={score} size="sm" />
       <p className="text-sm text-text-secondary">
-        {PILES.present.title}: {present.length} of the {fit.keywords.length} things the job asks for, in its words.
-        {related.length > 0 ? ` ${related.length} more fit in other words, which a tailor rewords.` : ""} The job&apos;s top skills count most.
+        Your resume already covers {present.length} of the {fit.keywords.length} things this job asks for.
+        {related.length > 0 ? ` ${related.length} more are there under different wording, and tailoring puts them in the job's words.` : ""} The job&apos;s top skills count most.
         {low && missing.length > 0 && " As it stands, this job is a stretch."}
       </p>
       {missing.length > 0 && (
