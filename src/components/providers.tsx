@@ -2,6 +2,7 @@
 
 import { SessionProvider } from "next-auth/react"
 import { FeedbackProvider } from "@/contexts/feedback-context"
+import { PostHogInit } from "@/components/posthog-init"
 
 interface ProvidersProps {
   children: React.ReactNode
@@ -10,6 +11,7 @@ interface ProvidersProps {
 export function Providers({ children }: ProvidersProps) {
   return (
     <SessionProvider>
+      <PostHogInit />
       <FeedbackProvider>
         {children}
       </FeedbackProvider>

@@ -254,7 +254,7 @@ export function JobCard({
 
   return (
     <Card>
-      <CardHeader title="The job" subtitle={resumeId ? "Pick one of your matches, or paste a job you found." : "Paste the job's link, or the whole post."} onBack={onBack} />
+      <CardHeader title="The job" subtitle={resumeId ? "Paste a job you want, or pick one of your matches." : "Paste the job's link, or the whole post."} onBack={onBack} />
       <CardBody className="space-y-4">
         {(mode === "url" || mode === "fetching") && (
           <>
@@ -262,7 +262,7 @@ export function JobCard({
               <>
                 <MatchesPanel resumeId={resumeId} home={home} onPick={pickMatch} onUpgrade={(r) => onUpgrade?.(r)} />
                 <p className="flex items-center gap-3 pt-1 text-xs font-medium text-text-muted">
-                  <span className="h-px flex-1 bg-border" aria-hidden /> Or paste a job you found <span className="h-px flex-1 bg-border" aria-hidden />
+                  <span className="h-px flex-1 bg-border" aria-hidden /> Or paste a job you want <span className="h-px flex-1 bg-border" aria-hidden />
                 </p>
               </>
             )}
@@ -272,6 +272,7 @@ export function JobCard({
                 type="text"
                 inputMode="url"
                 autoFocus={isActiveStep && !resumeId}
+                id="job-input"
                 aria-label="Job link or job post"
                 placeholder="Paste a job link, or the whole job post"
                 className={`${inputClass} py-3 pl-9 text-base`}
