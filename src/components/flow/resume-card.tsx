@@ -354,40 +354,78 @@ export function ResumeCard({
           {s.headline && <p className="text-sm text-text-secondary">{s.headline}</p>}
           <p className="mt-1 text-xs text-text-muted">{[active.resume.contact.email, active.resume.contact.location].filter(Boolean).join(" · ")}</p>
         </div>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {[
-            [s.roles, s.roles === 1 ? "role" : "roles"],
-            [s.projects, s.projects === 1 ? "project" : "projects"],
-            [active.resume.education.length, "education"],
-          ].map(([n, label]) => (
-            <div key={String(label)} className="rounded-input border border-border bg-surface-raised py-2">
-              <div className="font-serif text-2xl font-semibold text-text">{n}</div>
-              <div className="text-xs text-text-muted">{label}</div>
-            </div>
-          ))}
-        </div>
-        {active.resume.experience.length > 0 && (
-          <ul className="space-y-1 text-sm">
-            {active.resume.experience.slice(0, 4).map((e) => (
-              <li key={e.id} className="flex items-center gap-2 text-text-secondary">
-                {active.needsReview.some((n) => n.entryId === e.id) && <ReviewDot title="Check this role" />}
-                <span className="truncate">
-                  {e.title}
-                  {e.company && <span className="text-text-muted"> · {e.company}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {s.topSkills.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {s.topSkills.map((skill) => (
-              <span key={skill} className="rounded-full bg-surface-raised px-2.5 py-0.5 text-xs text-text-secondary">
-                {skill}
-              </span>
+        <section aria-label="Your measurements" className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Your measurements</p>
+          <div className="grid grid-cols-4 gap-2 text-center">
+            {[
+              [s.roles, s.roles === 1 ? "role" : "roles"],
+              [s.projects, s.projects === 1 ? "project" : "projects"],
+              [active.resume.education.length, "education"],
+              [active.resume.skills.reduce((n, g) => n + g.items.length, 0), "skills"],
+            ].map(([n, label]) => (
+              <div key={String(label)} className="rounded-input border border-border bg-surface-raised py-2">
+                <div className="font-serif text-2xl font-semibold text-text">{n}</div>
+                <div className="text-xs text-text-muted">{label}</div>
+              </div>
             ))}
           </div>
-        )}
+        </section>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {active.resume.experience.length > 0 && (
+            <section aria-label="Experience" className="space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Experience</p>
+              <ul className="space-y-1 text-sm">
+                {active.resume.experience.slice(0, 4).map((e) => (
+                  <li key={e.id} className="flex items-center gap-2 text-text-secondary">
+                    {active.needsReview.some((n) => n.entryId === e.id) && <ReviewDot title="Check this role" />}
+                    <span className="truncate">
+                      {e.title}
+                      {e.company && <span className="text-text-muted"> · {e.company}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {active.resume.projects.length > 0 && (
+            <section aria-label="Projects" className="space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Projects</p>
+              <ul className="space-y-1 text-sm">
+                {active.resume.projects.slice(0, 4).map((p) => (
+                  <li key={p.id} className="truncate text-text-secondary">
+                    {p.name}
+                    {p.tech.length > 0 && <span className="text-text-muted"> · {p.tech.slice(0, 3).join(", ")}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {active.resume.education.length > 0 && (
+            <section aria-label="Education" className="space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Education</p>
+              <ul className="space-y-1 text-sm">
+                {active.resume.education.slice(0, 3).map((e) => (
+                  <li key={e.id} className="truncate text-text-secondary">
+                    {[e.credential, e.field].filter(Boolean).join(", ") || e.school}
+                    {e.school && (e.credential || e.field) && <span className="text-text-muted"> · {e.school}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {s.topSkills.length > 0 && (
+            <section aria-label="Skills" className="space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Skills</p>
+              <div className="flex flex-wrap gap-1.5">
+                {s.topSkills.map((skill) => (
+                  <span key={skill} className="rounded-full bg-surface-raised px-2.5 py-0.5 text-xs text-text-secondary">
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
         <section aria-label="Your resumes" className="space-y-2 pt-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Your resumes</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
