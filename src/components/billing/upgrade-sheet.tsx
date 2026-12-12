@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { PRO_FEATURES } from "@/lib/plans"
 import { NO_ACCESS } from "@/lib/entitlement-rules"
 import { OfferCards } from "@/components/billing/offer-cards"
-import { reportUpgradeView } from "@/lib/upgrade-view"
+import { reportUpgradeView, upgradeViewProps } from "@/lib/upgrade-view"
+import { reportNudge } from "@/lib/upgrade-nudge"
 
 interface UpgradeSheetProps {
   open: boolean
@@ -19,9 +20,11 @@ interface UpgradeSheetProps {
 export function UpgradeSheet({ open, onOpenChange, reason }: UpgradeSheetProps) {
   const { data: session } = useSession()
   const signedIn = Boolean(session?.user?.id)
+  const isLimit = upgradeViewProps({ reason }).limit
   useEffect(() => {
     if (open && signedIn) reportUpgradeView(reason)
-  }, [open, signedIn, reason])
+    if (open && signedIn && isLimit) reportNudge("limit_sheet", "shown")
+  }, [open, signedIn, reason, isLimit])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-surface backdrop-blur-xl border border-input max-w-[640px] max-h-[90vh] overflow-y-auto">
@@ -35,7 +38,7 @@ export function UpgradeSheet({ open, onOpenChange, reason }: UpgradeSheetProps) 
             {reason || "Everything you need for a whole job search, fact-checked like your resume."}
           </DialogDescription>
         </DialogHeader>
-        <OfferCards access={session ? session.user.access ?? NO_ACCESS : null} compact />
+        <OfferCards access={session ? session.user.access ?? NO_ACCESS : null} compact from={isLimit ? "sheet_limit" : "sheet"} />
         <div>
           <p className="text-sm font-semibold text-text">Both plans get all of Pro. Only the billing differs.</p>
           <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">

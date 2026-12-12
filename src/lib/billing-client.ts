@@ -21,11 +21,11 @@ export async function openPortal(returnTo = currentPath()): Promise<void> {
 }
 
 /** Redirects to Stripe Checkout. Resolves (without redirecting) if checkout was refused. */
-export async function startCheckout(offer: OfferId, returnTo = currentPath()): Promise<void> {
+export async function startCheckout(offer: OfferId, returnTo = currentPath(), from?: string): Promise<void> {
   const response = await fetch('/api/stripe/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ offer, returnTo }),
+    body: JSON.stringify({ offer, returnTo, from }),
   })
   const data = await response.json().catch(() => ({}))
   if (response.status === 401) {

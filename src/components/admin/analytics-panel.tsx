@@ -20,6 +20,7 @@ const EVENT_ORDER = [
   "evidence_completed",
   "download",
   "limit_hit",
+  "upgrade_nudge",
   "checkout_started",
   "checkout_completed",
   "ai_error",
