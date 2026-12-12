@@ -18,8 +18,7 @@ const TAPE = '#F7ECC4'
 
 const font = (file: string) => readFile(join(process.cwd(), 'src/lib/fonts', file))
 
-function Tape({ value, from }: { value: number; from?: number }) {
-  const width = 1072
+function Tape({ value, from, width = 1072 }: { value: number; from?: number; width?: number }) {
   const at = (n: number) => Math.round((Math.max(0, Math.min(100, n)) / 100) * width)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width }}>
@@ -95,22 +94,51 @@ function Card({ card }: { card: ShareCard }) {
       </div>
     )
   }
-  const fit = card.kind === 'fit'
+  if (card.kind === 'tailor') {
+    const INK = '#1d1b16'
+    const RED = '#b3341f'
+    const gained = card.after > card.before
+    return (
+      <div style={{ display: 'flex', width: '100%', height: '100%', background: PAPER, padding: 36, fontFamily: 'Arimo', color: INK }}>
+        <div style={{ display: 'flex', flex: 1, position: 'relative', background: '#f3ead0', borderRadius: 28, border: '3px solid rgba(43,42,37,0.35)', padding: '40px 56px 36px 120px', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', position: 'absolute', left: 38, top: 255, width: 44, height: 44, borderRadius: 22, background: '#ffffff', border: '10px solid #6b3b1f' }} />
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 18 }}>
+              <div style={{ fontFamily: 'Tinos', fontSize: 52, fontWeight: 700, letterSpacing: -1 }}>ReWork</div>
+              <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: 3 }}>ALTERATION</div>
+            </div>
+            <div style={{ display: 'flex', fontFamily: 'Tinos', fontSize: 34, fontWeight: 700, color: RED }}>Invented: 0</div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 34, gap: 20 }}>
+            <div style={{ fontFamily: 'Tinos', fontSize: 170, fontWeight: 700, lineHeight: 1, letterSpacing: -4 }}>{`${card.after}%`}</div>
+            <div style={{ fontSize: 34, color: SECONDARY }}>{gained ? `fit, was ${card.before}%` : 'fit'}</div>
+          </div>
+          <div style={{ display: 'flex', marginTop: 28 }}>
+            <Tape value={card.after} from={gained ? card.before : undefined} width={930} />
+          </div>
+          <div style={{ display: 'flex', marginTop: 'auto', justifyContent: 'space-between', fontSize: 28, fontWeight: 700 }}>
+            <div style={{ display: 'flex', color: RED }}>Same you. Better fit. rework.careers</div>
+            <div style={{ display: 'flex', color: SECONDARY }}>{`${card.kept} improvements kept`}</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: PAPER, padding: '56px 64px', fontFamily: 'Arimo', color: FOREST }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ fontFamily: 'Tinos', fontSize: 48, fontWeight: 700, letterSpacing: -1 }}>ReWork</div>
-        <div style={{ display: 'flex', background: fit ? SAGE : 'rgba(46,125,79,0.14)', color: fit ? FOREST : SUCCESS, padding: '10px 22px', borderRadius: 999, fontSize: 24, fontWeight: 700 }}>
-          {fit ? 'Free fit check' : 'Invented: 0'}
+        <div style={{ display: 'flex', background: SAGE, color: FOREST, padding: '10px 22px', borderRadius: 999, fontSize: 24, fontWeight: 700 }}>
+          Free fit check
         </div>
       </div>
       <div style={{ display: 'flex', marginTop: 46, fontFamily: 'Tinos', fontSize: 86, fontWeight: 700, letterSpacing: -2, lineHeight: 1 }}>{shareHeadline(card)}</div>
       <div style={{ display: 'flex', marginTop: 18, fontSize: 30, lineHeight: 1.3, color: SECONDARY, maxWidth: 1072 }}>{shareDetail(card)}</div>
       <div style={{ display: 'flex', marginTop: 44 }}>
-        <Tape value={fit ? card.score : card.after} from={fit ? undefined : card.before} />
+        <Tape value={card.score} />
       </div>
       <div style={{ display: 'flex', marginTop: 'auto', fontSize: 28, fontWeight: 700, color: ACCENT }}>
-        {fit ? 'Take your measurements at rework.careers/fit' : 'Same you. Better fit. rework.careers'}
+        Take your measurements at rework.careers/fit
       </div>
     </div>
   )

@@ -12,7 +12,6 @@ import { buildReceipt, type LeftOutClaim, type Receipt } from "@/lib/receipt"
 import type { EvidenceAnswer, EvidenceItem, EvidenceRewrite } from "@/lib/evidence-shared"
 import { applyEvidence, submitEvidence, type ApplicationDetailDTO, type MasterResumeDTO } from "./api"
 import { ErrorNote, inputClass } from "./ui"
-import { ShareButtons } from "@/components/ui/share-button"
 
 export const ADD_IT_UPSELL =
   "Adding the real number uses the evidence interview, a Pro feature: it rewrites the bullet from your answer only, and checks it the same way."
@@ -120,8 +119,7 @@ export function ReceiptCard({
           <dt className="font-bold">Invented</dt>
           <dd className="font-bold">{receipt.invented}</dd>
         </dl>
-        {m && m.after > m.before && <ShareButtons card={{ kind: "tailor", before: m.before, after: m.after, kept: receipt.kept }} className="mt-3" />}
-        <div className="space-y-1.5 pb-4 pt-2">{shareExtras}</div>
+        <div className="pb-4 pt-3">{shareExtras}</div>
       </div>
       <div className="alt-tag-stub px-5 pb-5 pt-3">
         <p className="mb-2 text-center text-xs font-extrabold tracking-widest">CUSTOMER&apos;S CLAIM CHECK</p>

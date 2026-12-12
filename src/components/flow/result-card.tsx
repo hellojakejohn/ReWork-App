@@ -14,11 +14,10 @@ import { AnswersPanel } from "./answers-panel"
 import { InterviewPanel } from "./interview-panel"
 import { DownloadMenu } from "./download-menu"
 import { ApplyBox } from "./apply-box"
-import { ShareExampleButton } from "./share-example-modal"
-import { InviteOffer } from "./invite-offer"
+import { ShareSheet } from "./share-sheet"
 import { SprintNudge, STRONG_MATCH } from "./sprint-nudge"
 import { NextMatch } from "./next-match"
-import { LeftOutList, ReceiptCard, useReceipt } from "./receipt"
+import { ReceiptCard, useReceipt } from "./receipt"
 import { biggestGains } from "@/lib/receipt"
 import { GapPlans } from "./gap-plans"
 import { payFromText } from "@/lib/pay"
@@ -316,10 +315,9 @@ function Result({
             garment={application.jobTitle}
             company={application.company}
             shareExtras={
-              <>
-                <ShareExampleButton applicationId={application.id} className="w-full" />
-                {!isPro && <InviteOffer compact />}
-              </>
+              receipt.match && receipt.match.after > receipt.match.before ? (
+                <ShareSheet card={{ kind: "tailor", before: receipt.match.before, after: receipt.match.after, kept: receipt.kept }} applicationId={application.id} isPro={isPro} />
+              ) : null
             }
           >
             <DownloadMenu application={application} template={template} isPro={isPro} onUpgrade={onUpgrade} className="h-11 w-full text-base" />
@@ -331,15 +329,15 @@ function Result({
                 </button>
               </p>
             )}
-            <ApplyBox key={application.id} application={application} />
           </ReceiptCard>
+          <ApplyBox key={application.id} application={application} />
           {gains.length > 0 && (
             <div className="space-y-2 rounded-card border border-border bg-surface-raised p-4 text-sm">
               <p className="font-semibold text-text">Biggest gains, if they&apos;re true</p>
               <ul className="space-y-1 text-text-secondary">
                 {gains.map((g) => (
                   <li key={g.keyword} className="flex items-baseline justify-between gap-3">
-                    <span className="truncate">{g.keyword}</span>
+                    <span className="truncate">{skillLabel(g.keyword)}</span>
                     <span className="shrink-0 font-semibold tabular-nums text-success">+{g.gain}%</span>
                   </li>
                 ))}
@@ -355,17 +353,6 @@ function Result({
                 <ListChecks className="h-4 w-4" /> Add what&apos;s true
               </Button>
             </div>
-          )}
-          {receipt.leftOut.length > 0 && (
-            <details className="group rounded-card border border-border p-3 text-sm">
-              <summary className="cursor-pointer list-none font-semibold text-text-secondary marker:hidden">
-                {receipt.leftOut.length === 1 ? "1 line the rewrite got wrong, cut" : `${receipt.leftOut.length} lines the rewrite got wrong, cut`}
-                <span className="ml-1 text-xs font-normal text-text-muted">(not in your resume, so not in this one)</span>
-              </summary>
-              <div className="mt-3">
-                <LeftOutList application={application} receipt={receipt} isPro={isPro} onUpgrade={(reason) => onUpgrade(reason)} onMasterSaved={onMasterSaved} />
-              </div>
-            </details>
           )}
           <div className="space-y-2">
             {!isPro && (application.coverageAfter ?? 0) >= STRONG_MATCH && (
