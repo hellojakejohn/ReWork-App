@@ -23,7 +23,7 @@ import { syncBoard, toJobRow } from './sync'
 import { payFromText } from '@/lib/pay'
 import { ghostSignals, scamSignals } from '@/lib/job-checks'
 import { searchUsajobs, usajobsConfigured, usajobsQueries } from './usajobs'
-import { adzunaConfigured, adzunaCountry, adzunaQueries, searchAdzuna, type AdzunaAuth } from './adzuna'
+import { adzunaConfigured, adzunaCountry, adzunaErrorLabel, adzunaQueries, searchAdzuna, type AdzunaAuth } from './adzuna'
 
 export type Workplace = 'remote' | 'near' | 'both'
 export const WORKPLACES: Workplace[] = ['remote', 'near', 'both']
@@ -69,6 +69,8 @@ export interface MatchRun {
   workdayJobs: number
   /** Why Workday calls failed this run, e.g. "403x40 timeoutx8" (empty when none did). */
   workdayErrors?: string
+  /** Why Adzuna searches failed ("nokeys", "401x2"), when any did. */
+  adzunaErrors?: string
   usajobsJobs: number
   adzunaJobs: number
   himalayasJobs: number
@@ -257,13 +259,14 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // search and USAJOBS are US jobs (USAJOBS needs citizenship): skipped for someone abroad.
   // Adzuna searches their own country when it covers it.
   const workdayFailures: WorkdayFailures = {}
+  const adzunaFailures: Record<string, number> = {}
   const adzunaCc = abroad ? adzunaCountry(abroad) : 'us'
   // Search engines get one title per role ("Marketing, Website & CRM Operations" is three).
   const queries = expandTitles(run.searched).slice(0, 3)
   const [workday, federal, adzuna, remoteBoard] = await Promise.all([
     abroad ? 0 : searchWorkday(db, workdayQueries(run.searched, prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now, failures: workdayFailures }),
     abroad ? 0 : searchUsajobs(db, usajobsQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.usajobs === undefined ? usajobsConfigured() : deps.usajobs }),
-    adzunaCc ? searchAdzuna(db, adzunaQueries(queries, prefs.workplace, homeState, adzunaCc), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna }) : 0,
+    adzunaCc ? searchAdzuna(db, adzunaQueries(queries, prefs.workplace, homeState, adzunaCc), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna, errors: adzunaFailures }) : 0,
     // Remote jobs open to their country (theirs or the US). Not for near-only.
     deps.himalayas === false || prefs.workplace === 'near' ? 0 : searchHimalayas(db, himalayasQueries(queries, country ?? 'us'), { fetchFn, now }),
   ])
@@ -271,6 +274,7 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   run.workdayErrors = workdayFailureLabel(workdayFailures)
   run.usajobsJobs = federal
   run.adzunaJobs = adzuna
+  run.adzunaErrors = adzunaErrorLabel(adzunaFailures)
   run.himalayasJobs = remoteBoard
 
   // Step 2a: titles only, everything open in their area.

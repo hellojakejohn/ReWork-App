@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adzunaConfigured, adzunaQueries, parseAdzuna, searchAdzuna, ADZUNA_BOARD } from '@/lib/feed/adzuna'
+import { adzunaConfigured, adzunaErrorLabel, adzunaQueries, parseAdzuna, searchAdzuna, ADZUNA_BOARD } from '@/lib/feed/adzuna'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const ad = (over: any = {}) => ({
@@ -78,6 +78,16 @@ describe('Adzuna', () => {
     expect(await searchAdzuna(db, ['https://api.adzuna.com/x'], { fetchFn, now, auth: { appId: 'i', appKey: 'k' } })).toBe(0)
     const boom = (async () => { throw new Error('timeout') }) as never
     expect(await searchAdzuna(db, ['https://api.adzuna.com/x'], { fetchFn: boom, now, auth: { appId: 'i', appKey: 'k' } })).toBe(0)
+  })
+
+  it('says why it found nothing', async () => {
+    const db: any = { job: {} }
+    const errors: Record<string, number> = {}
+    const fetchFn = (async () => new Response('nope', { status: 401 })) as never
+    await searchAdzuna(db, ['https://api.adzuna.com/x', 'https://api.adzuna.com/y'], { fetchFn, now, auth: { appId: 'i', appKey: 'k' }, errors })
+    await searchAdzuna(db, ['https://api.adzuna.com/x'], { fetchFn, now, auth: null, errors })
+    expect(adzunaErrorLabel(errors)).toBe('401x2 nokeys')
+    expect(adzunaErrorLabel({})).toBeUndefined()
   })
 })
 

@@ -104,6 +104,6 @@ export async function matchForResume(userId: string, resume: { id: string } & Pa
   }
 }
 
-const flat = (r: MatchRun) => ({ searched: r.searched.join(' | '), workdayJobs: r.workdayJobs, workdayErrors: r.workdayErrors || undefined, usajobsJobs: r.usajobsJobs, adzunaJobs: r.adzunaJobs, himalayasJobs: r.himalayasJobs, abroad: r.abroad, pool: r.pool, scored: r.scored, extracted: r.extracted, fetched: r.fetched, skippedNoBudget: r.skippedNoBudget, ms: r.ms })
+const flat = (r: MatchRun) => ({ searched: r.searched.join(' | '), workdayJobs: r.workdayJobs, workdayErrors: r.workdayErrors || undefined, usajobsJobs: r.usajobsJobs, adzunaJobs: r.adzunaJobs, adzunaErrors: r.adzunaErrors || undefined, himalayasJobs: r.himalayasJobs, abroad: r.abroad, pool: r.pool, scored: r.scored, extracted: r.extracted, fetched: r.fetched, skippedNoBudget: r.skippedNoBudget, ms: r.ms })
 
 export { listMatches }
