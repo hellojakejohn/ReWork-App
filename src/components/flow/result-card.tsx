@@ -273,8 +273,11 @@ function Result({
   return (
     <Card wide className="bg-bg">
       {/* One scroll on phones; each column scrolls on its own from lg up. */}
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-y-auto lg:grid-cols-[360px_minmax(0,1fr)] lg:overflow-hidden">
-        <aside className="space-y-4 p-4 sm:p-5 lg:min-h-0 lg:overflow-y-auto">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-y-auto lg:grid-cols-[360px_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[340px_minmax(0,1fr)_320px]">
+        {/* Below xl the aside is one left column (receipt, then actions). From xl up it steps aside
+            (contents): receipt and what changed on the left, actions on the right, the resume between. */}
+        <aside className="space-y-4 p-4 sm:p-5 lg:min-h-0 lg:overflow-y-auto xl:contents">
+          <div className="space-y-4 xl:order-1 xl:min-h-0 xl:overflow-y-auto xl:p-5">
           <div className="flex items-start gap-2">
             <Button variant="text" size="icon-sm" onClick={onBack} className="-ml-1.5 shrink-0" aria-label="Back" title="Back (Esc)">
               <ArrowLeft className="h-4 w-4" />
@@ -311,7 +314,8 @@ function Result({
             onUpgrade={(reason) => onUpgrade(reason)}
             onMasterSaved={onMasterSaved}
           />
-          <div className="space-y-2 pt-1">
+          </div>
+          <div className="space-y-2 pt-1 xl:order-3 xl:min-h-0 xl:overflow-y-auto xl:p-5 xl:pt-5">
             <DownloadMenu application={application} template={template} isPro={isPro} onUpgrade={onUpgrade} className="h-12 w-full text-base" />
             {!isPro && (
               <p className="text-center text-xs text-text-muted">
@@ -341,7 +345,7 @@ function Result({
           </div>
         </aside>
 
-        <div className="flex flex-col p-2 pt-0 sm:p-3 lg:min-h-0 lg:py-3 lg:pl-0">
+        <div className="flex flex-col p-2 pt-0 sm:p-3 lg:min-h-0 lg:py-3 lg:pl-0 xl:order-2 xl:px-0">
           <div className="flex flex-col rounded-panel border border-border bg-surface lg:min-h-0 lg:flex-1">
             <div role="tablist" aria-label="Result" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 pt-2">
               {tabs.map((t) => (
