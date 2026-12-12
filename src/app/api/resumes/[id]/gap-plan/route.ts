@@ -3,6 +3,7 @@
 // skill check's daily ceiling. Cached plans cost nothing; new ones are one small Sonnet call.
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { catalogLinks } from '@/lib/gap-catalog'
 import { cleanSkills, gapLinks, gapPlans, generateGapPlans, GapPlanError } from '@/lib/gap-plan'
 import { evidenceContext } from '../evidence/shared'
 import { collectUsage, usageProps } from '@/lib/ai-usage'
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { run, usage } = collectUsage(() => gapPlans(prisma, skills, (missing) => generateGapPlans(missing)), ai.scope)
   try {
     const { plans, generated } = await run
-    const out = plans.map((p) => ({ ...p, links: gapLinks(p) }))
+    const out = plans.map((p) => ({ ...p, links: [...catalogLinks(p.skill), ...gapLinks(p)] }))
     await track('skill_check', { step: 'gap', ok: true, skills: skills.length, generated, ...usageProps(usage()) }, ctx.userId)
     return NextResponse.json({ success: true, plans: out, partnerLinks: out.some((p) => p.links.some((l) => l.partner)) })
   } catch (error) {
