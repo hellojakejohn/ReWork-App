@@ -13,7 +13,7 @@ import { weightedScore } from '@/lib/keyword-coverage'
 import { skillDemand } from '@/lib/skill-demand'
 import { matchForResume } from '@/lib/feed/feed-server'
 import { isWorkplace, searchTitles } from '@/lib/feed/match'
-import { fitLabel, matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
+import { blendedFit, fitLabel, matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
 import { getAccess } from '@/lib/entitlements'
@@ -108,6 +108,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
   // Only worth a line when one skill blocks several jobs.
   const gap = skillDemand(open.map((m) => ({ missing: m.missing ?? [], score: m.score ?? 0 })), 1, 3)[0] ?? null
   const utm = `utm_source=email&utm_medium=${cadence}`
+  const why1 = (m: (typeof picked)[number]) => (who ? matchWhy(m.job.title, m, who.wanted, who.years) : undefined)
   const jobs: WeeklyJob[] = picked.map((m) => ({
     title: m.job.title,
     company: m.job.company,
@@ -117,9 +118,9 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     adzuna: m.job.source === 'adzuna',
     himalayas: m.job.source === 'himalayas',
     jobicy: m.job.source === 'jobicy',
-    score: m.score,
-    reach: Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])),
-    fit: fitLabel(Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])), who ? matchWhy(m.job.title, m, who.wanted, who.years) : undefined),
+    score: blendedFit(m.score, why1(m)),
+    reach: Math.max(blendedFit(m.score, why1(m)), blendedFit(Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])), why1(m))),
+    fit: fitLabel(blendedFit(m.score, why1(m))),
     present: m.present,
     why: who ? matchWhyText(matchWhy(m.job.title, m, who.wanted, who.years)) : undefined,
     missing: (m.missing ?? []).slice(0, 2),

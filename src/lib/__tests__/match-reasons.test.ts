@@ -37,19 +37,33 @@ describe('matchWhyText', () => {
   })
 })
 
-describe('fitLabel', () => {
+describe('blendedFit and fitLabel', () => {
   const why = (over: Partial<import('@/lib/feed/match-reasons').MatchWhy> = {}) => ({ title: { fit: 'close' as const, wanted: 'x' }, skills: { have: 1, other: 0, of: 5 }, level: { fits: true, note: '' }, ...over })
-  it('reads reach as Strong, Good or Stretch', async () => {
-    const { fitLabel } = await import('@/lib/feed/match-reasons')
-    expect(fitLabel(45)).toBe('Strong')
-    expect(fitLabel(30)).toBe('Good')
-    expect(fitLabel(12)).toBe('Stretch')
-    expect(fitLabel(45, why())).toBe('Strong')
+  it('lands a same-field job you fit at 55-70 even with a thin skill share, and a strong overlap at 80-90', async () => {
+    const { blendedFit } = await import('@/lib/feed/match-reasons')
+    const thin = blendedFit(15, why())
+    expect(thin).toBeGreaterThanOrEqual(55)
+    expect(thin).toBeLessThanOrEqual(70)
+    const strong = blendedFit(45, why())
+    expect(strong).toBeGreaterThanOrEqual(80)
+    expect(strong).toBeLessThanOrEqual(92)
   })
-  it('takes a step off for a level or field that does not fit', async () => {
+  it('keeps order honest: another field or the wrong level scores lower', async () => {
+    const { blendedFit } = await import('@/lib/feed/match-reasons')
+    const base = blendedFit(20, why())
+    expect(blendedFit(20, why({ level: { fits: false, note: '' } }))).toBeLessThan(base)
+    expect(blendedFit(20, why({ title: { fit: 'partly', wanted: 'x' } }))).toBeLessThan(base)
+    expect(blendedFit(20, why({ title: { fit: 'different', wanted: null } }))).toBeLessThan(blendedFit(20, why({ title: { fit: 'partly', wanted: 'x' } })))
+    expect(blendedFit(100, why())).toBeLessThanOrEqual(97)
+  })
+  it('falls back to the raw share with no reasons', async () => {
+    const { blendedFit } = await import('@/lib/feed/match-reasons')
+    expect(blendedFit(23)).toBe(23)
+  })
+  it('labels by the blended fit', async () => {
     const { fitLabel } = await import('@/lib/feed/match-reasons')
-    expect(fitLabel(45, why({ level: { fits: false, note: '' } }))).toBe('Good')
-    expect(fitLabel(30, why({ title: { fit: 'different', wanted: null } }))).toBe('Stretch')
-    expect(fitLabel(10, why({ level: { fits: false, note: '' } }))).toBe('Stretch')
+    expect(fitLabel(80)).toBe('Strong')
+    expect(fitLabel(60)).toBe('Good')
+    expect(fitLabel(40)).toBe('Stretch')
   })
 })

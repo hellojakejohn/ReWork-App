@@ -150,7 +150,7 @@ export function weeklyEmail(d: WeeklyData, f: Footer): EmailContent {
     .map((j) => {
       const meta = [j.company, place(j), j.payLabel].filter(Boolean).map((s) => esc(String(s))).join(' &middot; ')
       const skills = j.present.slice(0, 4)
-      const lift = `<div style="padding-top:4px;font-family:${SANS};font-size:12px;color:${C.muted};">${j.fit ? `<strong style="color:${C.forest};">${esc(j.fit)} fit.</strong> ` : ''}Skill match, weighted toward what this job needs most.${j.reach >= j.score + 5 ? ` Tailoring can lift this to ${j.reach}%.` : ''}</div>`
+      const lift = `<div style="padding-top:4px;font-family:${SANS};font-size:12px;color:${C.muted};">${j.fit ? `<strong style="color:${C.forest};">${esc(j.fit)} fit.</strong> ` : ''}Fit: title, level and the skills this job needs most.${j.reach >= j.score + 5 ? ` Tailoring can lift this to ${j.reach}%.` : ''}</div>`
       return `<tr><td style="padding:0 0 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border:1px solid ${C.border};border-radius:12px;"><tr><td style="padding:16px;">
 <div style="font-family:${SERIF};font-size:18px;line-height:24px;color:${C.forest};">${esc(j.title)}</div>
 <div style="padding:2px 0 12px;font-family:${SANS};font-size:13px;color:${C.muted};">${meta}</div>
@@ -192,7 +192,7 @@ ${pro}
     `${hello}\n${intro}\n\n` +
     (d.followUpsDue > 0 ? `${d.followUpsDue} follow-up${d.followUpsDue === 1 ? '' : 's'} due: ${d.trackerUrl}\n\n` : '') +
     d.jobs
-      .map((j) => `${j.title}\n${[j.company, place(j), j.payLabel].filter(Boolean).join(' / ')}\nSkill match: ${j.score}% (weighted toward what this job needs most)${j.present.length ? ` (you show ${j.present.slice(0, 4).join(', ')})` : ''}\n${j.why ? `How it fits: ${j.why}\n` : ''}${j.missing?.length ? `Not on your resume yet: ${j.missing.join(', ')}\n` : ''}Tailor for this job: ${j.tailorUrl}\n`)
+      .map((j) => `${j.title}\n${[j.company, place(j), j.payLabel].filter(Boolean).join(' / ')}\nFit: ${j.score}%${j.present.length ? ` (you show ${j.present.slice(0, 4).join(', ')})` : ''}\n${j.why ? `How it fits: ${j.why}\n` : ''}${j.missing?.length ? `Not on your resume yet: ${j.missing.join(', ')}\n` : ''}Tailor for this job: ${j.tailorUrl}\n`)
       .join('\n') +
     (gapLine ? `\n${gapLine} See what it would take: ${d.dashboardUrl}\n` : '') +
     (proLine ? `\n${proLine} See Pro: ${d.pro!.url}\n` : '') +

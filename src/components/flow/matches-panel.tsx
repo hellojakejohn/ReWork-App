@@ -153,15 +153,15 @@ function MatchWhyLine({ why }: { why: NonNullable<FeedMatchDTO["why"]> }) {
 }
 
 function scoreTone(score: number, fit?: FeedMatchDTO["fit"]): string {
-  if (fit ? fit === "Strong" : score >= 45) return "bg-success-tint text-text"
-  if (fit ? fit === "Good" : score >= 25) return "bg-surface-raised text-text"
+  if (fit ? fit === "Strong" : score >= 75) return "bg-success-tint text-text"
+  if (fit ? fit === "Good" : score >= 55) return "bg-surface-raised text-text"
   return "bg-surface-raised text-text-muted"
 }
 
 const FIT_TITLE = {
-  Strong: "Strong fit: your resume shows most of what this job needs most",
-  Good: "Good fit: a solid share of the key skills, and tailoring can close more of the gap",
-  Stretch: "Stretch: worth a look, but the job asks for a lot your resume doesn't show yet",
+  Strong: "Strong fit: right role, right level, and most of the key skills are already on your resume",
+  Good: "Good fit: the right kind of role for you; tailoring can close the remaining skill gap",
+  Stretch: "Stretch: a different role or level, or a lot of skills your resume doesn't show yet",
 } as const
 
 export function MatchesPanel({
@@ -338,8 +338,8 @@ export function MatchesPanel({
   // ---------- the list ----------
   const visible = needsVisa && sponsorOnly ? feed.matches.filter((m) => !rulesOutSponsor(m)) : feed.matches
   const shown = compact ? visible.slice(0, 3) : visible
-  // Weak list: nothing reaches Good (25%+, about the top quarter of all matches) or Strong (40%+).
-  const weak = shown.length > 0 && shown.every((m) => (m.fit ? m.fit === "Stretch" : m.score < 25))
+  // Weak list: nothing reaches Good (55%+) or Strong (75%+) on the blended fit.
+  const weak = shown.length > 0 && shown.every((m) => (m.fit ? m.fit === "Stretch" : m.score < 55))
   const visaHidden = feed.matches.length - visible.length
   const hidden = feed.total - feed.matches.length
   const looking = feed.prefs ? `${feed.prefs.targetTitles.join(", ") || "Your kind of job"} · ${placeLabel(feed.prefs.workplace, home)}` : ""
@@ -398,7 +398,7 @@ export function MatchesPanel({
             <div className="rounded-card border border-border bg-surface-raised p-4 text-sm" role="status">
               <p className="font-semibold text-text">Nothing here is a strong fit yet.</p>
               <p className="mt-1 text-text-muted">
-                The % counts how many of a job&apos;s key skills your resume already shows, so 25% is a decent fit and 40% is strong. Got a job you actually want? Paste it and we&apos;ll tailor for that one.
+                The % blends how close the job title is, the level, and how many of its key skills your resume already shows, so 55% is a good fit and 75% is strong. Got a job you actually want? Paste it and we&apos;ll tailor for that one.
               </p>
               <Button
                 variant="secondary"
@@ -424,7 +424,7 @@ export function MatchesPanel({
             >
               <div className="flex items-start gap-3">
                 <span className="mt-0.5 flex shrink-0 flex-col items-center gap-0.5">
-                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", scoreTone(m.score, m.fit))} title="Your match: how much of this job's key skills your resume already shows, with the skills the job needs most counting most">
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", scoreTone(m.score, m.fit))} title="Your fit: how close the title and level are, plus how much of this job's key skills your resume already shows">
                     <CountUp to={m.score} />%
                   </span>
                   {m.fit && (

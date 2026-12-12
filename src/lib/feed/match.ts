@@ -14,7 +14,7 @@ import { weightedScore } from '@/lib/keyword-coverage'
 import type { ParsedResume } from '@/types/parsed-resume'
 import { parseWorkdaySearch, roleKey, workdaySearchRequest, type WorkdayBoard } from './boards'
 import { WORKDAY_BOARDS } from './board-list'
-import { fitLabel, matchWhy, type FitLabel, type MatchWhy } from './match-reasons'
+import { blendedFit, fitLabel, matchWhy, type FitLabel, type MatchWhy } from './match-reasons'
 import { levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
 import { abroadFit, personCountry } from './region'
 import { viaOf } from './sources'
@@ -429,12 +429,13 @@ export async function listMatches(
       return {
       id: m.id,
       jobId: m.jobId,
-      score: m.score,
+      // Both on the blended fit scale (blendedFit); the raw skill share stays in the DB.
+      score: blendedFit(m.score, why),
       present: m.present,
       related: m.related,
       missing: m.missing,
-      reach,
-      fit: fitLabel(reach, why),
+      reach: Math.max(blendedFit(m.score, why), blendedFit(reach, why)),
+      fit: fitLabel(blendedFit(m.score, why)),
       savedAt: m.savedAt?.toISOString() ?? null,
       applicationId: m.applicationId,
       isNew: !m.seenAt,

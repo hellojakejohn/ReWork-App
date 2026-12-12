@@ -52,13 +52,23 @@ export function matchWhyText(w: MatchWhy): string {
 export type FitLabel = 'Strong' | 'Good' | 'Stretch'
 
 /**
- * A plain word next to the %. The % counts a job's 10-20 key skills, many of them the
- * company's own tools, so even a strong candidate rarely passes 50. Read on what a tailor can
- * honestly reach: 40+ is Strong, 25+ Good, else Stretch. A title in another field or a level
- * that doesn't fit takes it down one step.
+ * The fit % people see: a blend, not just the skill words. The raw skill share counts a job's
+ * 10-20 key skills, many of them the company's own tools, so even a strong candidate rarely
+ * passes 50 and a same-field remote job read as 20%. Now: title family 35, level 15, skills 50
+ * (skills saturate at a 55% share, which is already a very strong overlap). A same-field job
+ * you are eligible for lands about 55-70 and a strong overlap 80-90. Region eligibility is
+ * decided earlier: jobs you can't take are never listed. Rank order is unchanged (matchRank).
+ * Without the reasons (no resume context) it falls back to the raw skill share.
  */
-export function fitLabel(reach: number, why?: MatchWhy): FitLabel {
-  let step = reach >= 40 ? 2 : reach >= 25 ? 1 : 0
-  if (why && (why.title.fit === 'different' || !why.level.fits)) step = Math.max(0, step - 1)
-  return (['Stretch', 'Good', 'Strong'] as const)[step]
+export function blendedFit(keywordShare: number, why?: MatchWhy): number {
+  if (!why) return keywordShare
+  const title = why.title.fit === 'close' ? 1 : why.title.fit === 'partly' ? 0.6 : 0.2
+  const level = why.level.fits ? 1 : 0.5
+  const skills = Math.min(1, keywordShare / 55)
+  return Math.min(97, Math.round(35 * title + 15 * level + 50 * skills))
+}
+
+/** A plain word next to the %, from the blended fit: 75+ Strong, 55+ Good, else Stretch. */
+export function fitLabel(blended: number): FitLabel {
+  return blended >= 75 ? 'Strong' : blended >= 55 ? 'Good' : 'Stretch'
 }
