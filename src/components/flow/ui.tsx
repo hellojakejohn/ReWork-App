@@ -18,7 +18,7 @@ export function Card({
     <div
       className={cn(
         "flex h-full w-full flex-col overflow-hidden rounded-panel border border-border bg-surface",
-        wide ? "max-w-6xl" : "max-w-2xl",
+        wide ? "max-w-6xl" : "max-w-2xl lg:max-w-4xl",
         className
       )}
     >
