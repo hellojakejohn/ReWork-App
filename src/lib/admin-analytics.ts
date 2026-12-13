@@ -236,7 +236,15 @@ export async function analyticsReport(days: WindowDays, now = new Date()): Promi
     tailoredUsers,
     paidUsers
   )
-  const funnel = buildFunnel([{ label: 'Signed up', users: cohort.length }, ...FUNNEL_STEPS.map((s, i) => ({ label: s.label, users: stepUsers[i] }))])
+  // "2nd tailor": cohort users with 2+ tailored events (the repeat-use signal).
+  const secondTailorUsers =
+    cohort.length === 0
+      ? 0
+      : (await prisma.event.groupBy({ by: ['userId'], where: { name: 'tailored', userId: { in: cohort } }, _count: { _all: true } })).filter((g) => g._count._all >= 2).length
+  const funnelSteps = FUNNEL_STEPS.map((s, i) => ({ label: s.label, users: stepUsers[i] }))
+  const tailoredAt = funnelSteps.findIndex((s) => s.label === 'Tailored')
+  funnelSteps.splice(tailoredAt + 1, 0, { label: 'Tailored 2+ jobs', users: secondTailorUsers })
+  const funnel = buildFunnel([{ label: 'Signed up', users: cohort.length }, ...funnelSteps])
 
   // Errors: failed parses, AI errors and server errors (src/instrumentation.ts, webhook).
   const errorWhere: Prisma.EventWhereInput = {
