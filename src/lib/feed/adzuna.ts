@@ -134,7 +134,7 @@ export function parseAdzuna(data: Json): (Omit<FeedJob, 'facts'> & { postedAt: D
 export async function searchAdzuna(
   db: Db,
   urls: string[],
-  { fetchFn = fetch, now = new Date(), auth = adzunaConfigured(), errors }: { fetchFn?: typeof fetch; now?: Date; auth?: AdzunaAuth | null; errors?: Record<string, number> } = {}
+  { fetchFn = fetch, now = new Date(), auth = adzunaConfigured(), errors, retryMs = 1500 }: { fetchFn?: typeof fetch; now?: Date; auth?: AdzunaAuth | null; errors?: Record<string, number>; retryMs?: number } = {}
 ): Promise<number> {
   const fail = (why: string) => {
     if (errors) errors[why] = (errors[why] ?? 0) + 1
@@ -146,24 +146,32 @@ export async function searchAdzuna(
   }
   if (urls.length === 0) return 0
   const found = new Set<string>()
-  await Promise.all(
-    urls.map(async (url) => {
-      try {
-        const u = new URL(url)
-        u.searchParams.set('app_id', auth.appId)
-        u.searchParams.set('app_key', auth.appKey)
-        const res = await fetchFn(u.toString(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) })
-        if (!res.ok) return fail(`${res.status}`)
-        const jobs = parseAdzuna(await res.json())
-        if (!jobs.length) return
-        await syncBoard(db as never, ADZUNA_BOARD, jobs.map((j) => toJobRow(j, now)), { complete: false, now })
-        for (const j of jobs) found.add(j.key)
-      } catch {
-        // Adzuna being slow or out of calls never stops the rest of the match.
-        fail('error')
+  // Adzuna's free keys are rate limited (429) and sometimes answer 503 when searches arrive in a
+  // burst. Two at a time, and one retry after a short wait for those two answers.
+  const one = async (url: string) => {
+    try {
+      const u = new URL(url)
+      u.searchParams.set('app_id', auth.appId)
+      u.searchParams.set('app_key', auth.appKey)
+      let res = await fetchFn(u.toString(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) })
+      if ((res.status === 429 || res.status === 503) && retryMs > 0) {
+        await new Promise((r) => setTimeout(r, retryMs))
+        res = await fetchFn(u.toString(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) })
       }
-    })
-  )
+      if (!res.ok) return fail(`${res.status}`)
+      const jobs = parseAdzuna(await res.json())
+      if (!jobs.length) return
+      await syncBoard(db as never, ADZUNA_BOARD, jobs.map((j) => toJobRow(j, now)), { complete: false, now })
+      for (const j of jobs) found.add(j.key)
+    } catch {
+      // Adzuna being slow or out of calls never stops the rest of the match.
+      fail('error')
+    }
+  }
+  const queue = [...urls]
+  await Promise.all(Array.from({ length: Math.min(2, queue.length) }, async () => {
+    for (let url = queue.shift(); url; url = queue.shift()) await one(url)
+  }))
   return found.size
 }
 
