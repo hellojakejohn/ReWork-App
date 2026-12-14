@@ -75,9 +75,20 @@ describe('Adzuna', () => {
   it('never fails the match when Adzuna errors', async () => {
     const db: any = { job: {} }
     const fetchFn = (async () => new Response('nope', { status: 429 })) as never
-    expect(await searchAdzuna(db, ['https://api.adzuna.com/x'], { fetchFn, now, auth: { appId: 'i', appKey: 'k' } })).toBe(0)
+    expect(await searchAdzuna(db, ['https://api.adzuna.com/x'], { fetchFn, now, auth: { appId: 'i', appKey: 'k' }, retryMs: 0 })).toBe(0)
     const boom = (async () => { throw new Error('timeout') }) as never
     expect(await searchAdzuna(db, ['https://api.adzuna.com/x'], { fetchFn: boom, now, auth: { appId: 'i', appKey: 'k' } })).toBe(0)
+  })
+
+  it('retries a rate-limited search once', async () => {
+    const created: any[] = []
+    const db: any = { job: { findMany: async () => [], createMany: async ({ data }: any) => { created.push(...data); return { count: data.length } }, updateMany: async () => ({ count: 0 }) } }
+    let calls = 0
+    const fetchFn = (async () => { calls++; return calls === 1 ? new Response('slow down', { status: 429 }) : new Response(JSON.stringify(answer([ad()]))) }) as never
+    const errors: Record<string, number> = {}
+    expect(await searchAdzuna(db, ['https://api.adzuna.com/x'], { fetchFn, now, auth: { appId: 'i', appKey: 'k' }, errors, retryMs: 1 })).toBe(1)
+    expect(calls).toBe(2)
+    expect(errors).toEqual({})
   })
 
   it('says why it found nothing', async () => {
