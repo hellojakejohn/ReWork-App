@@ -163,3 +163,18 @@ ServSafe Manager`)
     expect(keywordCoverage(['Accounting'], 'Accounting Clerk').present).toEqual(['Accounting'])
   })
 })
+
+// Dec 18 dogfood run: a free fit check found 0 "in other words" fits for these.
+describe('keywordCoverage named synonyms', () => {
+  const resume = 'Built agent workflows with tool use and a suite of evals for an LLM app. Retrieval-augmented generation over Postgres, shipped on Amazon Web Services.'
+  it('reads the same thing under another name', () => {
+    const c = keywordCoverage(['tool calling', 'agentic workflows', 'eval frameworks', 'large language models', 'RAG', 'PostgreSQL', 'AWS'], resume)
+    expect(c.missing).toEqual([])
+    expect(c.related).toEqual(expect.arrayContaining(['tool calling', 'agentic workflows', 'eval frameworks']))
+  })
+  it('works the other way round and stays honest', () => {
+    const c = keywordCoverage(['tool use', 'evaluation frameworks', 'Kubernetes', 'agents'], 'Wrote tool calling code and evals. Real estate listings asked for it.')
+    expect(c.related).toEqual(expect.arrayContaining(['tool use', 'evaluation frameworks']))
+    expect(c.missing).toEqual(expect.arrayContaining(['Kubernetes', 'agents']))
+  })
+})
