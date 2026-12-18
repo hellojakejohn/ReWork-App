@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
+import { JobsBrowser } from "@/components/site/jobs-browser"
 import { getRoleCountryIndex, getRoleIndex } from "@/lib/role-pages-server"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
@@ -17,7 +18,8 @@ export const metadata: Metadata = {
   twitter: { ...TWITTER_DEFAULTS, title: "Browse jobs | ReWork", description: DESCRIPTION },
 }
 
-export default async function JobsIndex() {
+export default async function JobsIndex({ searchParams }: { searchParams?: Promise<{ q?: string }> | { q?: string } }) {
+  const q = ((await searchParams)?.q ?? "").slice(0, 60)
   const roles = await getRoleIndex()
   const byCountry = await getRoleCountryIndex().catch(() => [])
   const countries = [...new Set(byCountry.map((x) => x.country))]
@@ -32,27 +34,24 @@ export default async function JobsIndex() {
         {roles.length === 0 ? (
           <p className="mt-10 text-text-muted">The job list is refreshing. Check back in a few minutes.</p>
         ) : (
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-            {roles.map((r) => (
-              <li key={r.slug}>
-                <Link href={`/jobs/${r.slug}`} className="flex items-center justify-between rounded-card border border-border bg-surface p-4 hover:border-text">
-                  <span className="font-semibold text-text">{r.title}</span>
-                  <span className="text-sm text-text-muted">{r.count.toLocaleString("en-US")} open</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-8">
+            <JobsBrowser
+              roles={roles}
+              countries={countries.map((c) => ({ slug: c.slug, name: c.name, entries: c.entries.map((e) => ({ role: e.role, roleTitle: e.roleTitle, count: e.count })) }))}
+              initialQuery={q}
+            />
+          </div>
         )}
         {countries.length > 0 && (
           <section className="mt-14">
             <h2 className="font-serif text-3xl font-medium tracking-tight text-text">Jobs open to people outside the US</h2>
             <p className="mt-2 text-text-secondary">Roles from the same employer boards that name your country, plus remote ones open to your region or the whole world.</p>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {countries.map((c) => (
                 <div key={c.slug}>
                   <h3 className="font-semibold text-text">{c.name}</h3>
                   <ul className="mt-2 space-y-1 text-sm">
-                    {c.entries.slice(0, 8).map((e) => (
+                    {c.entries.slice(0, 5).map((e) => (
                       <li key={e.role}>
                         <Link href={`/jobs/${e.role}/${c.slug}`} className="flex justify-between gap-4 text-text-secondary hover:text-text hover:underline">
                           <span>{e.roleTitle}</span>

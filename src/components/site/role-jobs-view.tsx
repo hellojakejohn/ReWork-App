@@ -1,6 +1,6 @@
 // The body of a public job page: one role, nationwide or in one state.
 import Link from "next/link"
-import { ArrowRight, ExternalLink, Ruler } from "lucide-react"
+import { ArrowRight, ExternalLink, Ruler, Search } from "lucide-react"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
@@ -49,75 +49,50 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
         </p>
         {country && <p className="mt-2 text-sm text-text-muted">Updated {new Date(data.updatedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}. Jobs in {country.name} come first, then ones open to the region or the whole world.</p>}
 
-        <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-card bg-surface p-4">
-            <dt className="text-xs text-text-muted">Open jobs</dt>
-            <dd className="mt-1 font-serif text-3xl text-text">{s.count.toLocaleString("en-US")}</dd>
-          </div>
-          <div className="rounded-card bg-surface p-4">
-            <dt className="text-xs text-text-muted">Employers</dt>
-            <dd className="mt-1 font-serif text-3xl text-text">{s.employers.toLocaleString("en-US")}</dd>
-            <dd className="mt-1 text-xs text-text-muted">{pct(s.remoteShare)} remote</dd>
-          </div>
-          <div className="col-span-2 rounded-card bg-surface p-4">
-            <dt className="text-xs text-text-muted">Typical pay{payNote ? ` (${payNote})` : ""}</dt>
-            <dd className="mt-1 font-serif text-2xl text-text">{pay ?? "Not enough posts list pay"}</dd>
-            <dd className="mt-1 text-xs text-text-muted">{pct(s.payShare)} of these posts list pay.</dd>
-          </div>
-        </dl>
+        <form action="/jobs" method="get" role="search" className="mt-6 flex gap-2">
+          <label className="relative flex-1">
+            <span className="sr-only">Search other roles</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <input type="search" name="q" placeholder="Search other roles" className="w-full rounded-card border border-border bg-surface py-2.5 pl-9 pr-3 text-sm text-text placeholder:text-text-faint focus:border-text focus:outline-none" />
+          </label>
+          <button type="submit" className="rounded-card border border-border bg-surface px-4 text-sm font-medium text-text hover:border-text">Search</button>
+        </form>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="rounded-card bg-surface p-4">
+              <dt className="text-xs text-text-muted">Open jobs</dt>
+              <dd className="mt-1 font-serif text-3xl text-text">{s.count.toLocaleString("en-US")}</dd>
+            </div>
+            <div className="rounded-card bg-surface p-4">
+              <dt className="text-xs text-text-muted">Employers</dt>
+              <dd className="mt-1 font-serif text-3xl text-text">{s.employers.toLocaleString("en-US")}</dd>
+              <dd className="mt-1 text-xs text-text-muted">{pct(s.remoteShare)} remote</dd>
+            </div>
+            <div className="col-span-2 rounded-card bg-surface p-4">
+              <dt className="text-xs text-text-muted">Typical pay{payNote ? ` (${payNote})` : ""}</dt>
+              <dd className="mt-1 font-serif text-2xl text-text">{pay ?? "Not enough posts list pay"}</dd>
+              <dd className="mt-1 text-xs text-text-muted">{pct(s.payShare)} of these posts list pay.</dd>
+            </div>
+          </dl>
           {s.topCompanies.length > 0 && (
-            <section>
-              <h2 className="font-serif text-2xl font-semibold text-text">Who&apos;s hiring</h2>
-              <ul className="mt-3 space-y-1 text-text-secondary">
-                {s.topCompanies.map((c) => (
+            <section className="rounded-card bg-surface p-4">
+              <h2 className="font-serif text-xl font-semibold text-text">Who&apos;s hiring</h2>
+              <ul className="mt-2 space-y-1 text-sm text-text-secondary">
+                {s.topCompanies.slice(0, 6).map((c) => (
                   <li key={c.company} className="flex justify-between gap-4">
-                    <span>{c.company}</span>
+                    <span className="truncate">{c.company}</span>
                     <span className="text-text-muted">{c.n}</span>
                   </li>
                 ))}
               </ul>
             </section>
           )}
-          {!state && !country && s.topStates.length > 0 && (
-            <section>
-              <h2 className="font-serif text-2xl font-semibold text-text">Where</h2>
-              <ul className="mt-3 space-y-1 text-text-secondary">
-                {s.topStates.map((st) => (
-                  <li key={st.state} className="flex justify-between gap-4">
-                    <span>{st.state}</span>
-                    <span className="text-text-muted">{st.n}</span>
-                  </li>
-                ))}
-                {s.remoteShare > 0 && (
-                  <li className="flex justify-between gap-4">
-                    <span>Remote</span>
-                    <span className="text-text-muted">{Math.round(s.remoteShare * s.count)}</span>
-                  </li>
-                )}
-              </ul>
-            </section>
-          )}
         </div>
 
-        {s.topSkills.length > 0 && (
-          <section className="mt-10">
-            <h2 className="font-serif text-2xl font-semibold text-text">Skills these posts ask for</h2>
-            <p className="mt-1 text-sm text-text-muted">Share of {s.skillJobs.toLocaleString("en-US")} {role.title} posts{where} that ask for each one.</p>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {s.topSkills.map((k) => (
-                <li key={k.skill} className="rounded-full bg-surface px-3 py-1.5 text-sm text-text">
-                  {k.skill} <span className="text-text-muted">{pct(k.share)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <div className="mt-10 flex flex-col gap-4 rounded-card bg-inverse p-6 text-inverse-fg sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col gap-4 rounded-card bg-inverse p-5 text-inverse-fg sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-serif text-2xl font-semibold">Which of these fit you?</p>
+            <p className="font-serif text-xl font-semibold">Which of these fit you?</p>
             <p className="mt-1 text-sm opacity-80">Upload your resume once and ReWork ranks every open job by how well you match. {FREE_TAILORS_PER_MONTH} free tailored resumes a month, no card.</p>
           </div>
           <Button asChild size="lg" variant="secondary" className="shrink-0">
@@ -127,7 +102,7 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
           </Button>
         </div>
 
-        <section className="mt-10">
+        <section className="mt-8">
           <h2 className="font-serif text-2xl font-semibold text-text">Newest {role.title} jobs{where}</h2>
           <p className="mt-1 text-sm text-text-muted">Up to 3 per employer, so you see who else is hiring.</p>
           <ul className="mt-4 divide-y divide-border rounded-card border border-border bg-surface">
@@ -155,9 +130,44 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
             Found one? <Link href="/check" className="underline">Check it&apos;s still real</Link> and <Link href="/fit" className="underline">see how your resume fits</Link>, both free.
           </p>
         </section>
-        {!state && states && states.length > 0 && (
+        {s.topSkills.length > 0 && (
           <section className="mt-10">
-            <h2 className="font-serif text-2xl font-semibold text-text">{role.title} jobs by state</h2>
+            <h2 className="font-serif text-2xl font-semibold text-text">Skills these posts ask for</h2>
+            <p className="mt-1 text-sm text-text-muted">
+              Based on the {s.skillJobs.toLocaleString("en-US")} {s.skillJobs < s.count ? `of ${s.count.toLocaleString("en-US")} ` : ""}{role.title} posts{where} we have read in full. Share of those that ask for each one.
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {s.topSkills.map((k) => (
+                <li key={k.skill} className="rounded-full bg-surface px-3 py-1.5 text-sm text-text">
+                  {k.skill} <span className="text-text-muted">{pct(k.share)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {!state && !country && s.topStates.length > 0 && (
+          <details className="mt-10 rounded-card border border-border bg-surface p-4">
+            <summary className="cursor-pointer font-serif text-xl font-semibold text-text">Where these jobs are</summary>
+            <ul className="mt-3 grid gap-x-8 gap-y-1 text-sm text-text-secondary sm:grid-cols-2">
+              {s.topStates.map((st) => (
+                <li key={st.state} className="flex justify-between gap-4">
+                  <span>{st.state}</span>
+                  <span className="text-text-muted">{st.n}</span>
+                </li>
+              ))}
+              {s.remoteShare > 0 && (
+                <li className="flex justify-between gap-4">
+                  <span>Remote</span>
+                  <span className="text-text-muted">{Math.round(s.remoteShare * s.count)}</span>
+                </li>
+              )}
+            </ul>
+          </details>
+        )}
+        {!state && states && states.length > 0 && (
+          <details className="mt-10 rounded-card border border-border bg-surface p-4">
+            <summary className="cursor-pointer font-serif text-xl font-semibold text-text">{role.title} jobs by state ({states.length})</summary>
             <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {states.map((st) => (
                 <li key={st.code}>
@@ -168,7 +178,7 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         )}
         {country && related && (related.countries.length > 0 || related.roles.length > 0) && (
           <section className="mt-10 grid gap-6 sm:grid-cols-2">
@@ -205,8 +215,8 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
           </section>
         )}
         {!state && !country && countries && countries.length > 0 && (
-          <section className="mt-10">
-            <h2 className="font-serif text-2xl font-semibold text-text">{role.title} jobs open to people outside the US</h2>
+          <details className="mt-4 rounded-card border border-border bg-surface p-4">
+            <summary className="cursor-pointer font-serif text-xl font-semibold text-text">{role.title} jobs open to people outside the US ({countries.length})</summary>
             <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {countries.map((c) => (
                 <li key={c.slug}>
@@ -217,7 +227,7 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         )}
         {(state || country) && (
           <p className="mt-10 text-sm text-text-muted">

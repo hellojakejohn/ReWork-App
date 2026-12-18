@@ -57,6 +57,21 @@ export const ROLES: RoleDef[] = [
 ]
 
 export const MIN_ROLE_JOBS = 8
+export const MIN_ROLE_EMPLOYERS = 3
+/** A nationwide role page where one employer holds more than this share is really that employer's page (Domino's is 99% of "Delivery Driver"). */
+export const MAX_ROLE_TOP_SHARE = 0.9
+
+/** Enough jobs, enough employers, and no one employer over MAX_ROLE_TOP_SHARE. The hub and the page both use this, so their counts agree. */
+export function roleQualifies(companies: string[]): boolean {
+  if (companies.length < MIN_ROLE_JOBS) return false
+  const per = new Map<string, number>()
+  for (const c of companies) {
+    const k = c.trim().toLowerCase()
+    per.set(k, (per.get(k) ?? 0) + 1)
+  }
+  if (per.size < MIN_ROLE_EMPLOYERS) return false
+  return Math.max(...per.values()) / companies.length <= MAX_ROLE_TOP_SHARE
+}
 
 export function roleBySlug(slug: string): RoleDef | null {
   return ROLES.find((r) => r.slug === slug) ?? null

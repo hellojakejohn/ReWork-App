@@ -1,7 +1,7 @@
 // DB reads for the public role pages, cached for 6 hours (the pull runs once a day).
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { MIN_ROLE_JOBS, countryBySlug, countryPhrase, countryQualifies, countrySlug, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
+import { roleQualifies, countryBySlug, countryPhrase, countryQualifies, countrySlug, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
 import { publicSource } from '@/lib/feed/sources'
 import { COUNTRY_CODES, openTo, openToPerson } from '@/lib/feed/region'
 
@@ -24,7 +24,7 @@ async function jobsFor(role: RoleDef, usState?: string): Promise<RoleJob[]> {
     where: { closedAt: null, country: { not: 'other' }, ...publicSource, ...(usState ? { usState } : {}), OR: dbTerms(role).map((t) => ({ title: { contains: t, mode: 'insensitive' as const } })) },
     select: { id: true, keywords: true, title: true, company: true, location: true, remote: true, usState: true, payLabel: true, postedAt: true, firstSeenAt: true, url: true },
     orderBy: { firstSeenAt: 'desc' },
-    take: 3000,
+    take: 10000,
   })
   return rows.filter((r) => titleInRole(r.title, role))
 }
@@ -50,7 +50,7 @@ async function loadRole(slug: string): Promise<RolePageData | null> {
   if (!role) return null
   try {
     const jobs = await jobsFor(role)
-    if (jobs.length < MIN_ROLE_JOBS) return null
+    if (!roleQualifies(jobs.map((j) => j.company))) return null
     // Dates survive the cache as strings; summarize before caching.
     const countries = (await getRoleCountryIndex().catch(() => [] as RoleCountryEntry[])).filter((x) => x.role === role.slug).sort((a, b) => b.count - a.count).map((x) => ({ name: x.name, slug: x.country, count: x.count }))
     return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString(), states: statesForRole(jobs), countries }
@@ -60,7 +60,7 @@ async function loadRole(slug: string): Promise<RolePageData | null> {
   }
 }
 
-export const getRolePage = unstable_cache(loadRole, ['role-page-v8'], { revalidate: SIX_HOURS })
+export const getRolePage = unstable_cache(loadRole, ['role-page-v9'], { revalidate: SIX_HOURS })
 
 async function loadRoleState(slug: string, stateSlugParam: string): Promise<RolePageData | null> {
   const role = roleBySlug(slug)
@@ -93,18 +93,23 @@ export const getRoleStateIndex = unstable_cache(loadStateIndex, ['role-state-ind
 
 async function loadIndex(): Promise<{ slug: string; title: string; count: number }[]> {
   // One read of every open title, then each role counted in memory.
-  let titles: string[]
+  let rows: { title: string; company: string }[]
   try {
-    titles = (await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, ...publicSource }, select: { title: true } })).map((j) => j.title)
+    rows = await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, ...publicSource }, select: { title: true, company: true } })
   } catch {
     return []
   }
-  return ROLES.map((role) => ({ slug: role.slug, title: role.title, count: titles.filter((t) => titleInRole(t, role)).length }))
-    .filter((r) => r.count >= MIN_ROLE_JOBS)
+  // Same filter and same qualify rule as the role page, so the hub count is the page count.
+  return ROLES.map((role) => {
+    const companies = rows.filter((r) => titleInRole(r.title, role)).map((r) => r.company)
+    return { slug: role.slug, title: role.title, count: companies.length, ok: roleQualifies(companies) }
+  })
+    .filter((r) => r.ok)
+    .map(({ slug, title, count }) => ({ slug, title, count }))
     .sort((a, b) => b.count - a.count)
 }
 
-export const getRoleIndex = unstable_cache(loadIndex, ['role-index-v3'], { revalidate: SIX_HOURS })
+export const getRoleIndex = unstable_cache(loadIndex, ['role-index-v4'], { revalidate: SIX_HOURS })
 
 // ---- Role x country pages (jobs outside the US) ----
 

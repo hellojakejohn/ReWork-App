@@ -43,3 +43,19 @@ describe('role x country pages', () => {
     expect(openTo('Puerto Montt, Los Lagos, Chile').countries).toEqual(['cl'])
   })
 })
+
+import { roleQualifies } from "@/lib/role-pages"
+
+describe("roleQualifies", () => {
+  const rep = (c: string, n: number) => Array.from({ length: n }, () => c)
+  it("rejects a role that is one employer (Domino's delivery drivers)", () => {
+    expect(roleQualifies([...rep("Domino's", 2969), ...rep("Carvana", 19), ...rep("Acme", 2)])).toBe(false)
+  })
+  it("rejects too few jobs or employers", () => {
+    expect(roleQualifies(rep("A", 5))).toBe(false)
+    expect(roleQualifies([...rep("A", 6), ...rep("B", 6)])).toBe(false)
+  })
+  it("accepts a spread of employers", () => {
+    expect(roleQualifies([...rep("A", 6), ...rep("B", 5), ...rep("C", 4)])).toBe(true)
+  })
+})
