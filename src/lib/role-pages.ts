@@ -3,6 +3,7 @@
 // isn't shown. Pure helpers here; the DB read lives in role-pages-server.ts.
 import { payFromText } from '@/lib/pay'
 import { stateName, US_STATE_CODES } from '@/lib/feed/prefilter'
+import { COUNTRY_CODES, countryName } from '@/lib/feed/region'
 
 export interface RoleDef {
   slug: string
@@ -257,4 +258,57 @@ export function statesForRole(jobs: { usState: string | null; company: string }[
     .filter(([, companies]) => stateQualifies(companies))
     .map(([code, companies]) => ({ code, slug: stateSlug(code)!, name: STATE_NAMES[code], count: companies.length }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
+// Role x country pages (/jobs/[role]/[country]), for jobs outside the US. A page exists only
+// when at least MIN_COUNTRY_JOBS open jobs name that country themselves (so it's never a copy
+// of the "open worldwide" list every country shares), from at least 2 employers, with no one
+// employer over MAX_COUNTRY_TOP_SHARE. Jobs open to the whole world or the country's region
+// ("Remote, EMEA") are added to the list and the count, after the ones in the country.
+export const MIN_COUNTRY_JOBS = 5
+export const MIN_COUNTRY_EMPLOYERS = 2
+export const MAX_COUNTRY_TOP_SHARE = 0.8
+
+const COUNTRY_LABEL: Record<string, string> = { cz: 'Czechia', gb: 'the United Kingdom', ae: 'the UAE', kr: 'South Korea' }
+const COUNTRY_PLAIN: Record<string, string> = { cz: 'Czechia', gb: 'United Kingdom', ae: 'UAE', kr: 'South Korea', tr: 'Turkey' }
+
+/** "ng" -> "Nigeria", "gb" -> "United Kingdom". */
+export function countryTitle(code: string): string {
+  return COUNTRY_PLAIN[code] ?? countryName(code)
+}
+
+/** "ng" -> "nigeria", "gb" -> "united-kingdom". */
+export function countrySlug(code: string): string | null {
+  if (!COUNTRY_CODES.includes(code)) return null
+  return countryTitle(code).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')
+}
+
+/** "nigeria" -> { code: "ng", name: "Nigeria" }. */
+export function countryBySlug(slug: string): { code: string; name: string } | null {
+  const code = COUNTRY_CODES.find((c) => countrySlug(c) === slug)
+  return code ? { code, name: countryTitle(code) } : null
+}
+
+/** Phrase for text like "jobs open to ..." ("the UAE", "Nigeria"). */
+export function countryPhrase(code: string): string {
+  return COUNTRY_LABEL[code] ?? countryTitle(code)
+}
+
+/** Enough jobs in the country itself, from enough employers, none dominant. */
+export function countryQualifies(companies: string[]): boolean {
+  if (companies.length < MIN_COUNTRY_JOBS) return false
+  const per = new Map<string, number>()
+  for (const c of companies) {
+    const k = c.trim().toLowerCase()
+    per.set(k, (per.get(k) ?? 0) + 1)
+  }
+  if (per.size < MIN_COUNTRY_EMPLOYERS) return false
+  return Math.max(...per.values()) / companies.length <= MAX_COUNTRY_TOP_SHARE
+}
+
+export interface RoleCountry {
+  code: string
+  slug: string
+  name: string
+  count: number
 }

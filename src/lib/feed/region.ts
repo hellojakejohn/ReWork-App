@@ -80,6 +80,8 @@ const COUNTRIES: Country[] = [
   { code: 'cl', regions: ['latam', 'americas'], names: ['chile', 'santiago'] },
 ]
 
+/** Country codes we recognise in a location (not the US). */
+export const COUNTRY_CODES: string[] = COUNTRIES.map((c) => c.code)
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]))
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const NAME_RE = COUNTRIES.map((c) => ({ code: c.code, re: new RegExp(`(?<![\\p{L}])(?:${c.names.map(esc).join('|')})(?![\\p{L}])`, 'iu') }))
@@ -87,8 +89,8 @@ const US_WORDS = /\b(united states|usa|us)\b|\bu\.s\.(a\.)?/i
 
 /** The countries a location names (not the US). "Remote in US, Remote in Canada" -> ["ca"]. */
 function namedCountries(location: string): string[] {
-  // "New Mexico", "New England" and "Georgia" are US places, not Mexico or England.
-  const text = location.replace(/\bnew (mexico|england|south wales)\b/gi, ' ')
+  // "New Mexico", "New England" and "Georgia" are US places, not Mexico or England; "Los Lagos" is in Chile, not Lagos.
+  const text = location.replace(/\bnew (mexico|england|south wales)\b|\blos lagos\b/gi, ' ')
   return NAME_RE.filter(({ re }) => re.test(text)).map(({ code }) => code)
 }
 
