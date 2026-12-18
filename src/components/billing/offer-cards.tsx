@@ -113,7 +113,7 @@ export function OfferCards({ access, compact = false, returnTo, from }: OfferCar
           </div>
         )
       })}
-      {access && !subscribed && !onPass && (
+      {!subscribed && !onPass && (
         <div className="flex flex-col items-center justify-between gap-3 rounded-card border border-border p-4 sm:col-span-2 sm:flex-row">
           <p className="text-sm text-text-secondary">
             <span className="font-semibold text-text">Just need a quick push?</span> {PRICING.sprint.headline}
@@ -125,10 +125,14 @@ export function OfferCards({ access, compact = false, returnTo, from }: OfferCar
             loading={pending === "sprint"}
             onClick={() => {
               if (from === "sheet_limit") reportNudge("limit_sheet", "click")
+              if (!access) {
+                window.location.href = `/auth/signin?callbackUrl=${encodeURIComponent(returnTo || "/pricing")}`
+                return
+              }
               void run("sprint", () => startCheckout("sprint", returnTo, from))
             }}
           >
-            {pending !== "sprint" && `Get 2 weeks for ${PRICING.sprint.amount}`}
+            {pending !== "sprint" && (access ? `Get 2 weeks for ${PRICING.sprint.amount}` : `Sign in for 2 weeks (${PRICING.sprint.amount})`)}
           </Button>
         </div>
       )}
