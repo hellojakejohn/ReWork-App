@@ -12,7 +12,7 @@ export function ExampleView({ example, picked, onToggle, public: isPublic = fals
           <p className="font-serif text-xl font-medium text-text">{example.jobTitle}</p>
           {from != null && to != null && (
             <p className="rounded-full bg-sage px-3 py-1 text-sm font-semibold text-text">
-              Job match {from}% <span aria-hidden>→</span> <span className="sr-only">to</span> {to}%
+              Fit {from}% <span aria-hidden>→</span> <span className="sr-only">to</span> {to}%
             </p>
           )}
         </div>
@@ -39,7 +39,7 @@ export function ExampleView({ example, picked, onToggle, public: isPublic = fals
         <p className="font-semibold text-text">{example.jobTitle}</p>
         {from != null && to != null && (
           <p className="text-sm text-text-secondary">
-            Keyword match {from}% → <span className="font-bold text-success">{to}%</span>
+            Fit {from}% → <span className="font-bold text-success">{to}%</span>
           </p>
         )}
       </div>

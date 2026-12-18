@@ -1,3 +1,4 @@
+import { withFitBase } from '@/lib/fit-server'
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
@@ -63,7 +64,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       masters: resumes.map(toMasterDTO),
-      applications: applications.map(toApplicationSummary),
+      applications: (await withFitBase(applications)).map(toApplicationSummary),
       quota: quotaDTO(quota),
       coverLetterQuota: quotaDTO(coverLetterQuota),
     })

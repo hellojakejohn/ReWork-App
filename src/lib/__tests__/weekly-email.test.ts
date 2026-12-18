@@ -117,34 +117,32 @@ const JOB: WeeklyJob = {
   payLabel: '$60k',
   score: 62,
   reach: 74,
-  keywordScore: 24,
-  keywordReach: 38,
   present: ['Scheduling', 'Inventory'],
   tailorUrl: 'https://rework.careers/dashboard?match=m1',
 }
 
 describe('the emails', () => {
   it('weekly: subject, escaped jobs, the tape, lift line, follow-ups, footer', () => {
-    const e = weeklyEmail({ firstName: 'Jake', jobs: [JOB, { ...JOB, title: 'Second', reach: 63, keywordReach: 25 }], checked: 33_412, added: 2_841, followUpsDue: 2, trackerUrl: 'https://t', dashboardUrl: 'https://d' }, FOOTER)
+    const e = weeklyEmail({ firstName: 'Jake', jobs: [JOB, { ...JOB, title: 'Second', reach: 63 }], checked: 33_412, added: 2_841, followUpsDue: 2, trackerUrl: 'https://t', dashboardUrl: 'https://d' }, FOOTER)
     expect(e.subject).toBe('Your measurements this week: 2 new jobs that fit')
     expect(e.html).toContain('Ops &lt;Coordinator&gt;')
     expect(e.html).toContain('Acme &amp; Co')
     expect(e.html).not.toContain('<Coordinator>')
     expect(e.html).toContain('62%')
-    expect(e.html).toContain('Tailoring lifts the keyword match from 24% to 38%.')
-    expect(e.html.match(/Tailoring lifts/g)).toHaveLength(1) // +1 keyword point is under +3
+    expect(e.html).toContain('Tailoring lifts it from 62% to 74%.')
+    expect(e.html.match(/Tailoring lifts/g)).toHaveLength(1) // +1 point is under +3
     expect(e.html).toContain('We checked 33,412 open jobs against your resume, 2,841 of them new this week.')
     expect(e.html).toContain('2 follow-ups due.')
     expect(e.html).toContain(FOOTER.unsubscribeUrl)
     expect(e.html).toContain(esc(FOOTER.mailingAddress))
     expect(e.text).toContain('Tailor for this job: https://rework.careers/dashboard?match=m1')
     expect(e.text).toContain(FOOTER.mailingAddress)
-    expect(e.preheader).toBe('Ops <Coordinator> at Acme & Co, 62% match, and 1 more.')
+    expect(e.preheader).toBe('Ops <Coordinator> at Acme & Co, 62% fit, and 1 more.')
   })
   it('weekly: one job reads right', () => {
     expect(weeklySubject(1)).toBe('Your measurements this week: 1 new job that fit')
     const e = weeklyEmail({ firstName: null, jobs: [JOB], checked: 900, followUpsDue: 0, trackerUrl: 't', dashboardUrl: 'd' }, FOOTER)
-    expect(e.preheader).toBe('Ops <Coordinator> at Acme & Co, 62% match.')
+    expect(e.preheader).toBe('Ops <Coordinator> at Acme & Co, 62% fit.')
     expect(e.html).not.toContain('follow-up')
     expect(e.html).toContain('Hi,')
   })

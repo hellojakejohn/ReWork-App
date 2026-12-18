@@ -348,12 +348,12 @@ async function postJson(url: string, body: unknown): Promise<Response> {
   return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
 }
 
-export async function checkFit(resumeId: string, job: JobDraft): Promise<{ ok: true; keywords: string[]; coverage: FitCoverage } | Failure> {
+export async function checkFit(resumeId: string, job: JobDraft): Promise<{ ok: true; keywords: string[]; coverage: FitCoverage; base?: number } | Failure> {
   try {
     const res = await postJson(`/api/resumes/${resumeId}/skill-check`, { title: job.title, company: job.company, description: job.description, matchId: job.matchId })
     if (!res.ok) return failure(res, "Couldn't check this job's keywords.")
     const data = await res.json()
-    return { ok: true, keywords: data.keywords ?? [], coverage: data.coverage }
+    return { ok: true, keywords: data.keywords ?? [], coverage: data.coverage, base: typeof data.base === "number" ? data.base : undefined }
   } catch {
     return NETWORK
   }
@@ -478,8 +478,6 @@ export interface FeedMatchDTO {
   /** What tailoring can honestly reach (its words plus what it shows in other words). */
   reach: number
   /** The keyword match the Tailor card and Result show: now, and where a tailor takes it. Same scale as the real result. */
-  keywordScore: number
-  keywordReach: number
   /** Strong / Good / Stretch (older lists may not have it). */
   fit?: "Strong" | "Good" | "Stretch"
   savedAt: string | null

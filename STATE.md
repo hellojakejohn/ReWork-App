@@ -53,6 +53,7 @@ Jakob Johnson (individual, Saint Paul, MN). Contact support@rework.careers (Impr
   one future-openings hit (a real GitLab pipeline ad), no agency hits.
 
 - Auto tailor (Dec 17 2026, `src/lib/auto-tailor.ts`): a new user's FIRST match run, top match Strong (80+ blended), full post (not an Adzuna preview): one background tailor as a gift. Does not use the free monthly tailor; logs `auto_tailored` (not `tailored`); cost counts on the user's AI cap; skipped when the cap is paused/downgraded. Claim = `auto_tailor_started` event (once per user ever, never cleared, no retries). The matches card says "We tailored your resume for this one, see it" and opens `/dashboard?application=<id>`. Events: auto_tailor_started / auto_tailored / auto_tailor_failed / auto_tailor_shown / auto_tailor_opened. No migration.
+- One percentage (Dec 18 2026): the fit % (title 35 + level 15 + skills 50, cap 97; `fitBase`/`fitFrom` in `src/lib/feed/match-reasons.ts`, `src/lib/fit.ts`) is the only number shown: match cards, forecast, Tailor step, Result tag, lists, weekly email. Tailors save `categoryScores.fitBase`; older rows get it filled on first list load (`src/lib/fit-server.ts`) or worked out from the master snapshot. Keyword detail is a plain line, not a second %. Exceptions: public /fit (no title or level, keyword share only) and /proof (average keyword match).
 
 ## Tech stack
 Next.js 15.5 (App Router), TypeScript, Tailwind, Radix UI, Prisma 6.8.2 on Supabase Postgres

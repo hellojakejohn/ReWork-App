@@ -65,10 +65,10 @@ export function RecentDrawer({
                 <p className="truncate text-xs text-text-muted">{a.company}</p>
                 <p className="mt-1 flex justify-between text-xs text-text-muted">
                   <span>{new Date(a.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
-                  {a.coverageAfter !== null && (
+                  {a.fitAfter !== null && (
                     <span>
-                      {(a.coverageStart ?? a.coverageBefore) !== null ? `${a.coverageStart ?? a.coverageBefore}% → ` : ""}
-                      <span className="text-success">{a.coverageAfter}%</span> keywords
+                      {(a.fitStart ?? a.fitBefore) !== null ? `${a.fitStart ?? a.fitBefore}% → ` : ""}
+                      <span className="text-success">{a.fitAfter}%</span> fit
                     </span>
                   )}
                 </p>

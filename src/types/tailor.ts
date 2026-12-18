@@ -128,6 +128,8 @@ export interface TailorCategoryScores {
    * measures from here, so gains from the skill check count.
    */
   keywordCoverageStart?: number
+  /** Title + level points of the fit % (src/lib/fit.ts), so every screen shows the same fit. */
+  fitBase?: number
 }
 
 // One rewritten bullet (or the summary) as shown in the Changes tab. `before` is the master

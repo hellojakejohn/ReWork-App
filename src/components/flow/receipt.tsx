@@ -50,7 +50,7 @@ export function ReceiptCard({
 }) {
   const row = "flex items-baseline justify-between gap-3 border-b border-[#2b2a25]/70 py-1 text-[13px]"
   const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-  const m = receipt.match
+  const m = receipt.fit
   return (
     <section aria-labelledby="receipt-title" className="alt-tag relative mx-auto w-full max-w-[22rem] pt-14 shadow-lg">
       <span aria-hidden className="alt-tag-hole" />
@@ -94,7 +94,7 @@ export function ReceiptCard({
             </div>
             <p className="mt-1.5 text-[11px] opacity-70">
               {m.after > m.before
-                ? "Words from the job your resume uses, top skills counting most. Only what you really have counts."
+                ? "Title, level and the words from the job your resume uses, top skills counting most. Only what you really have counts."
                 : "Your resume already says what it honestly can for this job. Tailoring only rewords what you have, so the fit moves when you add real skills."}
             </p>
           </div>

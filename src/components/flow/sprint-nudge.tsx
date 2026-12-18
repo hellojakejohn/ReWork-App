@@ -8,7 +8,7 @@ import { Zap } from "lucide-react"
 import { PRICING } from "@/lib/plans"
 import { reportNudge } from "@/lib/upgrade-nudge"
 
-export const STRONG_MATCH = 70
+export const STRONG_MATCH = 80
 
 export function SprintNudge({ applicationId, score, onUpgrade }: { applicationId: string; score: number; onUpgrade: (reason?: string) => void }) {
   useEffect(() => {
@@ -25,7 +25,7 @@ export function SprintNudge({ applicationId, score, onUpgrade }: { applicationId
     <div className="flex items-start gap-3 rounded-card border border-border bg-surface p-3 text-sm">
       <Zap className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent-strong" aria-hidden />
       <p className="text-text-secondary">
-        <span className="font-semibold text-text">{score}% match. Worth applying to more like it.</span> 2 weeks of Pro is {PRICING.sprint.amount}, once, nothing to cancel.{" "}
+        <span className="font-semibold text-text">{score}% fit. Worth applying to more like it.</span> 2 weeks of Pro is {PRICING.sprint.amount}, once, nothing to cancel.{" "}
         <button
           type="button"
           className="font-semibold text-text underline underline-offset-2"

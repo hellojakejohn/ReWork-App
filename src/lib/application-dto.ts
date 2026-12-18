@@ -10,6 +10,7 @@ import { buildTailorInput, type MasterResume } from '@/lib/tailor'
 import { coverageReport } from '@/lib/keyword-coverage'
 import { outputWithDecisions } from '@/lib/tailor-changes'
 import { payFromText } from '@/lib/pay'
+import { fitBaseFromMaster, fitFrom } from '@/lib/fit'
 
 export interface ApplicationSummaryDTO {
   id: string
@@ -22,6 +23,10 @@ export interface ApplicationSummaryDTO {
   coverageAfter: number | null
   /** Before the skill check added the user's answers; null when it added none or wasn't recorded. */
   coverageStart: number | null
+  /** The fit % (title + level + keywords, src/lib/fit.ts): the one number shown. Null when unknown. */
+  fitBefore: number | null
+  fitAfter: number | null
+  fitStart: number | null
 }
 
 /** One card on the tracker. */
@@ -71,9 +76,24 @@ interface ApplicationRowLike {
   coverLetterUpdatedAt?: Date | null
 }
 
+/** Title + level points: stored at tailor time, else worked out from the master snapshot. */
+function baseOf(row: ApplicationRowLike, scores: Partial<TailorCategoryScores> | null): number | null {
+  if (typeof scores?.fitBase === 'number') return scores.fitBase
+  return fitBaseFromMaster(row.jobTitle, row.originalContent)
+}
+
+const fitOrNull = (base: number | null, keywords: number | null) => (base === null || keywords === null ? null : fitFrom(base, keywords))
+
 export function toApplicationSummary(row: ApplicationRowLike): ApplicationSummaryDTO {
   const scores = (row.categoryScores ?? null) as Partial<TailorCategoryScores> | null
+  const base = baseOf(row, scores)
+  const before = typeof scores?.keywordCoverageMaster === 'number' ? scores.keywordCoverageMaster : null
+  const after = typeof scores?.keywordCoverageTailored === 'number' ? scores.keywordCoverageTailored : row.matchScore
+  const start = typeof scores?.keywordCoverageStart === 'number' ? scores.keywordCoverageStart : null
   return {
+    fitBefore: fitOrNull(base, before),
+    fitAfter: fitOrNull(base, after),
+    fitStart: fitOrNull(base, start),
     id: row.id,
     resumeId: row.resumeId,
     jobTitle: row.jobTitle,
@@ -139,11 +159,15 @@ function withKeywords(
   // The skill check's starting point counts only while it is still below the master's.
   const hasStart =
     summary.coverageStart !== null && k.coverageBefore !== null && summary.coverageStart < k.coverageBefore && Array.isArray(report.presentStart)
+  const base = baseOf(row, (row.categoryScores ?? null) as Partial<TailorCategoryScores> | null)
   return {
     ...summary,
     coverageBefore: k.coverageBefore,
     coverageAfter: k.coverageAfter,
     coverageStart: hasStart ? summary.coverageStart : null,
+    fitBefore: fitOrNull(base, k.coverageBefore),
+    fitAfter: fitOrNull(base, k.coverageAfter),
+    fitStart: hasStart ? fitOrNull(base, summary.coverageStart) : null,
     jobDescription: row.jobDescription ?? '',
     jobLocation: report.jobLocation ?? '',
     tailored: masterToParsed((row.optimizedStructured ?? {}) as Record<string, unknown>),

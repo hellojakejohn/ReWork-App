@@ -11,6 +11,10 @@ export interface ReceiptInput {
   coverageAfter: number | null
   /** Before the skill check added the user's answers to the master; null when none were. */
   coverageStart?: number | null
+  /** The same three on the fit % scale (src/lib/fit.ts), when the base is known. */
+  fitBefore?: number | null
+  fitAfter?: number | null
+  fitStart?: number | null
   warnings: FactGuardWarning[]
 }
 
@@ -33,10 +37,11 @@ export function startingPoint(
 }
 
 /** The "before" the receipt measures from: the start when recorded, else the master snapshot. */
-function before(input: ReceiptInput): Pick<ReceiptInput, 'keywords' | 'coverageBefore'> {
+function before(input: ReceiptInput): Pick<ReceiptInput, 'keywords' | 'coverageBefore' | 'fitBefore'> {
   if (typeof input.coverageStart !== 'number' || !input.keywords.presentStart) return input
   return {
     coverageBefore: input.coverageStart,
+    fitBefore: input.fitStart ?? input.fitBefore ?? null,
     keywords: { presentBefore: input.keywords.presentStart, presentAfter: input.keywords.presentAfter },
   }
 }
@@ -59,6 +64,8 @@ export interface LeftOutClaim {
 export interface Receipt {
   /** Share of the job's keywords the master covered, then the tailored resume. Null for older results. */
   match: { before: number; after: number } | null
+  /** The fit % the user sees (title + level + keywords), before and after. Null when the job's title/level base isn't known. */
+  fit: { before: number; after: number } | null
   kept: number
   /** Job keywords the tailored resume covers that the master didn't. Null for results saved before coverage was recorded. */
   keywordsAdded: number | null
@@ -123,8 +130,13 @@ export function buildReceipt(input: ReceiptInput): Receipt {
     added !== null && from.coverageBefore !== null && input.coverageAfter !== null
       ? { before: from.coverageBefore, after: input.coverageAfter }
       : null
+  const fit =
+    added !== null && typeof from.fitBefore === 'number' && typeof input.fitAfter === 'number'
+      ? { before: from.fitBefore, after: input.fitAfter }
+      : null
   return {
     match,
+    fit,
     kept: input.changes.filter((c) => c.status === 'accepted').length,
     keywordsAdded: added === null ? null : added.length,
     keywordsAddedList: added ?? [],

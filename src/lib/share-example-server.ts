@@ -28,8 +28,8 @@ export async function exampleFor(userId: string, applicationId: string, opts: { 
   const source: ShareSource = {
     jobTitle: detail.jobTitle,
     company: detail.company,
-    coverageBefore: detail.coverageStart ?? detail.coverageBefore,
-    coverageAfter: detail.coverageAfter,
+    coverageBefore: detail.fitAfter !== null ? (detail.fitStart ?? detail.fitBefore) : (detail.coverageStart ?? detail.coverageBefore),
+    coverageAfter: detail.fitAfter ?? detail.coverageAfter,
     resumes,
     changes: detail.changes.map((c) => ({ id: c.id, before: c.before, after: c.after, status: c.status })),
   }
