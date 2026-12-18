@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { PRICING } from '@/lib/plans'
 import type { EventName } from '@/lib/track'
+import { fieldOfTitle } from '@/lib/field-of-title'
 
 export type WindowDays = 7 | 30
 export const isWindowDays = (v: number): v is WindowDays => v === 7 || v === 30
@@ -21,6 +22,8 @@ export interface AnalyticsReport {
   funnel: FunnelStep[]
   /** Signups in the window by where they came from (src/lib/signup-source.ts), and how far each got. */
   signupsBySource: SourceRow[]
+  /** The same cohort grouped by the field of the first target title (src/lib/field-of-title.ts); "source" holds the field name. */
+  signupsByField: SourceRow[]
   recentErrors: { at: string; name: string; feature: string; kind: string; ms: number | null }[]
   errorsByKind: { feature: string; kind: string; count: number }[]
   spendByDay: { day: string; calls: number; tokensIn: number; tokensOut: number; costUsd: number }[]
@@ -236,6 +239,17 @@ export async function analyticsReport(days: WindowDays, now = new Date()): Promi
     tailoredUsers,
     paidUsers
   )
+  // Field = the field of each user's first target title (FeedPrefs, newest resume first).
+  const prefs = cohort.length
+    ? await prisma.feedPrefs.findMany({ where: { userId: { in: cohort } }, orderBy: { updatedAt: 'desc' }, select: { userId: true, targetTitles: true } })
+    : []
+  const fieldOf = new Map<string, string>()
+  for (const p of prefs) if (!fieldOf.has(p.userId) && p.targetTitles[0]) fieldOf.set(p.userId, fieldOfTitle(p.targetTitles[0]))
+  const signupsByField = signupSourceRows(
+    signups.map((s) => ({ userId: s.userId as string, props: { source: fieldOf.get(s.userId as string) ?? 'No target title yet' } })),
+    tailoredUsers,
+    paidUsers
+  )
   // "2nd tailor": cohort users with 2+ tailored events (the repeat-use signal).
   const secondTailorUsers =
     cohort.length === 0
@@ -308,6 +322,7 @@ export async function analyticsReport(days: WindowDays, now = new Date()): Promi
     counts,
     funnel,
     signupsBySource,
+    signupsByField,
     recentErrors: errors.slice(0, 25).map((e) => ({ at: e.createdAt.toISOString(), name: e.name, ...describe(e) })),
     errorsByKind: [...byKind.values()].sort((a, b) => b.count - a.count),
     spendByDay,
