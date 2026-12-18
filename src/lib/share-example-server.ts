@@ -73,6 +73,7 @@ async function loadApproved(): Promise<PublicShare[]> {
 export const getApprovedShares = unstable_cache(loadApproved, ['share-examples-approved-v1'], { revalidate: 600 })
 
 export interface AdminShare extends PublicShare {
+  userId: string | null
   approved: boolean
   createdAt: string
 }
@@ -81,7 +82,7 @@ export async function listSharesForAdmin(): Promise<AdminShare[]> {
   const rows = await prisma.event.findMany({ where: { name: NAME }, orderBy: { createdAt: 'desc' }, take: 100 })
   return rows.flatMap((r) => {
     const p = asProps(r.props)
-    return p.example ? [{ ...p.example, id: r.id, approved: p.approved === true, createdAt: r.createdAt.toISOString() }] : []
+    return p.example ? [{ ...p.example, id: r.id, userId: r.userId, approved: p.approved === true, createdAt: r.createdAt.toISOString() }] : []
   })
 }
 
@@ -90,4 +91,16 @@ export async function setShareApproved(id: string, approved: boolean): Promise<b
   if (!row) return false
   await prisma.event.update({ where: { id }, data: { props: { ...asProps(row.props), approved } as unknown as Prisma.InputJsonObject } })
   return true
+}
+
+/** Remove entries for good (a reject or a clear). */
+export async function dismissShares(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0
+  return (await prisma.event.deleteMany({ where: { id: { in: ids }, name: NAME } })).count
+}
+
+/** Every entry that isn't live. */
+export async function pendingShareIds(): Promise<string[]> {
+  const rows = await prisma.event.findMany({ where: { name: NAME }, select: { id: true, props: true } })
+  return rows.filter((r) => asProps(r.props).approved !== true).map((r) => r.id)
 }

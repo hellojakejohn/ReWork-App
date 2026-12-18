@@ -53,6 +53,7 @@ async function loadApproved(): Promise<PublicTestimonial[]> {
 export const getApprovedTestimonials = unstable_cache(loadApproved, ['testimonials-approved-v1'], { revalidate: 600 })
 
 export interface AdminTestimonial extends PublicTestimonial {
+  userId: string | null
   approved: boolean
   createdAt: string
 }
@@ -63,6 +64,7 @@ export async function listTestimonialsForAdmin(): Promise<AdminTestimonial[]> {
     const p = asProps(r.props)
     return {
       id: r.id,
+      userId: r.userId,
       before: p.before ?? '',
       text: p.text ?? '',
       result: p.result ?? '',
@@ -80,4 +82,16 @@ export async function setTestimonialApproved(id: string, approved: boolean): Pro
   if (!row) return false
   await prisma.event.update({ where: { id }, data: { props: { ...asProps(row.props), approved } as Prisma.InputJsonObject } })
   return true
+}
+
+/** Remove one entry for good (a reject or a clear). The person can send a new one. */
+export async function dismissTestimonials(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0
+  return (await prisma.event.deleteMany({ where: { id: { in: ids }, name: NAME } })).count
+}
+
+/** Every entry that isn't live. */
+export async function pendingTestimonialIds(): Promise<string[]> {
+  const rows = await prisma.event.findMany({ where: { name: NAME }, select: { id: true, props: true } })
+  return rows.filter((r) => asProps(r.props).approved !== true).map((r) => r.id)
 }
