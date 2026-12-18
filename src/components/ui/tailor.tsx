@@ -4,7 +4,7 @@
 // running stitch while something works, and the stitched (dashed) edge for "pattern piece"
 // panels. Colors come from the brand tokens (--tape in globals.css); motion respects
 // reduced motion (the global rule in globals.css stops it).
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { cn } from "@/lib/utils"
 
 /** A dashed, sewn-looking edge for panels people fill in. */
@@ -70,13 +70,23 @@ export function TapeMeasure({
   )
 }
 
-/** A needle sewing a seam, for "working on it": thread draws in behind the needle, then repeats. */
+// The seam the needle sews: it dips in and out of the cloth every 24px, so the thread it
+// leaves is the same zigzag, drawn as a running stitch (dashes) and revealed in step with it.
+const SEAM = "M8.7 14 L32.7 11 L56.7 17 L80.7 11 L104.7 17 L128.7 11 L152.7 17 L176.7 11 L200.7 14"
+
+/** A needle sewing a seam, for "working on it": the thread follows the needle's dips as a running stitch, then repeats. */
 export function Stitching({ label, className }: { label: string; className?: string }) {
+  const mask = useId()
   return (
     <div className={cn("flex items-center gap-3 text-sm text-text-muted", className)} role="status">
       <svg viewBox="0 0 240 28" className="h-7 w-40 shrink-0 sm:w-60" aria-hidden>
-        <line x1="0" y1="14" x2="240" y2="14" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" strokeDasharray="8 6" />
-        <line x1="8" y1="14" x2="200" y2="14" stroke="rgb(var(--accent))" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="8 6" className="fit-sew-thread" style={{ strokeDasharray: "240" }} />
+        <line x1="0" y1="14" x2="240" y2="14" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.5" strokeDasharray="3 5" />
+        <defs>
+          <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="28">
+            <path d={SEAM} pathLength={8} fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" className="fit-sew-reveal" />
+          </mask>
+        </defs>
+        <path d={SEAM} fill="none" stroke="rgb(var(--accent))" strokeWidth="2" strokeLinecap="round" strokeDasharray="5 3.5" mask={`url(#${mask})`} />
         <g className="fit-needle">
           <line x1="2" y1="4" x2="14" y2="22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           <ellipse cx="3.5" cy="6.5" rx="1" ry="2" transform="rotate(-30 3.5 6.5)" fill="none" stroke="currentColor" strokeWidth="1" />

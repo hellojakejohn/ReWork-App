@@ -11,6 +11,7 @@ import { listMatches, loadPrefs, matchForResume, matchLimit, readPrefs, savePref
 import { searchTitles } from '@/lib/feed/match'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
+import { loadExclude } from '@/lib/feed/filters'
 import { autoTailorState, claimAutoTailor, finishAutoTailor } from '@/lib/auto-tailor'
 
 export const runtime = 'nodejs'
@@ -28,9 +29,10 @@ async function context(resumeId: unknown) {
 
 async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.resume.findFirst>> & object) {
   const [saved, { isPro, limit }] = await Promise.all([loadPrefs(resume.id), matchLimit(userId)])
+  const exclude = await loadExclude(userId)
   const parsed = masterToParsed(resume)
   const wanted = searchTitles(parsed, { targetTitles: saved?.targetTitles ?? [], workplace: 'both' })
-  const { matches, total } = await listMatches(prisma, userId, resume.id, limit, { wanted, years: yearsOf(parsed) })
+  const { matches, total } = await listMatches(prisma, userId, resume.id, limit, { wanted, years: yearsOf(parsed) }, exclude)
   // Never asked yet: suggest their latest title, so one tap confirms it.
   const suggested = searchTitles(parsed, { targetTitles: [], workplace: 'both' })
   return {
@@ -42,6 +44,7 @@ async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.res
     total,
     limit,
     isPro,
+    filters: { exclude },
     autoTailor: await autoTailorState(userId, resume.id).catch(() => null),
   }
 }

@@ -120,6 +120,8 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     jobicy: m.job.source === 'jobicy',
     score: blendedFit(m.score, why1(m)),
     reach: Math.max(blendedFit(m.score, why1(m)), blendedFit(Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])), why1(m))),
+    keywordScore: m.score,
+    keywordReach: Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])),
     fit: fitLabel(blendedFit(m.score, why1(m))),
     present: m.present,
     why: who ? matchWhyText(matchWhy(m.job.title, m, who.wanted, who.years)) : undefined,
