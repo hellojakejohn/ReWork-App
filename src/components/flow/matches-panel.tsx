@@ -7,13 +7,15 @@ import { ADZUNA_HOME, ADZUNA_LABEL, ADZUNA_LABEL_MIN } from '@/lib/feed/adzuna-l
 import { creditOf } from '@/lib/feed/himalayas-label'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
-import { Banknote, Bookmark, BookmarkCheck, Clock, Loader2, MapPin, RefreshCw, Search, Sparkles, X } from "lucide-react"
+import { Banknote, Bookmark, BookmarkCheck, Clock, Loader2, MapPin, RefreshCw, Ruler, Sparkles, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Segmented } from "@/components/ui/segmented"
 import { cn, skillLabel } from "@/lib/utils"
 import { usState } from "@/lib/feed/prefilter"
 import { matchAgeNote } from "@/lib/job-checks"
-import { findMatches, loadFeed, markMatch, openMatch, saveExcludeWords, type FeedDTO, type FeedMatchDTO, type JobDraft, type Workplace } from "./api"
+import { findMatches, loadFeed, logFitting, markMatch, openMatch, saveExcludeWords, type FeedDTO, type FeedMatchDTO, type FittingAnswers, type JobDraft, type Workplace } from "./api"
+import { Fitting, type FittingValues } from "./fitting"
+import { capture } from "@/lib/client-track"
+import type { Level } from "@/lib/feed/fitting-shared"
 import { ErrorNote, StageList, inputClass } from "./ui"
 import { TapeMeasure } from "@/components/ui/tailor"
 import { SkillDemandCard } from "./gap-plans"
@@ -102,12 +104,6 @@ function useSearchStage(running: boolean): string | null {
   }, [running])
   return stage
 }
-
-const WORKPLACE_OPTIONS: { id: Workplace; label: string }[] = [
-  { id: "both", label: "Remote or near me" },
-  { id: "remote", label: "Remote" },
-  { id: "near", label: "Near me" },
-]
 
 function placeLabel(workplace: Workplace, home: string): string {
   // No US state on the resume: the search can only show remote jobs, so say that.
@@ -206,7 +202,7 @@ export function MatchesPanel({
   const [feed, setFeed] = useState<FeedDTO | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [asking, setAsking] = useState(false)
-  const [title, setTitle] = useState("")
+  const [titles, setTitles] = useState<string[]>([])
   const [workplace, setWorkplace] = useState<Workplace>("both")
   const [running, setRunning] = useState(false)
   const searchStage = useSearchStage(running)
@@ -231,17 +227,17 @@ export function MatchesPanel({
   }
 
   const run = useCallback(
-    async (titles: string[], place: Workplace, quiet = false) => {
+    async (titles: string[], place: Workplace, answers: FittingAnswers = {}) => {
       setRunning(true)
       setError("")
-      const r = await findMatches(resumeId, { targetTitles: titles, workplace: place })
+      const r = await findMatches(resumeId, { targetTitles: titles, workplace: place }, answers)
       setRunning(false)
       if (r.ok) {
         setFeed(r)
         setAsking(false)
       } else {
         if (r.matches) setFeed((f) => ({ ...(f as FeedDTO), ...(r as Partial<FeedDTO>) }) as FeedDTO)
-        if (!quiet) setError(r.error)
+        setError(r.error)
       }
     },
     [resumeId]
@@ -262,7 +258,7 @@ export function MatchesPanel({
       if (!live) return
       if (!r.ok) return setLoadFailed(true)
       setFeed(r)
-      setTitle(r.prefs?.targetTitles[0] ?? r.suggestedTitles[0] ?? "")
+      setTitles(r.prefs?.targetTitles ?? r.suggestedTitles)
       setWorkplace(r.prefs?.workplace ?? "both")
       setAsking(!r.prefs)
     })
@@ -333,57 +329,38 @@ export function MatchesPanel({
     if (words.length && next.length !== exclude.length) void changeExclude(next)
   }
 
+  const dismissFitting = () => {
+    setFeed((f) => (f?.fitting ? { ...f, fitting: { ...f.fitting, status: "skipped" } } : f))
+    capture("onboarding_skipped", { existing: true, banner: true })
+    logFitting({ dismiss: true })
+  }
+
   const dismiss = async (m: FeedMatchDTO) => {
     setFeed((f) => f && { ...f, matches: f.matches.filter((x) => x.id !== m.id), total: Math.max(0, f.total - 1) })
     const r = await markMatch(m.id, "dismiss")
     if (!r.ok) toast.error(r.error)
   }
 
-  // ---------- the one question ----------
+  // ---------- the fitting ----------
   if (asking && !compact) {
+    const finish = (v: FittingValues, how: "done" | "skipped") => {
+      setTitles(v.titles)
+      setWorkplace(v.workplace)
+      void run(v.titles, v.workplace, { levels: v.levels, exclude: v.exclude, fitting: how })
+    }
     return (
-      <section className="space-y-3 rounded-card border border-border bg-surface-raised p-4" aria-label="Find jobs that match you">
-        <div>
-          <p className="flex items-center gap-2 font-semibold text-text">
-            <Search className="h-4 w-4" aria-hidden /> Find jobs that match your resume
-          </p>
-          <p className="mt-1 text-sm text-text-muted">We check thousands of open jobs at real companies and rank them by your actual match. Switching careers? Type the job you want next.</p>
-        </div>
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-text-muted">What job do you want next?</span>
-          <input
-            className={inputClass}
-            value={title}
-            maxLength={80}
-            placeholder="e.g. Operations Coordinator"
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && title.trim() && void run([title.trim()], workplace)}
-          />
-        </label>
-        <Segmented label="Where" value={workplace} onChange={setWorkplace} options={WORKPLACE_OPTIONS} className="w-full sm:w-auto" />
-        {workplace !== "remote" && !usState(home) && (
-          <p className="text-xs text-text-muted">
-            Your resume doesn&apos;t say which US city and state you&apos;re in, so we&apos;ll show remote jobs. Add your city and state on the Resume card to see jobs near you too.
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => void run([title.trim()], workplace)} loading={running} disabled={!title.trim()}>
-            {!running && <Sparkles className="h-4 w-4" />} {running ? "Searching" : "Find my matches"}
-          </Button>
-          {feed.prefs && (
-            <Button variant="text" onClick={() => setAsking(false)} disabled={running}>
-              Cancel
-            </Button>
-          )}
-        </div>
-        {running && (
-          <div className="space-y-2">
-            <StageList stages={SEARCH_STAGES} current={searchStage} />
-            <p className="text-xs text-text-muted">Thousands of open jobs. This takes under a minute.</p>
-          </div>
-        )}
-        {error && <ErrorNote>{error}</ErrorNote>}
-      </section>
+      <Fitting
+        initial={{ titles, levels: (feed.fitting?.levels ?? []) as Level[], workplace, exclude }}
+        suggestedLevels={(feed.fitting?.suggestedLevels ?? []) as Level[]}
+        home={home}
+        existing={!!feed.prefs}
+        running={running}
+        stages={SEARCH_STAGES}
+        stage={searchStage}
+        error={error}
+        onFinish={finish}
+        onCancel={feed.prefs ? () => setAsking(false) : undefined}
+      />
     )
   }
   if (compact && !feed.prefs) return null
@@ -416,6 +393,22 @@ export function MatchesPanel({
           </span>
         )}
       </div>
+      {feed.prefs && feed.fitting && !feed.fitting.status && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-dashed border-border bg-surface-raised p-3 text-sm" role="note">
+          <Ruler className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
+          <p className="min-w-0 flex-1 text-text-muted">
+            <span className="font-medium text-text">Update your fitting.</span> Tell us your roles, level and what to skip, and we aim every match at that.
+          </p>
+          <span className="flex shrink-0 items-center gap-1">
+            <Button size="sm" onClick={() => (compact ? onSeeAll?.() : setAsking(true))}>
+              Update
+            </Button>
+            <Button variant="text" size="sm" onClick={dismissFitting}>
+              Not now
+            </Button>
+          </span>
+        </div>
+      )}
       {!compact && needsVisa && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
           <label className="flex items-center gap-1.5" title="Hides jobs whose post rules sponsorship out, and employers with no H-1B approvals on record">

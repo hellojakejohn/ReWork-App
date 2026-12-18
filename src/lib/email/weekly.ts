@@ -15,6 +15,8 @@ import { matchForResume } from '@/lib/feed/feed-server'
 import { isWorkplace, searchTitles } from '@/lib/feed/match'
 import { blendedFit, fitLabel, matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
 import { yearsOf } from '@/lib/feed/prefilter'
+import { loadFitting } from '@/lib/feed/fitting'
+import type { Level } from '@/lib/feed/fitting-shared'
 import { masterToParsed } from '@/lib/master-resume'
 import { getAccess } from '@/lib/entitlements'
 import { FREE_FEED_MATCHES, PASS_DAYS, PRICING } from '@/lib/plans'
@@ -78,11 +80,12 @@ async function lastActive(userIds: string[], now: Date): Promise<Map<string, Dat
 }
 
 /** What "why it fits" compares against: the titles they search for and their years, same as the dashboard. */
-async function whoFor(resumeId: string): Promise<{ wanted: string[]; years: number } | null> {
+async function whoFor(resumeId: string): Promise<{ wanted: string[]; years: number; levels: Level[] } | null> {
   const [resume, prefs] = await Promise.all([prisma.resume.findUnique({ where: { id: resumeId } }), prisma.feedPrefs.findUnique({ where: { resumeId }, select: { targetTitles: true } }).catch(() => null)])
   if (!resume) return null
+  const levels = (await loadFitting(resume.userId)).levels
   const parsed = masterToParsed(resume)
-  return { wanted: searchTitles(parsed, { targetTitles: prefs?.targetTitles ?? [], workplace: 'both' }), years: yearsOf(parsed) }
+  return { wanted: searchTitles(parsed, { targetTitles: prefs?.targetTitles ?? [], workplace: 'both' }), years: yearsOf(parsed), levels }
 }
 
 /** The email for one person (also the /admin preview). Null when there's nothing new. */
@@ -108,7 +111,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
   // Only worth a line when one skill blocks several jobs.
   const gap = skillDemand(open.map((m) => ({ missing: m.missing ?? [], score: m.score ?? 0 })), 1, 3)[0] ?? null
   const utm = `utm_source=email&utm_medium=${cadence}`
-  const why1 = (m: (typeof picked)[number]) => (who ? matchWhy(m.job.title, m, who.wanted, who.years) : undefined)
+  const why1 = (m: (typeof picked)[number]) => (who ? matchWhy(m.job.title, m, who.wanted, who.years, who.levels) : undefined)
   const jobs: WeeklyJob[] = picked.map((m) => ({
     title: m.job.title,
     company: m.job.company,
@@ -124,7 +127,7 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     keywordReach: Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])),
     fit: fitLabel(blendedFit(m.score, why1(m))),
     present: m.present,
-    why: who ? matchWhyText(matchWhy(m.job.title, m, who.wanted, who.years)) : undefined,
+    why: who ? matchWhyText(matchWhy(m.job.title, m, who.wanted, who.years, who.levels)) : undefined,
     missing: (m.missing ?? []).slice(0, 2),
     tailorUrl: `${SITE_URL}/dashboard?match=${encodeURIComponent(m.id)}&${utm}`,
   }))
@@ -194,6 +197,7 @@ export async function runWeekly({ now = new Date(), deadline = Date.now() + 240_
       const refreshed = await matchForResume(p.userId, p.resume, {
         targetTitles: p.targetTitles,
         workplace: isWorkplace(p.workplace) ? p.workplace : 'both',
+        levels: (await loadFitting(p.userId)).levels,
       }).catch(() => null)
       if (refreshed && !refreshed.ok) console.warn('[weekly] match refresh skipped:', refreshed.error)
     }

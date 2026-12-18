@@ -45,6 +45,11 @@ export type EventName =
   | 'auto_tailor_shown' // { applicationId } the matches card showed "We tailored your resume for this one" (first time only)
   | 'auto_tailor_opened' // { applicationId } they clicked through to the before/after result
   | 'feed_filters' // { exclude: string[] } the person's saved "leave out jobs with these words in the title" (one row per user; src/lib/feed/filters.ts)
+  | 'onboarding_started' // { resumeId, existing } the fitting opened (a new user's first time, or an existing user's "Update your fitting")
+  | 'onboarding_step' // { step: titles | level | place | skip, n } one fitting step confirmed
+  | 'onboarding_completed' // { levels, titles, workplace, skip } the fitting finished (saved from the last step)
+  | 'onboarding_skipped' // { levels, titles, workplace } the fitting was skipped; defaults were used
+  | 'feed_fitting' // { levels: Level[], status: done | skipped } the person's saved fitting levels and how it ended (one row per user; src/lib/feed/fitting.ts)
   | 'changes_saved_to_master' // { applicationId, applied } kept bullet changes written into the master from the Result card (src/app/api/resumes/applications/[id]/to-master)
   | 'fit_check_public' // { score, keywords, file, cached } one public fit check at /fit (no user; src/lib/public-fit.ts)
   | 'referral_joined' // {} a new user signed up through a friend's invite link (src/lib/referrals.ts)

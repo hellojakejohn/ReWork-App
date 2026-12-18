@@ -468,6 +468,12 @@ export interface FeedPrefsDTO {
   targetTitles: string[]
   workplace: Workplace
 }
+/** The fitting's extra answers, sent with the first search: levels, title words to skip, how it ended. */
+export interface FittingAnswers {
+  levels?: string[]
+  exclude?: string[]
+  fitting?: "done" | "skipped"
+}
 export interface FeedMatchDTO {
   id: string
   jobId: string
@@ -505,6 +511,8 @@ export interface FeedDTO {
   isPro: boolean
   /** Saved filter: jobs with these words in the title are left out. */
   filters?: { exclude: string[] }
+  /** The saved fitting: levels, how it ended (null = never done), and the levels we'd pre-fill. */
+  fitting?: { levels: string[]; status: "done" | "skipped" | null; suggestedLevels: string[] }
   /** The one-time gift tailor of the top Strong match (pending while it runs). */
   autoTailor?: { state: "pending" | "done"; matchId: string; applicationId: string | null } | null
   /** The feed tables aren't there yet: hide the feed. */
@@ -522,9 +530,9 @@ export async function loadFeed(resumeId: string): Promise<({ ok: true } & FeedDT
 }
 
 /** Saves the answer and looks for jobs (takes a while the first time: up to a minute). */
-export async function findMatches(resumeId: string, prefs: FeedPrefsDTO): Promise<({ ok: true } & FeedDTO) | (Failure & Partial<FeedDTO>)> {
+export async function findMatches(resumeId: string, prefs: FeedPrefsDTO, fitting: FittingAnswers = {}): Promise<({ ok: true } & FeedDTO) | (Failure & Partial<FeedDTO>)> {
   try {
-    const res = await postJson("/api/feed", { resumeId, ...prefs })
+    const res = await postJson("/api/feed", { resumeId, ...prefs, ...fitting })
     if (!res.ok) {
       const data = await res.clone().json().catch(() => ({}))
       return { ...(data.matches ? data : {}), ...(await failure(res, "Couldn't look for jobs just now.")) }
@@ -676,4 +684,9 @@ export async function saveChangesToMaster(applicationId: string, changeIds?: str
   } catch {
     return NETWORK
   }
+}
+
+/** Logs a fitting step (server event; the browser's PostHog gets the same one from the component). */
+export function logFitting(body: { event: "started" | "step"; step?: string; n?: number; existing?: boolean } | { dismiss: true }): void {
+  void fetch("/api/feed/fitting", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {})
 }

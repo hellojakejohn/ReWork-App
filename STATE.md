@@ -54,6 +54,8 @@ Jakob Johnson (individual, Saint Paul, MN). Contact support@rework.careers (Impr
 
 - Auto tailor (Dec 17 2026, `src/lib/auto-tailor.ts`): a new user's FIRST match run, top match Strong (80+ blended), full post (not an Adzuna preview): one background tailor as a gift. Does not use the free monthly tailor; logs `auto_tailored` (not `tailored`); cost counts on the user's AI cap; skipped when the cap is paused/downgraded. Claim = `auto_tailor_started` event (once per user ever, never cleared, no retries). The matches card says "We tailored your resume for this one, see it" and opens `/dashboard?application=<id>`. Events: auto_tailor_started / auto_tailored / auto_tailor_failed / auto_tailor_shown / auto_tailor_opened. No migration.
 
+- Fitting (Dec 18 2026, `src/components/flow/fitting.tsx`, `src/lib/feed/fitting*.ts`): the "what job do you want next" form is now a 4-step fitting after upload (roles, level junior/mid/senior/staff/founding, where, title words to skip), pre-filled from the resume, skippable. Roles + place stay in FeedPrefs, skip words in `feed_filters`, levels + status in one `feed_fitting` event row (no migration). Picked levels drive the match level line/blended % (`matchWhy` 5th arg) and rank order; a title with no level is never penalised. Existing users get a one-time "Update your fitting" banner (status null); "Change" reopens it. Events: onboarding_started / onboarding_step / onboarding_completed / onboarding_skipped (server `events` + PostHog in the browser).
+
 ## Tech stack
 Next.js 15.5 (App Router), TypeScript, Tailwind, Radix UI, Prisma 6.8.2 on Supabase Postgres
 (us-west-2, project ref oxedndnmssyuffkfkcug), Supabase Storage, NextAuth v4 (Google,

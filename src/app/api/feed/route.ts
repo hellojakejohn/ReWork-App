@@ -11,7 +11,10 @@ import { listMatches, loadPrefs, matchForResume, matchLimit, readPrefs, savePref
 import { searchTitles } from '@/lib/feed/match'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
-import { loadExclude } from '@/lib/feed/filters'
+import { cleanExclude, loadExclude, saveExclude } from '@/lib/feed/filters'
+import { loadFitting, saveFitting } from '@/lib/feed/fitting'
+import { cleanLevels, suggestLevels } from '@/lib/feed/fitting-shared'
+import { track } from '@/lib/track'
 import { autoTailorState, claimAutoTailor, finishAutoTailor } from '@/lib/auto-tailor'
 
 export const runtime = 'nodejs'
@@ -29,12 +32,13 @@ async function context(resumeId: unknown) {
 
 async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.resume.findFirst>> & object) {
   const [saved, { isPro, limit }] = await Promise.all([loadPrefs(resume.id), matchLimit(userId)])
-  const exclude = await loadExclude(userId)
+  const [exclude, fitting] = await Promise.all([loadExclude(userId), loadFitting(userId)])
   const parsed = masterToParsed(resume)
   const wanted = searchTitles(parsed, { targetTitles: saved?.targetTitles ?? [], workplace: 'both' })
-  const { matches, total } = await listMatches(prisma, userId, resume.id, limit, { wanted, years: yearsOf(parsed) }, exclude)
+  const { matches, total } = await listMatches(prisma, userId, resume.id, limit, { wanted, years: yearsOf(parsed), levels: fitting.levels }, exclude)
   // Never asked yet: suggest their latest title, so one tap confirms it.
-  const suggested = searchTitles(parsed, { targetTitles: [], workplace: 'both' })
+  const own = [...new Set(parsed.experience.slice(0, 3).map((e) => e.title.replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean))]
+  const suggested = own.length ? own : searchTitles(parsed, { targetTitles: [], workplace: 'both' })
   return {
     success: true,
     prefs: saved ? { targetTitles: saved.targetTitles, workplace: saved.workplace } : null,
@@ -45,6 +49,7 @@ async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.res
     limit,
     isPro,
     filters: { exclude },
+    fitting: { levels: fitting.levels, status: fitting.status, suggestedLevels: suggestLevels(yearsOf(parsed), parsed.experience[0]?.title ?? '') },
     autoTailor: await autoTailorState(userId, resume.id).catch(() => null),
   }
 }
@@ -74,6 +79,15 @@ export async function POST(request: NextRequest) {
     const saved = await loadPrefs(ctx.resume.id)
     const prefs = readPrefs(input, saved ?? { targetTitles: [], workplace: 'both' })
     await savePrefs(ctx.userId, ctx.resume.id, prefs)
+    // The fitting's other answers ride along: levels, words to skip, and how it ended.
+    const before = await loadFitting(ctx.userId)
+    const sent = input as { levels?: unknown; exclude?: unknown; fitting?: unknown }
+    const levels = Array.isArray(sent.levels) ? cleanLevels(sent.levels) : before.levels
+    const status = sent.fitting === 'done' || sent.fitting === 'skipped' ? sent.fitting : before.status
+    if (Array.isArray(sent.levels) || status !== before.status) await saveFitting(ctx.userId, { levels, status })
+    if (Array.isArray(sent.exclude)) await saveExclude(ctx.userId, cleanExclude(sent.exclude))
+    prefs.levels = levels
+    if (status && status !== before.status) await track(status === 'done' ? 'onboarding_completed' : 'onboarding_skipped', { levels: levels.length, titles: prefs.targetTitles.length, workplace: prefs.workplace, skip: Array.isArray(sent.exclude) ? sent.exclude.length : undefined }, ctx.userId)
     const outcome = await matchForResume(ctx.userId, ctx.resume, prefs)
     // A new user's first matches: maybe tailor the top Strong one as a gift, after the response.
     // The claim is taken now so the response already says "tailoring"; the model call runs after it.
