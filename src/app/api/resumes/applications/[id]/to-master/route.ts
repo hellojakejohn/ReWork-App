@@ -28,7 +28,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const application = await prisma.jobApplication.findFirst({ where: { id, userId } })
   if (!application) return NextResponse.json({ error: 'Application not found' }, { status: 404 })
-  const master = await prisma.resume.findFirst({ where: { id: application.resumeId, userId } })
+  // After a re-upload the application still points at the hidden old master; save to the one the
+  // person sees now (their active, visible master) instead of a copy they can't see.
+  const own = await prisma.resume.findFirst({ where: { id: application.resumeId, userId } })
+  const master =
+    own && own.isActive && !own.hiddenAt
+      ? own
+      : (await prisma.resume.findFirst({ where: { userId, isActive: true, hiddenAt: null }, orderBy: { updatedAt: 'desc' } })) ?? own
   if (!master) return NextResponse.json({ error: 'Your master resume is gone. Upload it again first.' }, { status: 404 })
 
   const report = (application.suggestions ?? {}) as unknown as TailorReport
@@ -49,7 +55,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   next = result.resume
   applied += result.applied
 
-  if (applied === 0) return NextResponse.json({ success: true, applied: 0, master: toMasterDTO(master) })
+  // Changes whose `before` text no longer matches the master (it was edited or re-uploaded).
+  const skipped = Math.max(0, kept.filter((c) => (c.section === 'summary' ? true : !!c.before)).length - applied)
+  if (applied === 0) return NextResponse.json({ success: true, applied: 0, skipped, master: toMasterDTO(master) })
 
   const fields = parsedToMaster(next)
   const updated = await prisma.resume.update({
@@ -61,5 +69,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     },
   })
   await track('changes_saved_to_master', { applicationId: id, applied }, userId)
-  return NextResponse.json({ success: true, applied, master: toMasterDTO(updated) })
+  return NextResponse.json({ success: true, applied, skipped, master: toMasterDTO(updated) })
 }

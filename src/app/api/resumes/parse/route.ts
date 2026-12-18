@@ -146,12 +146,16 @@ export async function POST(request: NextRequest) {
     const title = file ? titleFrom(file.name) : result.resume.contact.fullName ? `${result.resume.contact.fullName} (pasted)` : 'Pasted resume'
     // A re-upload replaces the master but not what the user told us: evidence answers are
     // keyed by bullet text, so they carry over as they are and later tailors keep using them.
-    const carried = replaces ? await prisma.resume.findFirst({ where: { id: replaces, userId }, select: { evidence: true } }) : null
-    const row = await prisma.resume.create({
+    // Same for the template, the match preferences (target titles, workplace) and the matches
+    // themselves (saved, dismissed, seen, "Tailored" links), moved below in one transaction.
+    const carried = replaces ? await prisma.resume.findFirst({ where: { id: replaces, userId }, select: { evidence: true, templateId: true } }) : null
+    const row = await prisma.$transaction(async (tx) => {
+    const row = await tx.resume.create({
       data: {
         userId,
         title,
         ...(carried?.evidence ? { evidence: carried.evidence as Prisma.InputJsonValue } : {}),
+        ...(carried?.templateId ? { templateId: carried.templateId } : {}),
         ...(master as unknown as Record<string, Prisma.InputJsonValue>),
         currentContent: result.resume as unknown as Prisma.InputJsonValue,
         originalContent: {
@@ -180,11 +184,19 @@ export async function POST(request: NextRequest) {
         contentType: file ? (input.kind === 'pdf' ? PDF : DOCX) : 'text/plain',
       },
     })
-    await incrementResumeCount(userId)
-    if (replaces && replaces !== row.id) {
+    if (carried && replaces && replaces !== row.id) {
+      const prefs = await tx.feedPrefs.findUnique({ where: { resumeId: replaces } })
+      if (prefs) {
+        await tx.feedPrefs.create({ data: { resumeId: row.id, userId, targetTitles: prefs.targetTitles, workplace: prefs.workplace, matchedAt: prefs.matchedAt } })
+      }
+      // The new row has no matches yet, so moving them can't hit the [resumeId, jobId] unique.
+      await tx.jobMatch.updateMany({ where: { userId, resumeId: replaces }, data: { resumeId: row.id } })
       // updateMany scopes it to this user's own resume; a foreign id is a no-op.
-      await prisma.resume.updateMany({ where: { id: replaces, userId, isActive: true }, data: { hiddenAt: now } })
+      await tx.resume.updateMany({ where: { id: replaces, userId, isActive: true }, data: { hiddenAt: now } })
     }
+    return row
+    })
+    await incrementResumeCount(userId)
 
     send({ type: 'done', result: toMasterDTO(row) })
   })

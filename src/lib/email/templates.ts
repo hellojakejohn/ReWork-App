@@ -261,7 +261,7 @@ export function nudgeEmail(d: NudgeData, f: Footer): EmailContent {
       ]
     : [
         d.top
-          ? `Your top match right now is ${d.top.title} at ${d.top.company}, and your resume already shows ${d.top.score}% of what it asks for.`
+          ? `Your top match right now is ${d.top.title} at ${d.top.company}, a ${d.top.score}% fit.`
           : 'We found jobs that fit your resume, but you have not tailored one yet.',
         `Tailoring rewrites your bullets in that job's words, from your real experience only. It takes about a minute, and you have ${d.freeTailors} free this month.`,
       ]

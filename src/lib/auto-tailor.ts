@@ -180,15 +180,16 @@ export type AutoTailorState = { state: 'pending' | 'done'; matchId: string; appl
 
 /** What the matches list shows for this resume: the finished gift, or one still cooking. */
 export async function autoTailorState(userId: string, resumeId: string, now = new Date()): Promise<AutoTailorState> {
-  const byResume = { path: ['resumeId'], equals: resumeId }
-  const done = await prisma.event.findFirst({ where: { userId, name: 'auto_tailored', props: byResume }, orderBy: { createdAt: 'desc' } })
+  // Once-ever per user, so it follows them across a re-upload; resumeId is only for the signature.
+  void resumeId
+  const done = await prisma.event.findFirst({ where: { userId, name: 'auto_tailored' }, orderBy: { createdAt: 'desc' } })
   if (done) {
     const p = done.props as { matchId?: string; applicationId?: string }
     if (p.matchId && p.applicationId) return { state: 'done', matchId: p.matchId, applicationId: p.applicationId }
   }
-  const started = await prisma.event.findFirst({ where: { userId, name: 'auto_tailor_started', props: byResume }, orderBy: { createdAt: 'desc' } })
+  const started = await prisma.event.findFirst({ where: { userId, name: 'auto_tailor_started' }, orderBy: { createdAt: 'desc' } })
   if (!started || now.getTime() - started.createdAt.getTime() > PENDING_MS) return null
-  const failed = await prisma.event.count({ where: { userId, name: 'auto_tailor_failed', createdAt: { gte: started.createdAt }, props: byResume } })
+  const failed = await prisma.event.count({ where: { userId, name: 'auto_tailor_failed', createdAt: { gte: started.createdAt } } })
   if (failed > 0) return null
   return { state: 'pending', matchId: String((started.props as { matchId?: string }).matchId ?? ''), applicationId: null }
 }
