@@ -17,6 +17,7 @@ import { WORKDAY_BOARDS } from './board-list'
 import { blendedFit, fitLabel, matchWhy, type FitLabel, type MatchWhy } from './match-reasons'
 import { levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
 import { abroadFit, personCountry } from './region'
+import { titleHasWord } from './filters'
 import { viaOf } from './sources'
 import { levelRankAdjust, type Level } from './fitting-shared'
 import { himalayasQueries, searchHimalayas } from './himalayas'
@@ -411,12 +412,22 @@ export async function listMatches(
   /** Jobs whose title has any of these words are left out (the person's own filter). */
   excludeWords: string[] = []
 ): Promise<{ matches: MatchDTO[]; total: number }> {
+  // The person's skip words are whole words: the DB narrows to titles containing the text, then
+  // titleHasWord keeps only real word hits ("intern" must not hide "Internal Auditor").
+  let skipIds: string[] = []
+  if (excludeWords.length) {
+    const near = await db.jobMatch.findMany({
+      where: { userId, resumeId, OR: excludeWords.map((w) => ({ job: { title: { contains: w, mode: 'insensitive' as const } } })) },
+      select: { id: true, job: { select: { title: true } } },
+    })
+    skipIds = near.filter((m) => excludeWords.some((w) => titleHasWord(m.job.title, w))).map((m) => m.id)
+  }
   const where = {
     userId,
     resumeId,
     dismissedAt: null,
     job: { closedAt: null },
-    ...(excludeWords.length ? { AND: excludeWords.map((w) => ({ NOT: { job: { title: { contains: w, mode: 'insensitive' as const } } } })) } : {}),
+    ...(skipIds.length ? { id: { notIn: skipIds } } : {}),
     OR: [{ score: { gt: 0 } }, { related: { isEmpty: false } }, { savedAt: { not: null } }],
   }
   const [rows, total] = await Promise.all([

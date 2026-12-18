@@ -17,6 +17,19 @@ export function cleanExclude(input: unknown): string[] {
   return out
 }
 
+const escapeRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Does the title have this skip word as a whole word (or phrase)? "intern" hits "Software Intern"
+ * and "Interns", not "Internal Auditor" or "International Sales"; "staff" hits "Staff Engineer",
+ * not "Staffing Coordinator". A plural s is allowed. Pure.
+ */
+export function titleHasWord(title: string, word: string): boolean {
+  const w = word.trim()
+  if (!w) return false
+  return new RegExp(`(?<![a-z0-9])${escapeRe(w)}s?(?![a-z0-9])`, 'i').test(title)
+}
+
 export async function loadExclude(userId: string): Promise<string[]> {
   try {
     const row = await prisma.event.findFirst({ where: { userId, name: 'feed_filters' }, orderBy: { createdAt: 'desc' }, select: { props: true } })
