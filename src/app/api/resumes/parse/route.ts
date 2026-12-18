@@ -144,10 +144,14 @@ export async function POST(request: NextRequest) {
     const master = parsedToMaster(result.resume)
     const now = new Date()
     const title = file ? titleFrom(file.name) : result.resume.contact.fullName ? `${result.resume.contact.fullName} (pasted)` : 'Pasted resume'
+    // A re-upload replaces the master but not what the user told us: evidence answers are
+    // keyed by bullet text, so they carry over as they are and later tailors keep using them.
+    const carried = replaces ? await prisma.resume.findFirst({ where: { id: replaces, userId }, select: { evidence: true } }) : null
     const row = await prisma.resume.create({
       data: {
         userId,
         title,
+        ...(carried?.evidence ? { evidence: carried.evidence as Prisma.InputJsonValue } : {}),
         ...(master as unknown as Record<string, Prisma.InputJsonValue>),
         currentContent: result.resume as unknown as Prisma.InputJsonValue,
         originalContent: {
