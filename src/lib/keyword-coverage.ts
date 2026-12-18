@@ -212,6 +212,11 @@ const IMPLIED: Record<string, string[]> = {
   microsoftoutlook: MS_OFFICE,
   // ServSafe and food handler cards are food safety certifications.
   foodsafety: ['ServSafe', 'food handler'],
+  // CRM, accounting and HR systems are named by their products.
+  crm: ['Salesforce', 'HubSpot', 'Pipedrive', 'Zoho CRM', 'Dynamics 365'],
+  accountingsoftware: ['QuickBooks', 'NetSuite', 'Xero', 'Sage Intacct', 'FreshBooks'],
+  hris: ['BambooHR', 'ADP Workforce', 'Paycor', 'Gusto'],
+  ehr: ['Cerner', 'Meditech', 'Epic Systems', 'athenahealth'],
   customerservice: CUSTOMER_SERVICE,
   // These are scheduling apps, so listing one shows scheduling software.
   schedulsoftware: SCHEDULING_SOFTWARE, // squash('scheduling software')
@@ -266,6 +271,47 @@ const SYNONYM_GROUPS: string[][] = [
   ['ehr', 'electronic health records', 'electronic health record', 'emr', 'electronic medical records'],
   ['registered nurse', 'rn'],
   ['cpr', 'cardiopulmonary resuscitation'],
+  // Healthcare
+  ['bls', 'basic life support'],
+  ['acls', 'advanced cardiac life support', 'advanced cardiovascular life support'],
+  ['pals', 'pediatric advanced life support'],
+  ['lpn', 'lvn', 'licensed practical nurse', 'licensed vocational nurse'],
+  ['cna', 'certified nursing assistant', 'certified nurse assistant'],
+  ['np', 'aprn', 'nurse practitioner'],
+  ['patient care', 'direct patient care', 'bedside care'],
+  ['hipaa', 'hipaa compliance'],
+  // Sales and customer success
+  ['b2b', 'business to business', 'business-to-business'],
+  ['b2c', 'business to consumer', 'business-to-consumer'],
+  ['sdr', 'sales development representative', 'sales development rep'],
+  ['bdr', 'business development representative', 'business development rep'],
+  ['ae', 'account executive'],
+  ['csm', 'customer success manager'],
+  ['business development', 'biz dev', 'bizdev'],
+  ['cold calling', 'cold calls', 'outbound calling'],
+  ['quota attainment', 'quota achievement', 'quota carrying'],
+  // Finance and accounting
+  ['gaap', 'generally accepted accounting principles', 'us gaap'],
+  ['ap', 'accounts payable'],
+  ['ar', 'accounts receivable'],
+  ['fp&a', 'fpa', 'financial planning and analysis', 'financial planning & analysis'],
+  ['gl', 'general ledger'],
+  ['month-end close', 'month end close', 'monthly close', 'month-end closing', 'month end closing'],
+  ['reconciliation', 'reconciliations', 'account reconciliation', 'bank reconciliation'],
+  // Marketing and HR
+  ['ppc', 'pay per click', 'pay-per-click'],
+  ['cro', 'conversion rate optimization', 'conversion optimization'],
+  ['ga4', 'google analytics 4'],
+  ['ats', 'applicant tracking system', 'applicant tracking systems'],
+  ['hris', 'human resources information system'],
+  ['talent acquisition', 'recruiting', 'recruitment'],
+  // Ops, project and trades
+  ['pmp', 'project management professional'],
+  ['loss prevention', 'shrink control'],
+  ['lesson planning', 'lesson plans'],
+  ['agile', 'agile methodology', 'agile methodologies'],
+  ['inventory control', 'inventory management', 'stock control'],
+  ['iep', 'individualized education program'],
 ]
 const SYNONYM_INDEX = new Map<string, string[]>()
 for (const group of SYNONYM_GROUPS) {
