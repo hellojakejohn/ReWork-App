@@ -45,6 +45,7 @@ export type EventName =
   | 'auto_tailor_shown' // { applicationId } the matches card showed "We tailored your resume for this one" (first time only)
   | 'auto_tailor_opened' // { applicationId } they clicked through to the before/after result
   | 'feed_filters' // { exclude: string[] } the person's saved "leave out jobs with these words in the title" (one row per user; src/lib/feed/filters.ts)
+  | 'changes_saved_to_master' // { applicationId, applied } kept bullet changes written into the master from the Result card (src/app/api/resumes/applications/[id]/to-master)
   | 'fit_check_public' // { score, keywords, file, cached } one public fit check at /fit (no user; src/lib/public-fit.ts)
   | 'referral_joined' // {} a new user signed up through a friend's invite link (src/lib/referrals.ts)
   | 'partner_joined' // { code, days, blocked?: cap | ended } signed up through a partner's ?ref= link (src/lib/partners.ts)

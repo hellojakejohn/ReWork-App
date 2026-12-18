@@ -6,7 +6,8 @@ import { cn, skillLabel } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { TEMPLATES, type TemplateId } from "@/lib/resume-templates"
-import { decideChange, type ApplicationDetailDTO, type MasterResumeDTO, type Quota } from "./api"
+import { toast } from "sonner"
+import { decideChange, saveChangesToMaster, type ApplicationDetailDTO, type MasterResumeDTO, type Quota } from "./api"
 import { ResumeDocument } from "./resume-document"
 import { CoverLetterPanel } from "./cover-letter-panel"
 import { LinkedInPanel } from "./linkedin-panel"
@@ -110,6 +111,16 @@ function Result({
     else setError(result.error)
   }
 
+  const saveToMaster = async (changeIds?: string[]) => {
+    setPending(changeIds?.length === 1 ? `master:${changeIds[0]}` : "master:all")
+    setError("")
+    const result = await saveChangesToMaster(application.id, changeIds)
+    setPending(null)
+    if (!result.ok) return setError(result.error)
+    onMasterSaved?.(result.master)
+    toast.success(result.applied === 0 ? "Your master resume already has that wording." : `Saved ${result.applied} to your master resume. Future tailors start from it.`)
+  }
+
   const { keywords, changes } = application
   const newlyCovered = receipt.keywordsAddedList
   const gains = biggestGains(keywords.target, keywords.presentAfter, keywords.missing)
@@ -138,6 +149,14 @@ function Result({
       <div className="space-y-3">
         {error && <ErrorNote>{error}</ErrorNote>}
         {changes.length === 0 && <p className="text-sm text-text-muted">No bullet changes for this job.</p>}
+        {changes.some((c) => c.status === "accepted") && (
+          <div className="flex flex-wrap items-center gap-3 rounded-card bg-surface-raised p-3 text-sm">
+            <p className="flex-1 text-text-secondary">Changes you keep stay on this job only. Save the ones you like to your master resume to use that wording for every job.</p>
+            <Button size="sm" variant="secondary" loading={pending === "master:all"} disabled={pending !== null} onClick={() => void saveToMaster()}>
+              Save all kept to my resume
+            </Button>
+          </div>
+        )}
         {changes.map((c) => {
           const reverted = c.status === "reverted"
           return (
@@ -165,6 +184,11 @@ function Result({
                 >
                   <RotateCcw className="h-3 w-3" /> {reverted ? "Reverted" : "Revert"}
                 </Button>
+                {!reverted && c.before && (
+                  <Button size="sm" variant="text" loading={pending === `master:${c.id}`} disabled={pending !== null} onClick={() => void saveToMaster([c.id])} title="Replace the original bullet in your master resume with this wording">
+                    Save to my resume
+                  </Button>
+                )}
                 {renderChangeExtra?.(c)}
               </div>
             </div>
