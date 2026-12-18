@@ -355,6 +355,9 @@ function Result({
             }
           >
             <DownloadMenu application={application} template={template} isPro={isPro} onUpgrade={onUpgrade} className="h-11 w-full text-base" />
+            <p className="text-center text-[11px] opacity-70" data-testid="ats-safe-note">
+              ATS-safe file: one column, real text, no tables or images.
+            </p>
             {!isPro && (
               <p className="text-center text-[11px] opacity-70">
                 Free PDFs end with a small &ldquo;Tailored with ReWork&rdquo; line.{" "}
