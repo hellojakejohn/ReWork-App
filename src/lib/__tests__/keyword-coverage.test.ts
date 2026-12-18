@@ -178,3 +178,21 @@ describe('keywordCoverage named synonyms', () => {
     expect(c.missing).toEqual(expect.arrayContaining(['Kubernetes', 'agents']))
   })
 })
+
+// Audit Dec 18: short synonyms matched unit text, so "$20/hr" showed Human Resources.
+describe('short synonyms need the standalone capitals', () => {
+  const related = (resume: string, kw: string) => keywordCoverage([kw], resume)
+
+  it('does not read hourly rates, shifts or volumes as HR, ML', () => {
+    expect(related('Barista earning $20/hr, 12-hr shifts, poured 500 ml cups', 'Human Resources').present).toEqual([])
+    expect(related('Barista earning $20/hr, 12-hr shifts, poured 500 ml cups', 'Human Resources').related).toEqual([])
+    expect(related('Lab tech, measured 500ml and 500 ml samples', 'Machine Learning').related).toEqual([])
+    expect(related('Worked 8 hr days', 'Human Resources').related).toEqual([])
+  })
+
+  it('still counts the abbreviation written as itself', () => {
+    expect(related('Led HR onboarding for new hires', 'Human Resources').related).toEqual(['Human Resources'])
+    expect(related('Registered nurse (RN) on a med-surg floor', 'RN').related.length + related('Registered nurse (RN) on a med-surg floor', 'RN').present.length).toBe(1)
+    expect(related('Built ML models for ranking', 'Machine Learning').related).toEqual(['Machine Learning'])
+  })
+})

@@ -132,7 +132,7 @@ const ABROAD_PAIRS: Record<string, string[]> = {
   TN: ['chennai', 'coimbatore', 'madurai'],
 }
 // A country named outright wins over a two-letter code that looks like a state.
-const ABROAD_COUNTRY = /\b(netherlands|australia|india|canada|united kingdom|(?<!new )england|ireland|germany|france|spain|portugal|poland|italy|israel|singapore|japan|brazil|(?<!new )mexico|philippines)\b/i
+const ABROAD_COUNTRY = /\b(netherlands|australia|india|canada|united kingdom|(?<!new )england|ireland|germany|france|spain|portugal|poland|italy|israel|singapore|japan|brazil|(?<!new )mexico|philippines|tbilisi|batumi|kutaisi)\b/i
 
 export function usState(location: string): string | null {
   if (ABROAD_COUNTRY.test(location) && !/\b(united states|usa)\b/i.test(location)) return null

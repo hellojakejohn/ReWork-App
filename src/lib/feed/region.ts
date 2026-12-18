@@ -85,12 +85,16 @@ export const COUNTRY_CODES: string[] = COUNTRIES.map((c) => c.code)
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]))
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const NAME_RE = COUNTRIES.map((c) => ({ code: c.code, re: new RegExp(`(?<![\\p{L}])(?:${c.names.map(esc).join('|')})(?![\\p{L}])`, 'iu') }))
+/** A place that ends in ", XX" (a US state code), maybe with a zip or "USA" after it. */
+const US_TAIL = /,\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?(?:,?\s*(?:USA|US|United States))?\s*$/
 const US_WORDS = /\b(united states|usa|us)\b|\bu\.s\.(a\.)?/i
 
 /** The countries a location names (not the US). "Remote in US, Remote in Canada" -> ["ca"]. */
 function namedCountries(location: string): string[] {
-  // "New Mexico", "New England" and "Georgia" are US places, not Mexico or England; "Los Lagos" is in Chile, not Lagos.
-  const text = location.replace(/\bnew (mexico|england|south wales)\b|\blos lagos\b/gi, ' ')
+  // "Vienna, VA", "Dublin, OH" and "Naples, FL" end in a US state code: the city shares a name
+  // with a foreign one but the place is American. Judged per place ("Toronto, ON; Austin, TX").
+  const kept = location.split(/[;|]|\sor\s/i).filter((part) => !(US_TAIL.test(part) && usState(part)))
+  const text = kept.join(' ').replace(/\bnew (mexico|england|south wales)\b|\blos lagos\b/gi, ' ')
   return NAME_RE.filter(({ re }) => re.test(text)).map(({ code }) => code)
 }
 

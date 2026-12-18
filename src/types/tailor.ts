@@ -130,6 +130,8 @@ export interface TailorCategoryScores {
   keywordCoverageStart?: number
   /** Title + level points of the fit % (src/lib/fit.ts), so every screen shows the same fit. */
   fitBase?: number
+  /** The target titles + levels fitBase was worked out with (fitKeyOf); a mismatch means recompute. */
+  fitKey?: string
 }
 
 // One rewritten bullet (or the summary) as shown in the Changes tab. `before` is the master

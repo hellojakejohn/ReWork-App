@@ -673,12 +673,12 @@ export async function saveExcludeWords(exclude: string[]): Promise<{ ok: true; e
 }
 
 /** Writes the kept bullet changes of one result into the master resume (all kept, or just `changeIds`). */
-export async function saveChangesToMaster(applicationId: string, changeIds?: string[]): Promise<{ ok: true; applied: number; master: MasterResumeDTO } | Failure> {
+export async function saveChangesToMaster(applicationId: string, changeIds?: string[]): Promise<{ ok: true; applied: number; skipped: number; master: MasterResumeDTO } | Failure> {
   try {
     const res = await fetch(`/api/resumes/applications/${applicationId}/to-master`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changeIds }) })
     if (!res.ok) return failure(res, "Couldn't save that to your resume.")
     const data = await res.json()
-    return { ok: true, applied: data.applied, master: data.master }
+    return { ok: true, applied: data.applied, skipped: Number(data.skipped) || 0, master: data.master }
   } catch {
     return NETWORK
   }

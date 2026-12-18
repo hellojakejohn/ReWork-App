@@ -16,12 +16,11 @@ describe('pickAutoTailorMatch', () => {
 })
 
 describe('isNewUser', () => {
-  it('is true on a first match run with nothing tailored', () => {
-    expect(isNewUser({ tailored: 0, autoStarted: 0, matchRuns: 1 })).toBe(true)
+  it('is true with nothing tailored and no gift yet, however many match runs', () => {
+    expect(isNewUser({ tailored: 0, autoStarted: 0 })).toBe(true)
   })
-  it('is false once they tailored, were gifted before, or ran matches earlier', () => {
-    expect(isNewUser({ tailored: 1, autoStarted: 0, matchRuns: 1 })).toBe(false)
-    expect(isNewUser({ tailored: 0, autoStarted: 1, matchRuns: 1 })).toBe(false)
-    expect(isNewUser({ tailored: 0, autoStarted: 0, matchRuns: 2 })).toBe(false)
+  it('is false once they tailored or were gifted before', () => {
+    expect(isNewUser({ tailored: 1, autoStarted: 0 })).toBe(false)
+    expect(isNewUser({ tailored: 0, autoStarted: 1 })).toBe(false)
   })
 })

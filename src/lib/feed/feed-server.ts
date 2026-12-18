@@ -31,9 +31,10 @@ export async function feedSpentToday(now = new Date()): Promise<number | null> {
   }
 }
 
-export async function feedRunsToday(userId: string, resumeId: string, now = new Date()): Promise<number> {
+/** Match runs today for this person, across all their resumes (a re-upload doesn't reset it). */
+export async function feedRunsToday(userId: string, now = new Date()): Promise<number> {
   try {
-    return await prisma.event.count({ where: { userId, name: 'feed_match', createdAt: { gte: startOfUtcDay(now) }, props: { path: ['resumeId'], equals: resumeId } } })
+    return await prisma.event.count({ where: { userId, name: 'feed_match', createdAt: { gte: startOfUtcDay(now) } } })
   } catch {
     return 0
   }
@@ -70,8 +71,8 @@ export type RunOutcome = { ok: true; run: MatchRun } | { ok: false; status: numb
 
 /** One match run for one resume: limits, budget, the run, and its event. */
 export async function matchForResume(userId: string, resume: { id: string } & Parameters<typeof masterToParsed>[0], prefs: MatchPrefs): Promise<RunOutcome> {
-  if ((await feedRunsToday(userId, resume.id)) >= FEED_RUNS_PER_DAY) {
-    return { ok: false, status: 429, error: `You've refreshed this resume's matches ${FEED_RUNS_PER_DAY} times today. New jobs come in every morning.` }
+  if ((await feedRunsToday(userId)) >= FEED_RUNS_PER_DAY) {
+    return { ok: false, status: 429, error: `You've refreshed your matches ${FEED_RUNS_PER_DAY} times today. New jobs come in every morning.` }
   }
   const [ai, { limit }] = await Promise.all([getAIBudget(userId), matchLimit(userId)])
   const ceiling = feedDailyCeilingUsd()

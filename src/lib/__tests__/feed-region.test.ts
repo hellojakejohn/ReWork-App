@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { abroadFit, countryName, openTo, personCountry } from '@/lib/feed/region'
-import { levelAdjust, skillTerms, wantsEntry } from '@/lib/feed/prefilter'
+import { levelAdjust, skillTerms, usState, wantsEntry } from '@/lib/feed/prefilter'
 
 describe('personCountry', () => {
   it('reads where real resumes say they are', () => {
@@ -72,5 +72,26 @@ describe('levelAdjust', () => {
     expect(levelAdjust('Staff Software Engineer', 10, false)).toBe(0)
     expect(levelAdjust('Junior Developer', 6, false)).toBeLessThan(0)
     expect(levelAdjust('Software Engineer', 2, false)).toBe(0)
+  })
+})
+
+describe('US places that share a name with foreign cities', () => {
+  it('are not tagged as the foreign country', () => {
+    for (const loc of ['Vienna, VA', 'Naples, FL', 'Dublin, OH', 'Athens, GA', 'Paris, TX', 'Dublin, CA 94568', 'Naples, FL, USA']) {
+      expect(openTo(loc).countries, loc).toEqual([])
+      expect(openTo(loc).us, loc).toBe(true)
+    }
+  })
+  it('still names the real ones, per place', () => {
+    expect(openTo('Dublin, Ireland').countries).toEqual(['ie'])
+    expect(openTo('Vienna, Austria').countries).toEqual(['at'])
+    expect(openTo('Toronto, ON; Austin, TX').countries).toEqual(['ca'])
+  })
+  it('does not read Tbilisi, Georgia as the US state', () => {
+    expect(usState('Tbilisi, Georgia')).toBeNull()
+    expect(usState('Atlanta, Georgia')).toBe('GA')
+  })
+  it('an Italian job is not sure for a US on-site Naples job', () => {
+    expect(abroadFit({ location: 'Naples, FL', remote: false }, 'it', 'both')).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitBaseFor, fitFrom } from '@/lib/fit'
+import { fitBaseFor, fitFrom, fitKeyOf } from '@/lib/fit'
 import { blendedFit, fitBase, matchWhy } from '@/lib/feed/match-reasons'
 import { buildReceipt } from '@/lib/receipt'
 import type { ParsedResume } from '@/types/parsed-resume'
@@ -17,6 +17,19 @@ describe('fit', () => {
   it('the base from a resume matches the card base for the same job', () => {
     const why = matchWhy('Founding Engineer', { present: [], related: [], missing: [] }, ['Software Engineer'], 8)
     expect(fitBaseFor('Founding Engineer', resume)).toBe(fitBase(why))
+  })
+
+  it('uses the levels picked in onboarding, same as the match card', () => {
+    const years3 = { experience: [{ title: 'Software Engineer', startDate: '2023-01', endDate: '', current: true }] } as unknown as ParsedResume
+    const why = matchWhy('Senior Software Engineer', { present: [], related: [], missing: [] }, ['Software Engineer'], 3, ['senior'])
+    expect(fitBaseFor('Senior Software Engineer', years3, [], ['senior'])).toBe(fitBase(why))
+    expect(fitBaseFor('Senior Software Engineer', years3, [], ['senior'])).toBeGreaterThan(fitBaseFor('Senior Software Engineer', years3))
+  })
+
+  it('the stored key changes with titles or levels', () => {
+    expect(fitKeyOf(['A'], ['senior'])).not.toBe(fitKeyOf(['A'], []))
+    expect(fitKeyOf(['A'], [])).not.toBe(fitKeyOf(['B'], []))
+    expect(fitKeyOf([' A '], ['senior', 'mid'])).toBe(fitKeyOf(['a'], ['mid', 'senior']))
   })
 
   it('caps at 97 and saturates skills at a 55% share', () => {

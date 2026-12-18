@@ -22,7 +22,7 @@ async function jobsFor(role: RoleDef, usState?: string): Promise<RoleJob[]> {
   const rows = await prisma.job.findMany({
     // Adzuna ads stay out of public pages (their terms are for showing ads in matches).
     where: { closedAt: null, country: { not: 'other' }, ...publicSource, ...(usState ? { usState } : {}), OR: dbTerms(role).map((t) => ({ title: { contains: t, mode: 'insensitive' as const } })) },
-    select: { id: true, keywords: true, title: true, company: true, location: true, remote: true, usState: true, payLabel: true, postedAt: true, firstSeenAt: true, url: true },
+    select: { id: true, keywords: true, title: true, company: true, location: true, remote: true, usState: true, country: true, payLabel: true, postedAt: true, firstSeenAt: true, url: true },
     orderBy: { firstSeenAt: 'desc' },
     take: 10000,
   })
@@ -125,6 +125,8 @@ async function jobsForRoleAnywhere(role: RoleDef): Promise<RoleJob[]> {
 }
 
 const namesCountry = (location: string, code: string) => openTo(location).countries.includes(code)
+/** A job the board put in the US (stored country) is never "in" a foreign country, whatever its city is called. */
+const namesCountryJob = (j: RoleJob, code: string) => j.country !== 'us' && namesCountry(j.location, code)
 
 const postedMs = (j: RoleJob) => (j.postedAt ?? j.firstSeenAt).getTime()
 /** Jobs that name the country first, then the rest, each newest first. */
@@ -140,7 +142,7 @@ async function loadRoleCountry(slug: string, countrySlugParam: string): Promise<
   if (!role || !country) return null
   try {
     const jobs = await jobsForRoleAnywhere(role)
-    const named = jobs.filter((j) => namesCountry(j.location, country.code))
+    const named = jobs.filter((j) => namesCountryJob(j, country.code))
     if (!countryQualifies(named.map((j) => j.company))) return null
     const open = jobs.filter((j) => openToPerson(openTo(j.location), country.code))
     const summary = summarizeRole(open)
@@ -163,7 +165,7 @@ async function loadRoleCountry(slug: string, countrySlugParam: string): Promise<
   }
 }
 
-export const getRoleCountryPage = unstable_cache(loadRoleCountry, ['role-country-page-v2'], { revalidate: SIX_HOURS })
+export const getRoleCountryPage = unstable_cache(loadRoleCountry, ['role-country-page-v3'], { revalidate: SIX_HOURS })
 
 export interface RoleCountryEntry {
   role: string
@@ -223,7 +225,7 @@ async function loadJobList(slug: string, kind: string, place: string, page: numb
       const c = countryBySlug(place)
       if (!c) return null
       const all = await jobsForRoleAnywhere(role)
-      jobs = countryOrder(all.filter((j) => openToPerson(openTo(j.location), c.code)), all.filter((j) => namesCountry(j.location, c.code)))
+      jobs = countryOrder(all.filter((j) => openToPerson(openTo(j.location), c.code)), all.filter((j) => namesCountryJob(j, c.code)))
     } else {
       jobs = (await jobsFor(role)).sort((a, b) => postedMs(b) - postedMs(a))
     }

@@ -118,7 +118,9 @@ function Result({
     setPending(null)
     if (!result.ok) return setError(result.error)
     onMasterSaved?.(result.master)
-    toast.success(result.applied === 0 ? "Your master resume already has that wording." : `Saved ${result.applied} to your master resume. Future tailors start from it.`)
+    const unmatched = result.skipped > 0 ? `${result.skipped} change${result.skipped === 1 ? "" : "s"} couldn't be matched to your current bullets.` : ""
+    if (result.applied === 0) toast.error(unmatched || "Nothing to save: no kept changes.")
+    else toast.success(`Saved ${result.applied} to your master resume. Future tailors start from it.${unmatched ? ` ${unmatched}` : ""}`)
   }
 
   const { keywords, changes } = application

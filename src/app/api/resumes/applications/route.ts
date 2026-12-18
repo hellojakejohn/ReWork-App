@@ -28,5 +28,5 @@ export async function GET() {
     orderBy: { createdAt: 'desc' },
     take: 100,
   })
-  return NextResponse.json({ success: true, applications: (await withFitBase(applications)).map(toApplicationSummary) })
+  return NextResponse.json({ success: true, applications: (await withFitBase(applications, session.user.id)).map(toApplicationSummary) })
 }

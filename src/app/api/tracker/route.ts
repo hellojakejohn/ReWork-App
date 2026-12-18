@@ -56,7 +56,7 @@ export async function GET() {
     isPro: access.isPro,
     total,
     limit: Number.isFinite(limit) ? limit : null,
-    applications: (await withFitBase(rows)).map(toTrackerCard),
+    applications: (await withFitBase(rows, userId)).map(toTrackerCard),
   })
 }
 
