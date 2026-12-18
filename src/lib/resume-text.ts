@@ -9,15 +9,37 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+// British and American spellings read the same ("organisation" shows "organization").
+const SPELLING: [RegExp, string | ((m: string) => string)][] = [
+  [/isation/g, 'ization'],
+  [/\b(organis|optimis|prioritis|utilis|recognis|specialis|summaris|standardis|customis|personalis|synchronis|categoris|characteris)(e|es|ed|ing)\b/g, (m: string) => m.replace(/is(e|es|ed|ing)$/, 'iz$1')],
+  [/programme/g, 'program'],
+  [/licence/g, 'license'],
+  [/labour/g, 'labor'],
+  [/behaviour/g, 'behavior'],
+  [/colour/g, 'color'],
+  [/favour/g, 'favor'],
+  [/catalogue/g, 'catalog'],
+  [/\bcentre/g, 'center'],
+  [/analys(e|ing|ed|es)\b/g, 'analyz$1'],
+]
+
+/** Lowercase, one space, and US spelling, so both sides of a match are written the same way. */
+export function usSpelling(text: string): string {
+  let out = text
+  for (const [re, to] of SPELLING) out = out.replace(re, to as string)
+  return out
+}
+
 /**
  * Case-insensitive "whole term" match. Boundaries are any non-alphanumeric char, so
  * "React" doesn't match "Reactive" but "Node.js", "C#" and "CI/CD" still work.
  */
 export function containsTerm(haystack: string, term: string): boolean {
-  const needle = normalizeSpace(term).toLowerCase()
+  const needle = usSpelling(normalizeSpace(term).toLowerCase())
   if (!needle) return false
   const pattern = new RegExp(`(?<![a-z0-9])${escapeRegExp(needle)}(?![a-z0-9])`, 'i')
-  return pattern.test(normalizeSpace(haystack).toLowerCase())
+  return pattern.test(usSpelling(normalizeSpace(haystack).toLowerCase()))
 }
 
 const MULTIPLIERS: Record<string, number> = { k: 1e3, m: 1e6, mm: 1e6, b: 1e9, bn: 1e9, thousand: 1e3, million: 1e6, billion: 1e9 }
