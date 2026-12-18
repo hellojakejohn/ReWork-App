@@ -3,18 +3,21 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { RoleJobsView } from "@/components/site/role-jobs-view"
-import { getRoleCountryPage, getRoleStatePage } from "@/lib/role-pages-server"
+import { RoleJobsList } from "@/components/site/role-jobs-list"
+import { getRoleCountryPage, getRoleJobList, getRoleStatePage } from "@/lib/role-pages-server"
 import { countryBySlug, countryPhrase, roleBySlug, stateBySlug } from "@/lib/role-pages"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
 export const dynamic = "force-dynamic"
 
-type Params = { params: Promise<{ role: string; state: string }> }
+type Params = { params: Promise<{ role: string; state: string }>; searchParams?: Promise<{ all?: string; employer?: string; page?: string }> }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
   const { role: roleSlug, state: placeSlug } = await params
   const role = roleBySlug(roleSlug)
   if (!role) return {}
+  const sp = (await searchParams) ?? {}
+  if (sp.all || sp.employer) return { robots: { index: false, follow: true }, alternates: { canonical: `/jobs/${role.slug}/${placeSlug}` } }
   const state = stateBySlug(placeSlug)
   const country = state ? null : countryBySlug(placeSlug)
   if (!state && !country) return {}
@@ -35,9 +38,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 }
 
-export default async function RolePlacePage({ params }: Params) {
+export default async function RolePlacePage({ params, searchParams }: Params) {
   const { role, state: placeSlug } = await params
+  const sp = (await searchParams) ?? {}
   const data = stateBySlug(placeSlug) ? await getRoleStatePage(role, placeSlug) : await getRoleCountryPage(role, placeSlug)
   if (!data) notFound()
+  if (sp.all || sp.employer) {
+    const kind = stateBySlug(placeSlug) ? "state" : "country"
+    const list = await getRoleJobList(role, kind, placeSlug, Number(sp.page) || 1, (sp.employer ?? "").slice(0, 120))
+    if (list) return <RoleJobsList roleTitle={data.role.title} basePath={`/jobs/${role}/${placeSlug}`} where={data.state ? ` in ${data.state.name}` : data.country ? ` open to ${data.country.phrase}` : ""} list={list} />
+  }
   return <RoleJobsView data={data} />
 }

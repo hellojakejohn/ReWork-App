@@ -59,3 +59,16 @@ describe("roleQualifies", () => {
     expect(roleQualifies([...rep("A", 6), ...rep("B", 5), ...rep("C", 4)])).toBe(true)
   })
 })
+
+import { listWithMore } from "@/lib/role-pages"
+
+describe("listWithMore", () => {
+  const job = (id: string, company: string, day: number) => ({ id, title: "SWE", company, location: "x", remote: false, usState: null, payLabel: null, postedAt: new Date(2026, 11, 30 - day), firstSeenAt: new Date(2026, 11, 1), url: `u${id}` })
+  it("caps at 3 per employer and reports the rest", () => {
+    const jobs = [...Array.from({ length: 6 }, (_, i) => job(`a${i}`, "Canonical", i)), job("b0", "Acme", 7)]
+    const { newest, more } = listWithMore(jobs)
+    expect(newest.filter((j) => j.company === "Canonical")).toHaveLength(3)
+    expect(more).toEqual([expect.objectContaining({ company: "Canonical", extra: 3 })])
+    expect(more[0].jobs).toHaveLength(3)
+  })
+})
