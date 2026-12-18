@@ -40,6 +40,28 @@ describe('role pages', () => {
     expect(titleInRole('Account Executive (SDR)', roleBySlug('sales-development-representative')!)).toBe(true)
   })
 
+  it('reads hyphenated and alternate spellings (audit Dec 18)', () => {
+    const swe = roleBySlug('software-engineer')!
+    for (const t of ['Full-Stack Engineer', 'Front-End Engineer', 'Backend Developer', 'Founding Engineer', 'Member of Technical Staff', 'Software Development Engineer II']) expect(titleInRole(t, swe), t).toBe(true)
+    expect(titleInRole('Customer Support Specialist', roleBySlug('customer-service-representative')!)).toBe(true)
+    expect(titleInRole('CDL-A Driver', roleBySlug('truck-driver')!)).toBe(true)
+  })
+
+  it('keeps other professions and jobs out', () => {
+    expect(titleInRole('HVAC Service Technician', roleBySlug('automotive-technician')!)).toBe(false)
+    expect(titleInRole('Automotive Service Technician', roleBySlug('automotive-technician')!)).toBe(true)
+    expect(titleInRole('Hair Stylist', roleBySlug('retail-sales-associate')!)).toBe(false)
+    expect(titleInRole('Physician Assistant', roleBySlug('nurse-practitioner')!)).toBe(false)
+    const th = roleBySlug('therapist')!
+    for (const t of ['Respiratory Therapist', 'Speech Therapist', 'Summer Camp Counselor', 'Admissions Counselor', 'Loan Counselor']) expect(titleInRole(t, th), t).toBe(false)
+    expect(titleInRole('Licensed Mental Health Therapist', th)).toBe(true)
+    const pt = roleBySlug('personal-trainer')!
+    for (const t of ['Agile Coach', 'Head Football Coach']) expect(titleInRole(t, pt), t).toBe(false)
+    expect(titleInRole('Fitness Coach', pt)).toBe(true)
+    expect(titleInRole('Warehouse Associate (CDL preferred)', roleBySlug('truck-driver')!)).toBe(false)
+    expect(titleInRole('Business Analyst', roleBySlug('data-analyst')!)).toBe(false)
+  })
+
   it('summarizes counts, remote, pay medians, states, companies and newest', () => {
     const jobs = [
       job({ payLabel: '$50k to $60k a year', remote: true, usState: null, company: 'Acme', firstSeenAt: new Date('2026-11-20') }),
