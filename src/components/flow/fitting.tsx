@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { cn } from "@/lib/utils"
 import { usState } from "@/lib/feed/prefilter"
-import { LEVELS, LEVEL_LABEL, type Level } from "@/lib/feed/fitting-shared"
+import { LEVELS, LEVEL_LABEL, levelChoices, type Level } from "@/lib/feed/fitting-shared"
 import { capture } from "@/lib/client-track"
 import { logFitting, type Workplace } from "./api"
 import { ErrorNote, StageList, inputClass } from "./ui"
@@ -31,8 +31,10 @@ const STEPS = [
 const LEVEL_HINT: Record<Level, string> = {
   junior: "Entry level, intern, new grad",
   mid: "A few years in, no title prefix",
-  senior: "Senior, Sr., Lead",
-  staff: "Staff, Principal, Director",
+  senior: "Senior, Sr., Lead, III",
+  manager: "Manager, Supervisor, General Manager",
+  staff: "Staff, Principal, Architect",
+  director: "Director, Head of, VP, Chief",
   founding: "Founding engineer, early team",
 }
 
@@ -47,7 +49,7 @@ export interface FittingValues {
 export function suggestSkips(levels: Level[]): string[] {
   const out: string[] = []
   if (!levels.includes("junior")) out.push("intern", "junior")
-  if (!levels.includes("founding")) out.push("founding")
+  if (!levels.includes("founding") && levelChoices([], levels).includes("founding")) out.push("founding")
   return out
 }
 
@@ -185,7 +187,7 @@ export function Fitting({
         <div className="space-y-2">
           <p className="text-sm font-medium text-text">What level are you looking at?</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Levels">
-            {LEVELS.map((l) => (
+            {levelChoices(titles, levels).map((l) => (
               <button
                 key={l}
                 type="button"

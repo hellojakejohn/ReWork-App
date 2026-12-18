@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanLevels, levelFit, levelOfTitle, levelRankAdjust, suggestLevels } from '@/lib/feed/fitting-shared'
+import { cleanLevels, levelChoices, levelFit, levelOfTitle, levelRankAdjust, suggestLevels } from '@/lib/feed/fitting-shared'
 import { blendedFit, matchWhy } from '@/lib/feed/match-reasons'
 
 const m = { present: ['react', 'node'], related: [], missing: [] }
@@ -48,5 +48,38 @@ describe('matchWhy with picked levels', () => {
   it('without picked levels it still judges by years', () => {
     expect(matchWhy('Senior Engineer', m, ['Engineer'], 2).level.fits).toBe(false)
     expect(matchWhy('Senior Engineer', m, ['Engineer'], 7).level.fits).toBe(true)
+  })
+})
+
+describe('levels outside software', () => {
+  it('has rungs for managers and directors', () => {
+    expect(levelOfTitle('Restaurant General Manager')).toBe('manager')
+    expect(levelOfTitle('Director of Operations')).toBe('director')
+    expect(levelOfTitle('VP, Sales')).toBe('director')
+    expect(levelOfTitle('Assistant Store Manager')).toBeNull()
+  })
+  it('Lead is senior, and Staff / Principal no longer claims it', () => {
+    expect(levelOfTitle('Team Lead')).toBe('senior')
+    expect(levelFit('Team Lead', ['staff']).fits).toBe(false)
+  })
+  it('reads III and Level 2/3', () => {
+    expect(levelOfTitle('Engineer III')).toBe('senior')
+    expect(levelOfTitle('Analyst, Level 3')).toBe('senior')
+    expect(levelOfTitle('Analyst, Level 2')).toBe('mid')
+  })
+  it('a school principal is not a principal engineer', () => {
+    expect(levelOfTitle('Elementary School Principal')).toBeNull()
+    expect(levelOfTitle('Principal Engineer')).toBe('staff')
+  })
+  it('manager and director jobs still fit the senior-track picks people already made', () => {
+    expect(levelFit('Operations Manager', ['senior']).fits).toBe(true)
+    expect(levelFit('Operations Manager', ['mid']).fits).toBe(false)
+    expect(levelFit('Director of Operations', ['staff']).fits).toBe(true)
+    expect(levelFit('Director of Operations', ['senior']).fits).toBe(false)
+  })
+  it('offers Founding only for startup-type roles', () => {
+    expect(levelChoices(['Registered Nurse'], [])).not.toContain('founding')
+    expect(levelChoices(['Software Engineer'], [])).toContain('founding')
+    expect(levelChoices(['Registered Nurse'], ['founding'])).toContain('founding')
   })
 })

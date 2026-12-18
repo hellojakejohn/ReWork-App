@@ -178,11 +178,11 @@ function Result({ result }: { result: FitResult }) {
     <section aria-labelledby="fit-result" className="rounded-panel bg-surface p-6 shadow-float sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-text-muted">Your fit</p>
+          <p className="text-sm font-semibold text-text-muted">Skill match</p>
           <p id="fit-result" className="font-serif text-6xl font-medium tabular-nums text-text">
             {result.score}%
           </p>
-          <p className="mt-1 text-xs text-text-muted">Skill match, weighted toward what this job needs most</p>
+          <p className="mt-1 text-xs text-text-muted">How much of what this job asks for your resume shows, weighted toward what it needs most</p>
         </div>
         <div className="max-w-md">
           <p className="font-serif text-2xl font-semibold text-text">{v.title}</p>

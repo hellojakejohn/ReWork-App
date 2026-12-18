@@ -85,7 +85,7 @@ export function fitFrom(base: number, keywordShare: number): number {
   return Math.min(97, Math.round(base + 50 * Math.min(1, keywordShare / 55)))
 }
 
-/** A plain word next to the %, from the blended fit: 75+ Strong, 55+ Good, else Stretch. */
+/** A plain word next to the %, from the blended fit: 80+ Strong, 60+ Good, else Stretch. */
 export function fitLabel(blended: number): FitLabel {
   return blended >= 80 ? 'Strong' : blended >= 60 ? 'Good' : 'Stretch'
 }

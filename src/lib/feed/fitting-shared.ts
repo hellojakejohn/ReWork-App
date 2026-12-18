@@ -5,11 +5,11 @@
 // `feed_fitting` event row per user (no migration; the latest save wins). Server + pure helpers.
 import { JUNIOR_RE } from './prefilter'
 
-export const LEVELS = ['junior', 'mid', 'senior', 'staff', 'founding'] as const
+export const LEVELS = ['junior', 'mid', 'senior', 'manager', 'staff', 'director', 'founding'] as const
 export type Level = (typeof LEVELS)[number]
 export const isLevel = (v: unknown): v is Level => typeof v === 'string' && (LEVELS as readonly string[]).includes(v)
 
-export const LEVEL_LABEL: Record<Level, string> = { junior: 'Junior', mid: 'Mid', senior: 'Senior', staff: 'Staff / Lead', founding: 'Founding' }
+export const LEVEL_LABEL: Record<Level, string> = { junior: 'Junior', mid: 'Mid', senior: 'Senior', manager: 'Manager', staff: 'Staff / Principal', director: 'Director+', founding: 'Founding' }
 
 export type FittingStatus = 'done' | 'skipped'
 export interface Fitting {
@@ -25,10 +25,14 @@ export function cleanLevels(input: unknown): Level[] {
 /** The level a job title says, or null when it doesn't say one ("Software Engineer"). */
 export function levelOfTitle(title: string): Level | null {
   if (/\b(founding|founder|co-?founder)\b/i.test(title)) return 'founding'
-  if (/\b(staff|principal|distinguished|architect|director|head of|vp|vice president|chief)\b/i.test(title)) return 'staff'
-  if (/\b(senior|sr\.?|lead)\b/i.test(title)) return 'senior'
+  if (/\b(director|head of|vp|vice president|chief)\b/i.test(title)) return 'director'
+  // A school principal is not a principal engineer.
+  const schoolPrincipal = /\b(school|academy|elementary|middle|high|k-?12|charter)\b/i.test(title)
+  if (/\b(staff|distinguished|architect)\b/i.test(title) || (!schoolPrincipal && /\bprincipal\b/i.test(title))) return 'staff'
+  if (/\b(senior|sr\.?|lead|iii|level 3|l3)\b/i.test(title)) return 'senior'
+  if (/\b(manager|supervisor)\b/i.test(title) && !/\b(assistant|associate)\s+(\w+\s+)?manager\b/i.test(title)) return 'manager'
   if (JUNIOR_RE.test(title)) return 'junior'
-  if (/\b(mid|mid-level|intermediate|ii)\b/i.test(title)) return 'mid'
+  if (/\b(mid|mid-level|intermediate|ii|level 2|l2)\b/i.test(title)) return 'mid'
   return null
 }
 
@@ -38,6 +42,8 @@ export function suggestLevels(years: number, latestTitle = ''): Level[] {
   if (own === 'junior') return ['junior']
   if (own === 'senior') return ['senior']
   if (own === 'staff') return ['staff']
+  if (own === 'manager') return ['manager']
+  if (own === 'director') return ['director']
   if (years < 2) return ['junior']
   if (years < 5) return ['mid']
   if (years < 9) return ['senior']
@@ -48,7 +54,22 @@ export function suggestLevels(years: number, latestTitle = ''): Level[] {
 export function levelFit(title: string, levels: Level[]): { fits: boolean; level: Level | null } {
   const level = levelOfTitle(title)
   if (!levels.length || !level) return { fits: true, level }
-  return { fits: levels.includes(level), level }
+  return { fits: LEVEL_FITS[level].some((l) => levels.includes(l)), level }
+}
+
+/**
+ * The picked levels a job at each level fits. A manager job is senior-track, so it also fits
+ * Senior/Staff/Director picks (only Junior/Mid-only picks rule it out); a director job also fits
+ * a Staff pick, which is what "Staff / Lead" covered before Director+ existed.
+ */
+const LEVEL_FITS: Record<Level, Level[]> = {
+  junior: ['junior'],
+  mid: ['mid'],
+  senior: ['senior'],
+  manager: ['manager', 'senior', 'staff', 'director'],
+  staff: ['staff'],
+  director: ['director', 'staff'],
+  founding: ['founding'],
 }
 
 /** Rank points for the matcher's ordering, from the picked levels (order only, never the shown %). */
@@ -57,4 +78,12 @@ export function levelRankAdjust(title: string, levels: Level[]): number {
   const { fits, level } = levelFit(title, levels)
   if (!level) return 0
   return fits ? 10 : -20
+}
+
+const FOUNDING_FIELDS = /engineer|developer|software|product|design|data|\bai\b|\bml\b|devops|sre|architect|founding|startup|growth|gtm/i
+
+/** Level chips to offer: "Founding" only for startup-type roles (or when it's already picked). */
+export function levelChoices(titles: string[], picked: Level[]): Level[] {
+  const showFounding = picked.includes('founding') || !titles.length || titles.some((t) => FOUNDING_FIELDS.test(t))
+  return LEVELS.filter((l) => l !== 'founding' || showFounding)
 }
