@@ -406,13 +406,16 @@ export async function listMatches(
   userId: string,
   resumeId: string,
   take: number,
-  who?: { wanted: string[]; years: number }
+  who?: { wanted: string[]; years: number },
+  /** Jobs whose title has any of these words are left out (the person's own filter). */
+  excludeWords: string[] = []
 ): Promise<{ matches: MatchDTO[]; total: number }> {
   const where = {
     userId,
     resumeId,
     dismissedAt: null,
     job: { closedAt: null },
+    ...(excludeWords.length ? { AND: excludeWords.map((w) => ({ NOT: { job: { title: { contains: w, mode: 'insensitive' as const } } } })) } : {}),
     OR: [{ score: { gt: 0 } }, { related: { isEmpty: false } }, { savedAt: { not: null } }],
   }
   const [rows, total] = await Promise.all([

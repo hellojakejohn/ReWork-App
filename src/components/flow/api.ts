@@ -503,6 +503,8 @@ export interface FeedDTO {
   total: number
   limit: number
   isPro: boolean
+  /** Saved filter: jobs with these words in the title are left out. */
+  filters?: { exclude: string[] }
   /** The one-time gift tailor of the top Strong match (pending while it runs). */
   autoTailor?: { state: "pending" | "done"; matchId: string; applicationId: string | null } | null
   /** The feed tables aren't there yet: hide the feed. */
@@ -648,6 +650,17 @@ export async function buildInterviewPrep(applicationId: string): Promise<{ ok: t
     if (!res.ok) return failure(res, "We couldn't build your interview prep. Please try again.")
     const data = await res.json()
     return { ok: true, interviewPrep: data.interviewPrep, prepQuota: data.prepQuota }
+  } catch {
+    return NETWORK
+  }
+}
+
+/** Saves the "leave out jobs with these title words" filter. */
+export async function saveExcludeWords(exclude: string[]): Promise<{ ok: true; exclude: string[] } | Failure> {
+  try {
+    const res = await fetch("/api/feed/filters", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exclude }) })
+    if (!res.ok) return failure(res, "Couldn't save that filter.")
+    return { ok: true, exclude: (await res.json()).exclude }
   } catch {
     return NETWORK
   }

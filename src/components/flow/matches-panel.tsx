@@ -13,7 +13,7 @@ import { Segmented } from "@/components/ui/segmented"
 import { cn, skillLabel } from "@/lib/utils"
 import { usState } from "@/lib/feed/prefilter"
 import { matchAgeNote } from "@/lib/job-checks"
-import { findMatches, loadFeed, markMatch, openMatch, type FeedDTO, type FeedMatchDTO, type JobDraft, type Workplace } from "./api"
+import { findMatches, loadFeed, markMatch, openMatch, saveExcludeWords, type FeedDTO, type FeedMatchDTO, type JobDraft, type Workplace } from "./api"
 import { ErrorNote, StageList, inputClass } from "./ui"
 import { TapeMeasure } from "@/components/ui/tailor"
 import { SkillDemandCard } from "./gap-plans"
@@ -22,7 +22,26 @@ import { VISA_EVENT, VISA_KEY, VISA_ONLY_KEY, readFlag, writeFlag } from "@/lib/
 /** Show the tailor forecast when it adds at least this many points (below that it's noise). */
 const KEYWORD_LIFT_MIN = 3
 
-const STALE_MS = 20 * 60 * 60 * 1000
+/** "3 hours ago", "2 days ago": when the list was last built. */
+function ago(iso: string | null): string {
+  if (!iso) return ""
+  const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000))
+  if (mins < 2) return "just now"
+  if (mins < 60) return `${mins} minutes ago`
+  const hrs = Math.round(mins / 60)
+  if (hrs < 36) return `${hrs} hour${hrs === 1 ? "" : "s"} ago`
+  return `${Math.round(hrs / 24)} days ago`
+}
+
+/** Matches for a search box: every word must appear in the title, company or place. */
+export function searchMatches<T extends { job: { title: string; company: string; location: string } }>(list: T[], query: string): T[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return list
+  return list.filter((m) => {
+    const hay = `${m.job.title} ${m.job.company} ${m.job.location}`.toLowerCase()
+    return words.every((w) => hay.includes(w))
+  })
+}
 
 function prefersReducedMotion(): boolean {
   try {
@@ -193,7 +212,8 @@ export function MatchesPanel({
   const searchStage = useSearchStage(running)
   const [error, setError] = useState("")
   const [opening, setOpening] = useState<string | null>(null)
-  const refreshed = useRef<string | null>(null)
+  const [query, setQuery] = useState("")
+  const [excludeInput, setExcludeInput] = useState("")
   const [needsVisa, setNeedsVisa] = useState(false)
   const [sponsorOnly, setSponsorOnly] = useState(false)
   useEffect(() => {
@@ -245,17 +265,11 @@ export function MatchesPanel({
       setTitle(r.prefs?.targetTitles[0] ?? r.suggestedTitles[0] ?? "")
       setWorkplace(r.prefs?.workplace ?? "both")
       setAsking(!r.prefs)
-      // Answered before, but the list is a day old: refresh it quietly (new jobs every morning).
-      const stale = r.prefs && (!r.matchedAt || Date.now() - Date.parse(r.matchedAt) > STALE_MS)
-      if (stale && !compact && refreshed.current !== resumeId) {
-        refreshed.current = resumeId
-        void run(r.prefs!.targetTitles, r.prefs!.workplace, true)
-      }
     })
     return () => {
       live = false
     }
-  }, [resumeId, compact, run])
+  }, [resumeId, compact])
 
   // The gift tailor runs after the matches land (up to a minute or two): look again until it's done.
   const giftPending = feed?.autoTailor?.state === "pending"
@@ -303,6 +317,20 @@ export function MatchesPanel({
     const r = await markMatch(m.id, saved ? "save" : "unsave")
     if (!r.ok) toast.error(r.error)
     else if (saved) toast.success(r.tracked === false ? "Saved here. Your tracker is full, so it isn't there." : "Saved to your tracker.")
+  }
+
+  const exclude = feed.filters?.exclude ?? []
+  const changeExclude = async (next: string[]) => {
+    const r = await saveExcludeWords(next)
+    if (!r.ok) return toast.error(r.error)
+    const fresh = await loadFeed(resumeId)
+    if (fresh.ok) setFeed(fresh)
+  }
+  const addExclude = () => {
+    const words = excludeInput.split(",").map((w) => w.trim().toLowerCase()).filter((w) => w.length >= 2)
+    setExcludeInput("")
+    const next = [...new Set([...exclude, ...words])]
+    if (words.length && next.length !== exclude.length) void changeExclude(next)
   }
 
   const dismiss = async (m: FeedMatchDTO) => {
@@ -361,11 +389,12 @@ export function MatchesPanel({
   if (compact && !feed.prefs) return null
 
   // ---------- the list ----------
-  const visible = needsVisa && sponsorOnly ? feed.matches.filter((m) => !rulesOutSponsor(m)) : feed.matches
+  const bySponsor = needsVisa && sponsorOnly ? feed.matches.filter((m) => !rulesOutSponsor(m)) : feed.matches
+  const visible = compact ? bySponsor : searchMatches(bySponsor, query)
   const shown = compact ? visible.slice(0, 3) : visible
   // Weak list: nothing reaches Good (60%+) or Strong (80%+) on the blended fit.
   const weak = shown.length > 0 && shown.every((m) => (m.fit ? m.fit === "Stretch" : m.score < 60))
-  const visaHidden = feed.matches.length - visible.length
+  const visaHidden = feed.matches.length - bySponsor.length
   const hidden = feed.total - feed.matches.length
   const looking = feed.prefs ? `${feed.prefs.targetTitles.join(", ") || "Your kind of job"} · ${placeLabel(feed.prefs.workplace, home)}` : ""
 
@@ -374,15 +403,15 @@ export function MatchesPanel({
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-text">Top matches for you</h3>
-          <p className="truncate text-xs text-text-muted">{looking}</p>
+          <p className="truncate text-xs text-text-muted">{looking}{!compact && feed.matchedAt ? ` · checked ${ago(feed.matchedAt)}` : ""}</p>
         </div>
         {!compact && (
-          <span className="flex shrink-0 gap-1">
+          <span className="flex shrink-0 items-center gap-1">
             <Button variant="text" size="sm" onClick={() => setAsking(true)} disabled={running}>
               Change
             </Button>
-            <Button variant="text" size="sm" onClick={() => feed.prefs && void run(feed.prefs.targetTitles, feed.prefs.workplace)} loading={running} aria-label="Look again">
-              {!running && <RefreshCw className="h-3.5 w-3.5" />}
+            <Button variant="secondary" size="sm" onClick={() => feed.prefs && void run(feed.prefs.targetTitles, feed.prefs.workplace)} loading={running} aria-label="Refresh matches">
+              {!running && <RefreshCw className="h-3.5 w-3.5" />} Refresh
             </Button>
           </span>
         )}
@@ -402,12 +431,51 @@ export function MatchesPanel({
         </div>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}
+      {!compact && (feed.matches.length > 0 || exclude.length > 0) && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <input
+              className={cn(inputClass, "min-w-0 flex-1 sm:max-w-xs")}
+              value={query}
+              maxLength={60}
+              placeholder="Search these matches"
+              aria-label="Search matches"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <input
+              className={cn(inputClass, "min-w-0 flex-1 sm:max-w-xs")}
+              value={excludeInput}
+              maxLength={60}
+              placeholder="Hide titles with... (founder, intern)"
+              aria-label="Hide jobs with these words in the title"
+              onChange={(e) => setExcludeInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addExclude()}
+              onBlur={addExclude}
+            />
+          </div>
+          {exclude.length > 0 && (
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
+              Hiding:
+              {exclude.map((w) => (
+                <button key={w} type="button" onClick={() => void changeExclude(exclude.filter((x) => x !== w))} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-text-secondary hover:text-text" title="Show these again">
+                  {w} <X className="h-3 w-3" aria-hidden />
+                </button>
+              ))}
+            </p>
+          )}
+        </div>
+      )}
 
       {shown.length === 0 ? (
         !running && visaHidden > 0 ? (
           <div className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">
             <p className="font-medium text-text">All {visaHidden} matches are hidden by &ldquo;Possible sponsors only&rdquo;.</p>
             <p className="mt-1">Their posts rule sponsorship out, or their employers have no H-1B approvals on record. Try a broader title, or turn the filter off to see them.</p>
+          </div>
+        ) : !running && query.trim() ? (
+          <div className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">
+            <p className="font-medium text-text">No matches for &ldquo;{query.trim()}&rdquo;.</p>
+            <p className="mt-1">Search only looks at the matches above. Clear the box to see them all.</p>
           </div>
         ) : !running && (
           <div className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">
