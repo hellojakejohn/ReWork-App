@@ -389,6 +389,9 @@ export interface MatchDTO {
   visa: { post: PostSponsorship; h1b: H1bRecord | null }
   /** Title, skills and level, in short (when the list knows the resume). */
   why?: MatchWhy
+  /** The keyword match the Tailor card and Result show (no title or level in it), now and after a tailor. */
+  keywordScore: number
+  keywordReach: number
   /** Strong / Good / Stretch, from reach and why. */
   fit: FitLabel
   job: { title: string; company: string; location: string; remote: boolean; payLabel: string | null; postedAt: string | null; url: string; via: string | null }
@@ -435,6 +438,8 @@ export async function listMatches(
       related: m.related,
       missing: m.missing,
       reach: Math.max(blendedFit(m.score, why), blendedFit(reach, why)),
+      keywordScore: m.score,
+      keywordReach: reach,
       fit: fitLabel(blendedFit(m.score, why)),
       savedAt: m.savedAt?.toISOString() ?? null,
       applicationId: m.applicationId,

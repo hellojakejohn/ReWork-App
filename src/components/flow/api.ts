@@ -477,6 +477,9 @@ export interface FeedMatchDTO {
   missing: string[]
   /** What tailoring can honestly reach (its words plus what it shows in other words). */
   reach: number
+  /** The keyword match the Tailor card and Result show: now, and where a tailor takes it. Same scale as the real result. */
+  keywordScore: number
+  keywordReach: number
   /** Strong / Good / Stretch (older lists may not have it). */
   fit?: "Strong" | "Good" | "Stretch"
   savedAt: string | null
