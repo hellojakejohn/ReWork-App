@@ -95,3 +95,12 @@ describe('US places that share a name with foreign cities', () => {
     expect(abroadFit({ location: 'Naples, FL', remote: false }, 'it', 'both')).toBeNull()
   })
 })
+
+describe('ISO country suffixes that look like US states', () => {
+  it('reads Munich, DE and Toronto, CA as abroad', () => {
+    for (const loc of ['Munich, DE', 'Delhi, IN', 'Bengaluru, IN', 'Tel Aviv, IL', 'Toronto, CA']) expect(usState(loc), loc).toBeNull()
+  })
+  it('keeps the real US ones', () => {
+    for (const [loc, st] of [['Warsaw, IN', 'IN'], ['Paris, IL', 'IL'], ['Bear, DE', 'DE'], ['Albany, CA', 'CA']]) expect(usState(loc), loc).toBe(st)
+  })
+})

@@ -130,6 +130,15 @@ const ABROAD_PAIRS: Record<string, string[]> = {
   NH: ['amsterdam', 'haarlem', 'hoofddorp', 'schiphol'],
   WA: ['perth', 'fremantle'],
   TN: ['chennai', 'coimbatore', 'madurai'],
+  // ISO country suffixes that equal a US state code ("Munich, DE", "Toronto, CA"), seen on live boards.
+  DE: ['munich', 'berlin', 'hamburg', 'frankfurt', 'cologne', 'stuttgart', 'dusseldorf', 'düsseldorf'],
+  IN: ['delhi', 'new delhi', 'bengaluru', 'bangalore', 'mumbai', 'hyderabad', 'pune', 'chennai', 'gurgaon', 'gurugram', 'noida', 'kolkata', 'ahmedabad'],
+  IL: ['tel aviv', 'jerusalem', 'haifa', 'herzliya'],
+  CA: ['toronto', 'vancouver', 'montreal', 'ottawa', 'calgary', 'mississauga', 'edmonton', 'waterloo'],
+  CO: ['bogota', 'bogotá', 'medellin', 'medellín'],
+  AR: ['buenos aires', 'cordoba'],
+  MA: ['casablanca', 'rabat'],
+  ID: ['jakarta'],
 }
 // A country named outright wins over a two-letter code that looks like a state.
 const ABROAD_COUNTRY = /\b(netherlands|australia|india|canada|united kingdom|(?<!new )england|ireland|germany|france|spain|portugal|poland|italy|israel|singapore|japan|brazil|(?<!new )mexico|philippines|tbilisi|batumi|kutaisi)\b/i

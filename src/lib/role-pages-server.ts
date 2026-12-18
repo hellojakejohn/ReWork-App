@@ -14,7 +14,9 @@ const SIX_HOURS = 6 * 3600
 function dbTerms(role: RoleDef): string[] {
   return role.any.flatMap((a) => {
     const t = a.trim()
-    return t.length <= 3 ? [` ${t}`, `(${t}`, `${t} `, `${t},`] : [t]
+    if (t.length <= 3) return [` ${t}`, `(${t}`, `${t} `, `${t},`]
+    // Titles write "Full-Stack" and "Front-End": search both spellings, titleInRole decides.
+    return t.includes(' ') ? [t, t.replace(/ /g, '-')] : [t]
   })
 }
 
@@ -60,7 +62,7 @@ async function loadRole(slug: string): Promise<RolePageData | null> {
   }
 }
 
-export const getRolePage = unstable_cache(loadRole, ['role-page-v10'], { revalidate: SIX_HOURS })
+export const getRolePage = unstable_cache(loadRole, ['role-page-v11'], { revalidate: SIX_HOURS })
 
 async function loadRoleState(slug: string, stateSlugParam: string): Promise<RolePageData | null> {
   const role = roleBySlug(slug)
@@ -76,7 +78,7 @@ async function loadRoleState(slug: string, stateSlugParam: string): Promise<Role
   }
 }
 
-export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v3'], { revalidate: SIX_HOURS })
+export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v4'], { revalidate: SIX_HOURS })
 
 /** Every role x state page that qualifies, for the sitemap. One read of every open job. */
 async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
@@ -89,7 +91,7 @@ async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
   return ROLES.flatMap((role) => statesForRole(jobs.filter((j) => titleInRole(j.title, role))).map((st) => ({ role: role.slug, state: st.slug })))
 }
 
-export const getRoleStateIndex = unstable_cache(loadStateIndex, ['role-state-index-v2'], { revalidate: SIX_HOURS })
+export const getRoleStateIndex = unstable_cache(loadStateIndex, ['role-state-index-v3'], { revalidate: SIX_HOURS })
 
 async function loadIndex(): Promise<{ slug: string; title: string; count: number }[]> {
   // One read of every open title, then each role counted in memory.
@@ -109,7 +111,7 @@ async function loadIndex(): Promise<{ slug: string; title: string; count: number
     .sort((a, b) => b.count - a.count)
 }
 
-export const getRoleIndex = unstable_cache(loadIndex, ['role-index-v4'], { revalidate: SIX_HOURS })
+export const getRoleIndex = unstable_cache(loadIndex, ['role-index-v5'], { revalidate: SIX_HOURS })
 
 // ---- Role x country pages (jobs outside the US) ----
 
@@ -197,7 +199,7 @@ async function loadCountryIndex(): Promise<RoleCountryEntry[]> {
   return out
 }
 
-export const getRoleCountryIndex = unstable_cache(loadCountryIndex, ['role-country-index-v1'], { revalidate: SIX_HOURS })
+export const getRoleCountryIndex = unstable_cache(loadCountryIndex, ['role-country-index-v2'], { revalidate: SIX_HOURS })
 
 // ---- Full job list (paginated), for "See all" and "all jobs at one employer" ----
 
@@ -240,4 +242,4 @@ async function loadJobList(slug: string, kind: string, place: string, page: numb
   }
 }
 
-export const getRoleJobList = unstable_cache(loadJobList, ['role-job-list-v1'], { revalidate: SIX_HOURS })
+export const getRoleJobList = unstable_cache(loadJobList, ['role-job-list-v2'], { revalidate: SIX_HOURS })

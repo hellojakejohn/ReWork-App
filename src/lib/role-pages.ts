@@ -19,17 +19,17 @@ export interface RoleDef {
 // Picked from the most common titles in the feed (Nov 2026), weighted to our users:
 // non-tech and career changers first, then the big tech roles.
 export const ROLES: RoleDef[] = [
-  { slug: 'customer-service-representative', title: 'Customer Service Representative', any: ['customer service rep', 'customer service representative', 'customer service associate', 'customer support representative'], intro: 'Front-line roles helping customers by phone, chat or in person.' },
+  { slug: 'customer-service-representative', title: 'Customer Service Representative', any: ['customer service rep', 'customer service representative', 'customer service associate', 'customer support representative', 'customer support specialist', 'customer support associate', 'customer service specialist'], intro: 'Front-line roles helping customers by phone, chat or in person.' },
   { slug: 'operations-coordinator', title: 'Operations Coordinator', any: ['operations coordinator', 'ops coordinator', 'logistics coordinator', 'operations assistant', 'dispatch coordinator', 'fulfillment coordinator'], not: /\b(people|hr|talent|legal|securities|investment|revenue|sales|marketing|clinical|director|manager)\b/i, intro: 'Keeping schedules, vendors, inventory and teams running. A common next step for restaurant and retail managers.' },
   { slug: 'operations-manager', title: 'Operations Manager', any: ['operations manager'], not: /\b(director|vp|vice president|people|hr|revenue|sales|marketing|legal)\b/i, intro: 'Running the day-to-day of a site, team or process.' },
   { slug: 'restaurant-manager', title: 'Restaurant Manager', any: ['restaurant manager', 'restaurant leader', 'restaurant general manager', 'kitchen manager'], intro: 'Leading a restaurant shift, kitchen or whole location.' },
   { slug: 'assistant-manager', title: 'Assistant Manager', any: ['assistant manager', 'assistant store manager', 'assistant restaurant manager'], intro: 'Second-in-command roles in stores, restaurants and branches.' },
   { slug: 'store-manager', title: 'Store Manager', any: ['store manager', 'store leader'], not: /\bassistant\b/i, intro: 'Running a retail store: people, sales, inventory.' },
-  { slug: 'retail-sales-associate', title: 'Retail Sales Associate', any: ['retail sales associate', 'sales associate', 'retail associate', 'key holder', 'keyholder', 'style advisor', 'stylist'], not: /\b(manager|director)\b/i, intro: 'Helping customers on the floor, at the register and with stock.' },
+  { slug: 'retail-sales-associate', title: 'Retail Sales Associate', any: ['retail sales associate', 'sales associate', 'retail associate', 'key holder', 'keyholder', 'style advisor', 'retail stylist'], not: /\b(manager|director|hair|salon|barber|cosmetolog\w*|nail)\b/i, intro: 'Helping customers on the floor, at the register and with stock.' },
   { slug: 'delivery-driver', title: 'Delivery Driver', any: ['delivery driver', 'delivery associate', 'courier', 'delivery expert'], intro: 'Local delivery routes, from parcels to groceries.' },
-  { slug: 'truck-driver', title: 'Truck Driver (CDL)', any: ['truck driver', 'cdl'], intro: 'CDL driving jobs, local and over the road.' },
+  { slug: 'truck-driver', title: 'Truck Driver (CDL)', any: ['truck driver', 'cdl driver', 'cdl a', 'cdl b', 'class a cdl', 'class b cdl'], intro: 'CDL driving jobs, local and over the road.' },
   { slug: 'warehouse-associate', title: 'Warehouse Associate', any: ['warehouse associate', 'warehouse worker', 'logistics associate', 'material handler', 'fulfillment associate'], intro: 'Picking, packing, receiving and shipping.' },
-  { slug: 'automotive-technician', title: 'Automotive Technician', any: ['automotive technician', 'auto technician', 'service technician', 'brake and tire', 'lube technician', 'mechanic'], not: /\b(manager|director)\b/i, intro: 'Diagnosing and fixing vehicles, from entry level to master tech.' },
+  { slug: 'automotive-technician', title: 'Automotive Technician', any: ['automotive technician', 'auto technician', 'automotive service technician', 'brake and tire', 'lube technician', 'mechanic'], not: /\b(manager|director)\b/i, intro: 'Diagnosing and fixing vehicles, from entry level to master tech.' },
   { slug: 'maintenance-technician', title: 'Maintenance Technician', any: ['maintenance technician', 'maintenance tech', 'facilities technician'], intro: 'Keeping buildings, equipment and production lines working.' },
   { slug: 'executive-assistant', title: 'Executive Assistant', any: ['executive assistant', 'administrative assistant', 'office manager'], intro: 'Calendars, travel, communication and keeping a team organized.' },
   { slug: 'recruiter', title: 'Recruiter', any: ['recruiter', 'talent acquisition', 'sourcer'], not: /\b(director|vp|head of)\b/i, intro: 'Finding and hiring people, for tech and every other field.' },
@@ -41,19 +41,19 @@ export const ROLES: RoleDef[] = [
   { slug: 'marketing-manager', title: 'Marketing Manager', any: ['marketing manager', 'marketing specialist', 'marketing coordinator'], not: /\b(director|vp)\b/i, intro: 'Campaigns, content, product marketing and growth.' },
   { slug: 'financial-analyst', title: 'Financial Analyst', any: ['financial analyst', 'finance analyst', 'fp&a'], intro: 'Budgets, forecasts and reports.' },
   { slug: 'accountant', title: 'Accountant', any: ['accountant', 'accounting specialist', 'bookkeeper', 'accounts payable', 'accounts receivable'], not: /\b(director|vp)\b/i, intro: 'Books, payables, receivables and close.' },
-  { slug: 'data-analyst', title: 'Data Analyst', any: ['data analyst', 'business analyst', 'analytics analyst', 'business intelligence'], intro: 'SQL, dashboards and answering questions with data.' },
+  { slug: 'data-analyst', title: 'Data Analyst', any: ['data analyst', 'analytics analyst', 'business intelligence'], intro: 'SQL, dashboards and answering questions with data.' },
   { slug: 'data-scientist', title: 'Data Scientist', any: ['data scientist'], intro: 'Models, experiments and statistics.' },
   { slug: 'data-engineer', title: 'Data Engineer', any: ['data engineer', 'analytics engineer'], intro: 'Pipelines and warehouses that the analysts rely on.' },
-  { slug: 'software-engineer', title: 'Software Engineer', any: ['software engineer', 'software developer', 'full stack', 'backend engineer', 'frontend engineer', 'front end engineer'], not: /\b(manager|director|vp)\b/i, intro: 'Building software, from new grad to staff.' },
+  { slug: 'software-engineer', title: 'Software Engineer', any: ['software engineer', 'software developer', 'full stack', 'backend engineer', 'frontend engineer', 'front end engineer', 'back end engineer', 'backend developer', 'frontend developer', 'back end developer', 'front end developer', 'software development engineer', 'founding engineer', 'member of technical staff'], not: /\b(manager|director|vp)\b/i, intro: 'Building software, from new grad to staff.' },
   { slug: 'machine-learning-engineer', title: 'Machine Learning Engineer', any: ['machine learning engineer', 'ml engineer', 'ai engineer'], not: /\b(manager|director)\b/i, intro: 'Training, shipping and running ML and AI systems.' },
   { slug: 'product-manager', title: 'Product Manager', any: ['product manager'], not: /\b(director|vp|marketing)\b/i, intro: 'Deciding what gets built and why.' },
   { slug: 'product-designer', title: 'Product Designer', any: ['product designer', 'ux designer', 'ui designer', 'ux researcher'], intro: 'Designing how products look and work.' },
   { slug: 'mechanical-engineer', title: 'Mechanical Engineer', any: ['mechanical engineer', 'manufacturing engineer'], intro: 'Designing and building physical products and lines.' },
   { slug: 'electrical-engineer', title: 'Electrical Engineer', any: ['electrical engineer', 'hardware engineer'], intro: 'Circuits, power and hardware.' },
-  { slug: 'nurse-practitioner', title: 'Nurse Practitioner', any: ['nurse practitioner', 'physician assistant'], intro: 'Advanced practice roles, many remote or telehealth.' },
+  { slug: 'nurse-practitioner', title: 'Nurse Practitioner', any: ['nurse practitioner'], intro: 'Advanced practice roles, many remote or telehealth.' },
   { slug: 'registered-nurse', title: 'Registered Nurse', any: ['registered nurse', 'rn', 'nurse case manager', 'clinical nurse'], not: /\bpractitioner\b/i, intro: 'Clinical and care-management nursing roles.' },
-  { slug: 'therapist', title: 'Therapist', any: ['therapist', 'counselor', 'psychologist', 'social worker'], not: /\b(massage|physical|occupational)\b/i, intro: 'Mental health roles, many with telehealth options.' },
-  { slug: 'personal-trainer', title: 'Personal Trainer', any: ['personal trainer', 'fitness instructor', 'pilates instructor', 'yoga instructor', 'coach'], not: /\b(manager|director|sales|career|executive)\b/i, intro: 'Training clients one on one and in classes.' },
+  { slug: 'therapist', title: 'Therapist', any: ['therapist', 'counselor', 'psychologist', 'social worker'], not: /\b(massage|physical|occupational|respiratory|speech|sleep|radiation|camp|admissions?|loan|financial|mortgage|sales|beauty|pest)\b/i, intro: 'Mental health roles, many with telehealth options.' },
+  { slug: 'personal-trainer', title: 'Personal Trainer', any: ['personal trainer', 'fitness instructor', 'pilates instructor', 'yoga instructor', 'fitness coach'], not: /\b(manager|director|sales|career|executive)\b/i, intro: 'Training clients one on one and in classes.' },
 ]
 
 export const MIN_ROLE_JOBS = 8
@@ -90,8 +90,12 @@ function termRe(term: string): RegExp {
   return re
 }
 
+/** "Full-Stack Engineer" and "Front-End Engineer" read like "full stack" and "front end": hyphens and slashes are spaces. */
+const spaced = (s: string) => s.replace(/[-\u2010-\u2015/]+/g, ' ').replace(/\s+/g, ' ').trim()
+
 export function titleInRole(title: string, role: RoleDef): boolean {
-  return role.any.some((a) => termRe(a).test(title)) && !(role.not && role.not.test(title))
+  const t = spaced(title)
+  return role.any.some((a) => termRe(a).test(t)) && !(role.not && role.not.test(t))
 }
 
 export interface RoleJob {

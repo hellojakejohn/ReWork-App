@@ -31,7 +31,7 @@ describe('share cards', () => {
   })
 
   it('shares numbers only, with no em-dashes', () => {
-    expect(shareText(fit)).toContain('40% fit')
+    expect(shareText(fit)).toContain('40% skill match')
     expect(shareText(tailor)).toContain('40% to 63%')
     expect(shareText(fit) + shareText(tailor)).not.toContain('—')
   })

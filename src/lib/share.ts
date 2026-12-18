@@ -115,7 +115,7 @@ export function shareImagePath(card: ShareCard): string {
 
 /** The words that go with the link when it's posted. */
 export function shareText(card: ShareCard): string {
-  if (card.kind === 'fit') return `I took my resume's measurements for a job: ${card.score}% fit. Check yours free, no sign-up.`
+  if (card.kind === 'fit') return `I took my resume's measurements for a job: ${card.score}% skill match. Check yours free, no sign-up.`
   if (card.kind === 'tailor') return `Tailored my resume for a job: ${card.before}% to ${card.after}% fit, and nothing made up.`
   if (card.kind === 'check') {
     return checkHeadline(card) === 'Looks real.'
@@ -150,7 +150,7 @@ function checkHeadline(card: { scam: number; ghost: number; board: 0 | 1 | 2 }):
 
 export function shareHeadline(card: ShareCard): string {
   if (card.kind === 'check') return checkHeadline(card)
-  if (card.kind === 'fit') return `A ${card.score}% fit, measured.`
+  if (card.kind === 'fit') return `A ${card.score}% skill match, measured.`
   if (card.kind === 'tailor') return `${card.before}% to ${card.after}%, honestly.`
   if (card.stage === 'offer') return card.nth === 1 ? 'An offer.' : `Offer number ${card.nth}.`
   return card.nth === 1 ? 'First interview.' : `Interview number ${card.nth}.`
