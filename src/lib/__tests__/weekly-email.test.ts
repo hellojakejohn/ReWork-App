@@ -117,20 +117,22 @@ const JOB: WeeklyJob = {
   payLabel: '$60k',
   score: 62,
   reach: 74,
+  keywordScore: 24,
+  keywordReach: 38,
   present: ['Scheduling', 'Inventory'],
   tailorUrl: 'https://rework.careers/dashboard?match=m1',
 }
 
 describe('the emails', () => {
   it('weekly: subject, escaped jobs, the tape, lift line, follow-ups, footer', () => {
-    const e = weeklyEmail({ firstName: 'Jake', jobs: [JOB, { ...JOB, title: 'Second', reach: 63 }], checked: 33_412, added: 2_841, followUpsDue: 2, trackerUrl: 'https://t', dashboardUrl: 'https://d' }, FOOTER)
+    const e = weeklyEmail({ firstName: 'Jake', jobs: [JOB, { ...JOB, title: 'Second', reach: 63, keywordReach: 25 }], checked: 33_412, added: 2_841, followUpsDue: 2, trackerUrl: 'https://t', dashboardUrl: 'https://d' }, FOOTER)
     expect(e.subject).toBe('Your measurements this week: 2 new jobs that fit')
     expect(e.html).toContain('Ops &lt;Coordinator&gt;')
     expect(e.html).toContain('Acme &amp; Co')
     expect(e.html).not.toContain('<Coordinator>')
     expect(e.html).toContain('62%')
-    expect(e.html).toContain('Tailoring can lift this to 74%.')
-    expect(e.html.match(/Tailoring can lift/g)).toHaveLength(1) // 63 is under +5
+    expect(e.html).toContain('Tailoring lifts the keyword match from 24% to 38%.')
+    expect(e.html.match(/Tailoring lifts/g)).toHaveLength(1) // +1 keyword point is under +3
     expect(e.html).toContain('We checked 33,412 open jobs against your resume, 2,841 of them new this week.')
     expect(e.html).toContain('2 follow-ups due.')
     expect(e.html).toContain(FOOTER.unsubscribeUrl)
