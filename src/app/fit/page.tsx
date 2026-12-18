@@ -1,12 +1,15 @@
 // Public fit check: "Take your measurements". No account, nothing saved.
 // The form and result are a client component (src/components/site/fit-check.tsx).
 import type { Metadata } from "next"
+import { getServerSession } from "next-auth/next"
+import { authOptions } from "@/lib/auth"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { FitCheck, type StartingJob } from "@/components/site/fit-check"
 import { prisma } from "@/lib/prisma"
 import { publicSource } from "@/lib/feed/sources"
 import { fetchDescription } from "@/lib/feed/match"
+import { savedResumeText } from "@/lib/public-fit"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
 const TITLE = "Take your measurements: how well does your resume fit this job?"
@@ -68,9 +71,26 @@ async function startingJob(id: string | undefined): Promise<StartingJob | null> 
   }
 }
 
+/** The signed-in person's saved resume name, so the check can skip the upload. */
+async function savedResumeName(): Promise<string | null> {
+  try {
+    const session = await getServerSession(authOptions)
+    if (!session?.user?.id) return null
+    const r = await prisma.resume.findFirst({
+      where: { userId: session.user.id, isActive: true, hiddenAt: null },
+      orderBy: { updatedAt: "desc" },
+      select: { title: true, originalFileName: true, originalContent: true },
+    })
+    if (!r || savedResumeText(r.originalContent).trim().length < 200) return null
+    return r.title || r.originalFileName || "your resume"
+  } catch {
+    return null
+  }
+}
+
 export default async function FitPage({ searchParams }: { searchParams: Promise<{ job?: string | string[] }> }) {
   const raw = (await searchParams).job
-  const start = await startingJob(typeof raw === "string" ? raw : undefined)
+  const [start, saved] = await Promise.all([startingJob(typeof raw === "string" ? raw : undefined), savedResumeName()])
   const faqLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -88,7 +108,7 @@ export default async function FitPage({ searchParams }: { searchParams: Promise<
             alterations.
           </p>
         </div>
-        <FitCheck startingJob={start} />
+        <FitCheck startingJob={start} savedResume={saved} />
         <section className="mt-16 max-w-3xl space-y-6" aria-label="Questions">
           {FAQ.map((f) => (
             <div key={f.q}>

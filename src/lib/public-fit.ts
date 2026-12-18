@@ -1,3 +1,5 @@
+import { masterKeywordText } from '@/lib/keyword-coverage'
+import { buildTailorInput, type MasterResume } from '@/lib/tailor'
 // The public fit check ("Take your measurements", /fit): paste a job, add a resume, see how
 // well it fits. No account, nothing saved. Server only.
 //
@@ -68,4 +70,15 @@ export interface PublicFit extends KeywordCoverage {
 export function publicFit(keywords: string[], resumeText: string): PublicFit {
   const coverage = keywordCoverage(keywords, resumeText)
   return { ...coverage, keywords, verdict: verdictFor(coverage.score) }
+}
+
+
+/** A saved resume row as the text the fit check scores (what the master prints), or ''. */
+export function savedResumeText(originalContent: unknown): string {
+  if (!originalContent || typeof originalContent !== 'object') return ''
+  try {
+    return masterKeywordText(buildTailorInput(originalContent as MasterResume))
+  } catch {
+    return ''
+  }
 }

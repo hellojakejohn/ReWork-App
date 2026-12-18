@@ -30,7 +30,8 @@ export interface StartingJob {
   text: string
 }
 
-export function FitCheck({ startingJob }: { startingJob?: StartingJob | null } = {}) {
+export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJob | null; savedResume?: string | null } = {}) {
+  const [useSaved, setUseSaved] = useState(!!savedResume)
   const [job, setJob] = useState(startingJob?.text ?? "")
   const [resumeText, setResumeText] = useState("")
   const [file, setFile] = useState<File | null>(null)
@@ -40,7 +41,7 @@ export function FitCheck({ startingJob }: { startingJob?: StartingJob | null } =
   const fileInput = useRef<HTMLInputElement>(null)
   const resultRef = useRef<HTMLDivElement>(null)
 
-  const ready = job.trim().length >= 200 && (!!file || resumeText.trim().length >= 200)
+  const ready = job.trim().length >= 200 && (useSaved || !!file || resumeText.trim().length >= 200)
 
   const measure = async () => {
     setBusy(true)
@@ -48,7 +49,8 @@ export function FitCheck({ startingJob }: { startingJob?: StartingJob | null } =
     setResult(null)
     const body = new FormData()
     body.set("job", job)
-    if (file) body.set("file", file)
+    if (useSaved) body.set("useSaved", "1")
+    else if (file) body.set("file", file)
     else body.set("resumeText", resumeText)
     try {
       const res = await fetch("/api/fit", { method: "POST", body })
@@ -71,7 +73,15 @@ export function FitCheck({ startingJob }: { startingJob?: StartingJob | null } =
       <div className="grid gap-5 lg:grid-cols-2">
         <section className={piece} aria-labelledby="fit-resume">
           <PieceLabel n={1} id="fit-resume" title="Your resume" hint="A PDF or Word file, or paste the text." />
-          {file ? (
+          {useSaved && savedResume ? (
+            <div className="mt-4 flex items-center gap-3 rounded-input border border-border bg-bg px-4 py-3">
+              <FileText className="h-5 w-5 text-text-muted" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-sm text-text">Using your saved resume: {savedResume}</span>
+              <button type="button" onClick={() => setUseSaved(false)} className="text-xs font-semibold text-text-secondary underline">
+                Use another
+              </button>
+            </div>
+          ) : file ? (
             <div className="mt-4 flex items-center gap-3 rounded-input border border-border bg-bg px-4 py-3">
               <FileText className="h-5 w-5 text-text-muted" aria-hidden />
               <span className="min-w-0 flex-1 truncate text-sm text-text">{file.name}</span>
