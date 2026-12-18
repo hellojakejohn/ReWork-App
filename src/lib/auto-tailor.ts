@@ -26,6 +26,7 @@ import { listMatches } from '@/lib/feed/match'
 import { searchTitles, type MatchPrefs } from '@/lib/feed/match'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
+import { loadPrefs } from '@/lib/feed/feed-server'
 
 /** A job post shorter than this is a search-engine preview, not enough to tailor against. */
 export const MIN_DESCRIPTION_CHARS = 400
@@ -157,7 +158,7 @@ async function tailorGift(work: AutoTailorJob): Promise<void> {
   }
   await ai.settle(usage().costUsd)
 
-  const { coverage, applicationData } = assembleTailor({ master, input, output: modelResult.output, model: modelResult.model, jobDescription: job.description, location: job.location, targetKeywords })
+  const { coverage, applicationData } = assembleTailor({ master, input, output: modelResult.output, model: modelResult.model, jobDescription: job.description, location: job.location, targetKeywords, jobTitle: job.title, targetTitles: (await loadPrefs(resumeId).catch(() => null))?.targetTitles ?? [] })
   const application = await prisma.jobApplication.create({
     data: { ...applicationData, status: 'OPTIMIZED' as const, statusUpdatedAt: new Date(), userId, resumeId, jobTitle: job.title, company: job.company, jobUrl: httpUrlOrNull(job.url, L.jobUrl) },
     select: { id: true },

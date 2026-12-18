@@ -9,6 +9,8 @@ import { factGuard } from '@/lib/fact-guard'
 import { coverageReport } from '@/lib/keyword-coverage'
 import { buildChanges } from '@/lib/tailor-changes'
 import { startingPoint } from '@/lib/receipt'
+import { fitBaseFor } from '@/lib/fit'
+import { masterToParsed } from '@/lib/master-resume'
 import type { TailorCategoryScores, TailorOutput, TailorReport } from '@/types/tailor'
 
 export function assembleTailor(opts: {
@@ -19,6 +21,9 @@ export function assembleTailor(opts: {
   jobDescription: string
   location: string
   targetKeywords?: string[]
+  /** The job's title and the titles they search for: the fit % needs them (src/lib/fit.ts). */
+  jobTitle: string
+  targetTitles?: string[]
   /** The skill check's "where this job started" from the Tailor card; absent for an auto tailor. */
   start?: unknown
 }) {
@@ -33,6 +38,7 @@ export function assembleTailor(opts: {
     keywordCoverageMaster: coverage.master.score,
     keywordCoverageTailored: coverage.tailored.score,
     ...(fitStart ? { keywordCoverageStart: fitStart.score } : {}),
+    fitBase: fitBaseFor(opts.jobTitle, masterToParsed(master), opts.targetTitles ?? []),
   }
   const report: TailorReport = {
     version: 'tailor-v3',

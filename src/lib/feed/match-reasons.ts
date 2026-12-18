@@ -62,10 +62,19 @@ export type FitLabel = 'Strong' | 'Good' | 'Stretch'
  */
 export function blendedFit(keywordShare: number, why?: MatchWhy): number {
   if (!why) return keywordShare
+  return fitFrom(fitBase(why), keywordShare)
+}
+
+/** The title + level part of the fit (0-50): what a tailor can't change. */
+export function fitBase(why: MatchWhy): number {
   const title = why.title.fit === 'close' ? 1 : why.title.fit === 'partly' ? 0.6 : 0.2
   const level = why.level.fits ? 1 : 0.5
-  const skills = Math.min(1, keywordShare / 55)
-  return Math.min(97, Math.round(35 * title + 15 * level + 50 * skills))
+  return 35 * title + 15 * level
+}
+
+/** The fit % from that base and the keyword match (0-100): the one function every screen uses. */
+export function fitFrom(base: number, keywordShare: number): number {
+  return Math.min(97, Math.round(base + 50 * Math.min(1, keywordShare / 55)))
 }
 
 /** A plain word next to the %, from the blended fit: 75+ Strong, 55+ Good, else Stretch. */

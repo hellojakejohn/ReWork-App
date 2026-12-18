@@ -323,6 +323,9 @@ export function OneFlow() {
         coverageBefore: app.coverageBefore,
         coverageAfter: app.coverageAfter,
         coverageStart: app.coverageStart,
+        fitBefore: app.fitBefore,
+        fitAfter: app.fitAfter,
+        fitStart: app.fitStart,
       },
       ...list.filter((a) => a.id !== app.id),
     ])

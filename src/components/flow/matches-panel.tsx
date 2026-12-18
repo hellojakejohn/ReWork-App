@@ -20,7 +20,7 @@ import { SkillDemandCard } from "./gap-plans"
 import { VISA_EVENT, VISA_KEY, VISA_ONLY_KEY, readFlag, writeFlag } from "@/lib/visa/visa-pref"
 
 /** Show the tailor forecast when it adds at least this many points (below that it's noise). */
-const KEYWORD_LIFT_MIN = 3
+const FIT_LIFT_MIN = 3
 
 /** "3 hours ago", "2 days ago": when the list was last built. */
 function ago(iso: string | null): string {
@@ -574,10 +574,10 @@ export function MatchesPanel({
                   </p>
                   {!compact && needsVisa && m.visa && <VisaLine visa={m.visa} />}
                   {!compact && m.why && <MatchWhyLine why={m.why} />}
-                  {m.keywordReach >= m.keywordScore + KEYWORD_LIFT_MIN && (
-                    <p className="mt-1 flex items-center gap-2 text-xs font-medium text-success" title="The same keyword match the Tailor card and your result show. Your resume already has more of this job's skills in other words; tailoring puts them in the job's words.">
-                      <ReachBar score={m.keywordScore} reach={m.keywordReach} />
-                      Keyword match {m.keywordScore}% now, a tailor takes it to {m.keywordReach}%
+                  {m.reach >= m.score + FIT_LIFT_MIN && (
+                    <p className="mt-1 flex items-center gap-2 text-xs font-medium text-success" title="The same fit the Tailor card and your result show. Your resume already has more of this job's skills in other words; tailoring puts them in the job's words.">
+                      <ReachBar score={m.score} reach={m.reach} />
+                      Fit {m.score}% now, a tailor takes it to {m.reach}%
                     </p>
                   )}
                   {!compact && m.missing.length > 0 && <p className="mt-1 text-xs text-text-muted">Missing: {m.missing.slice(0, 4).map(skillLabel).join(", ")}</p>}

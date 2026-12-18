@@ -15,12 +15,15 @@ import { ErrorNote, inputClass } from "./ui"
 import { GapPlans } from "./gap-plans"
 import { Stitching, TapeMeasure } from "@/components/ui/tailor"
 import { VERDICT_WORDS, verdictFor } from "@/lib/fit-words"
+import { fitFrom } from "@/lib/feed/match-reasons"
 
 export interface Fit {
   keywords: string[]
   coverage: FitCoverage
   /** The first coverage seen for this job, before any skill check answers were added. */
   start?: FitCoverage
+  /** Title + level points of the fit % (src/lib/fit.ts); absent when unknown (shows the keyword share). */
+  base?: number
 }
 
 // One fit check per resume + job for the session: going Back and forward doesn't re-ask.
@@ -73,7 +76,7 @@ export function useFit(master: MasterResumeDTO | null, job: JobDraft | null, ena
         setState("error")
         return
       }
-      const next = { keywords: result.keywords, coverage: result.coverage, start: result.coverage }
+      const next = { keywords: result.keywords, coverage: result.coverage, start: result.coverage, base: result.base }
       fitCache.set(key, next)
       setFit(next)
       setState("idle")
@@ -105,15 +108,17 @@ export function FitSummary({ fit, loading, failed, onCheck }: { fit: Fit | null;
   const related = fit.coverage.related ?? []
   // A stretch is judged on what the resume shows in any words, not just the job's wording.
   const low = weightedScore(fit.keywords, [...present, ...related]) < LOW_FIT_SCORE
+  // The one percentage: fit (title + level + keywords), the same function the match card and Result use.
+  const shown = typeof fit.base === "number" ? fitFrom(fit.base, score) : score
   return (
     <div className="space-y-3 rounded-card border border-border bg-surface-raised p-4" aria-live="polite">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-sm font-medium text-text">
           Your measurements <span className="font-normal text-text-muted">· {VERDICT_WORDS[verdictFor(score)].title}</span>
         </p>
-        <p className={cn("text-sm font-semibold", low ? "text-warn" : "text-success")}>{score}%</p>
+        <p className={cn("text-sm font-semibold", low ? "text-warn" : "text-success")}>{shown}% fit</p>
       </div>
-      <TapeMeasure value={score} size="sm" />
+      <TapeMeasure value={shown} size="sm" />
       <p className="text-sm text-text-secondary">
         Your resume already covers {present.length} of the {fit.keywords.length} things this job asks for.
         {related.length > 0 ? ` ${related.length} more are there under different wording, and tailoring puts them in the job's words.` : ""} The job&apos;s top skills count most.

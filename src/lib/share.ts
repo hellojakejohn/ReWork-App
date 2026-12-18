@@ -116,7 +116,7 @@ export function shareImagePath(card: ShareCard): string {
 /** The words that go with the link when it's posted. */
 export function shareText(card: ShareCard): string {
   if (card.kind === 'fit') return `I took my resume's measurements for a job: ${card.score}% fit. Check yours free, no sign-up.`
-  if (card.kind === 'tailor') return `Tailored my resume for a job: ${card.before}% to ${card.after}% match, and nothing made up.`
+  if (card.kind === 'tailor') return `Tailored my resume for a job: ${card.before}% to ${card.after}% fit, and nothing made up.`
   if (card.kind === 'check') {
     return checkHeadline(card) === 'Looks real.'
       ? `Checked a job posting before applying. Free ghost job and scam check, no sign-up.`

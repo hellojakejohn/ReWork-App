@@ -123,6 +123,10 @@ function Result({
 
   const { keywords, changes } = application
   const newlyCovered = receipt.keywordsAddedList
+  // One percentage: the fit. Results with no known job title/level fall back to the keyword share.
+  const hasFit = application.fitAfter !== null
+  const fitAfter = (hasFit ? application.fitAfter : application.coverageAfter) ?? 0
+  const fitBefore0 = (hasFit ? (application.fitStart ?? application.fitBefore) : (application.coverageStart ?? application.coverageBefore)) ?? 0
   const gains = biggestGains(keywords.target, keywords.presentAfter, keywords.missing)
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
@@ -200,12 +204,16 @@ function Result({
       <div className="space-y-5 text-sm">
         <div>
           <div className="mb-1.5 flex justify-between text-xs text-text-muted">
-            <span>Keyword coverage</span>
+            <span>{hasFit ? "Fit" : "Keyword match"}</span>
             <span>
-              {application.coverageStart ?? application.coverageBefore ?? 0}% → <span className="font-bold text-success">{application.coverageAfter ?? 0}%</span>
+              {fitBefore0}% → <span className="font-bold text-success">{fitAfter}%</span>
             </span>
           </div>
-          <TapeMeasure value={application.coverageAfter ?? 0} from={application.coverageStart ?? application.coverageBefore ?? 0} size="sm" />
+          <TapeMeasure value={fitAfter} from={fitBefore0} size="sm" />
+          <p className="mt-2 text-xs text-text-muted">
+            Covers {keywords.presentAfter.length + keywords.related.length} of {keywords.target.length} job keywords
+            {newlyCovered.length > 0 ? `, ${newlyCovered.length} added by this tailor` : ""}.
+          </p>
         </div>
         {keywords.presentAfter.length > 0 && (
           <div>
@@ -339,8 +347,8 @@ function Result({
             garment={application.jobTitle}
             company={application.company}
             shareExtras={
-              receipt.match && receipt.match.after > receipt.match.before ? (
-                <ShareSheet card={{ kind: "tailor", before: receipt.match.before, after: receipt.match.after, kept: receipt.kept }} applicationId={application.id} isPro={isPro} />
+              receipt.fit && receipt.fit.after > receipt.fit.before ? (
+                <ShareSheet card={{ kind: "tailor", before: receipt.fit.before, after: receipt.fit.after, kept: receipt.kept }} applicationId={application.id} isPro={isPro} />
               ) : null
             }
           >
@@ -379,8 +387,8 @@ function Result({
             </div>
           )}
           <div className="space-y-2">
-            {!isPro && (application.coverageAfter ?? 0) >= STRONG_MATCH && (
-              <SprintNudge applicationId={application.id} score={application.coverageAfter ?? 0} onUpgrade={onUpgrade} />
+            {!isPro && (application.fitAfter ?? 0) >= STRONG_MATCH && (
+              <SprintNudge applicationId={application.id} score={application.fitAfter ?? 0} onUpgrade={onUpgrade} />
             )}
             {onOpenMatch && (
               <NextMatch key={application.id} resumeId={application.resumeId} current={{ title: application.jobTitle, company: application.company }} onOpen={onOpenMatch} />

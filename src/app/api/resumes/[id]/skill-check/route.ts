@@ -9,6 +9,8 @@ import { evidenceContext } from '../evidence/shared'
 import { collectUsage, usageProps } from '@/lib/ai-usage'
 import { track } from '@/lib/track'
 import { savedJobKeywords } from '@/lib/job-keywords'
+import { fitBaseFor } from '@/lib/fit'
+import { loadPrefs } from '@/lib/feed/feed-server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -29,12 +31,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if ('error' in ctx) return ctx.error
   const ai = ctx.ai!
 
+  // Title + level points of the fit %, so the client shows the same number as the match card and Result.
+  const base = fitBaseFor(job.title, masterToParsed(ctx.resume), (await loadPrefs(ctx.resume.id).catch(() => null))?.targetTitles ?? [])
+
   // A job already tailored keeps its list: same keywords, no model call.
   const saved = await savedJobKeywords(ctx.userId, job.description, typeof body?.matchId === 'string' ? body.matchId : null)
   if (saved) {
     const coverage = fitCoverage(saved, masterToParsed(ctx.resume))
     await track('skill_check', { step: 'keywords', ok: true, keywords: saved.length, score: coverage.score, reused: true }, ctx.userId)
-    return NextResponse.json({ success: true, keywords: saved, coverage })
+    return NextResponse.json({ success: true, keywords: saved, coverage, base })
   }
 
   const { run, usage } = collectUsage(() => extractJobKeywords(job), ai.scope)
@@ -42,7 +47,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const keywords = await run
     const coverage = fitCoverage(keywords, masterToParsed(ctx.resume))
     await track('skill_check', { step: 'keywords', ok: true, keywords: keywords.length, score: coverage.score, ...usageProps(usage()) }, ctx.userId)
-    return NextResponse.json({ success: true, keywords, coverage })
+    return NextResponse.json({ success: true, keywords, coverage, base })
   } catch (error) {
     await track('skill_check', { step: 'keywords', ok: false, ...usageProps(usage()) }, ctx.userId)
     await track('ai_error', { feature: 'skill_check', kind: error instanceof SkillCheckError ? error.kind : 'unexpected', ...usageProps(usage()) }, ctx.userId)

@@ -116,9 +116,9 @@ export function TrackerCard({
 
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
         <span>{statusLine(app)}</span>
-        {app.coverageAfter !== null && app.tailored && (
+        {app.fitAfter !== null && app.tailored && (
           <span>
-            · <span className="text-success">{app.coverageAfter}%</span> keywords
+            · <span className="text-success">{app.fitAfter}%</span> fit
           </span>
         )}
         {app.pay && <span>· {app.pay}</span>}

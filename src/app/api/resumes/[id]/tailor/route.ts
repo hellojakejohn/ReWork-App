@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { buildTailorInput, callTailorModel, TailorError } from '@/lib/tailor';
 import { assembleTailor } from '@/lib/tailor-assemble';
+import { loadPrefs } from '@/lib/feed/feed-server';
 import { getTailorQuota, reserveMonthly } from '@/lib/tailor-quota';
 import { checkRateLimit, rateLimitResponseBody } from '@/lib/rate-limit';
 import { FREE_TAILORS_PER_MONTH, INPUT_LIMITS, INPUT_LIMIT_MESSAGES, GO_PRO_OFFERS, TAILOR_FIELD_LIMITS as L } from '@/lib/plans';
@@ -193,6 +194,8 @@ export async function POST(
       location,
       targetKeywords,
       start: requestData.start,
+      jobTitle,
+      targetTitles: (await loadPrefs(resumeId).catch(() => null))?.targetTitles ?? [],
     });
 
     send({ type: 'stage', stage: 'saving' });

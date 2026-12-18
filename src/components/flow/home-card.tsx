@@ -194,10 +194,10 @@ export function HomeCard({
                       <p className="truncate text-sm font-medium text-text">{a.jobTitle}</p>
                       <p className="truncate text-xs text-text-muted">
                         {a.company}
-                        {a.coverageAfter !== null && (
+                        {a.fitAfter !== null && (
                           <>
                             {" · "}
-                            <span className="text-success">{a.coverageAfter}%</span> match
+                            <span className="text-success">{a.fitAfter}%</span> fit
                           </>
                         )}
                         {card?.pay && ` · ${card.pay}`}

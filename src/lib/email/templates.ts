@@ -98,9 +98,6 @@ export interface WeeklyJob {
   score: number
   /** What a tailor can honestly reach (exact plus "in other words"). */
   reach: number
-  /** The keyword match the Tailor card shows, now and after a tailor (same scale as the real result). */
-  keywordScore?: number
-  keywordReach?: number
   /** Job keywords the resume already shows, most important first. */
   present: string[]
   /** How it fits, one line (src/lib/feed/match-reasons.ts matchWhyText). */
@@ -145,7 +142,7 @@ export function weeklyEmail(d: WeeklyData, f: Footer): EmailContent {
   const n = d.jobs.length
   const subject = weeklySubject(n, d.daily)
   const top = d.jobs[0]
-  const preheader = top ? `${top.title} at ${top.company}, ${top.score}% match, and ${n - 1} more.`.replace(', and 0 more.', '.') : 'New jobs that fit your resume.'
+  const preheader = top ? `${top.title} at ${top.company}, ${top.score}% fit, and ${n - 1} more.`.replace(', and 0 more.', '.') : 'New jobs that fit your resume.'
   const hello = d.firstName ? `Hi ${d.firstName},` : 'Hi,'
   const intro = `We checked ${count(d.checked)} open jobs against your resume${d.added ? `, ${count(d.added)} of them new ${d.daily ? 'since yesterday' : 'this week'}` : ''}. These are the best new ones for you.`
 
@@ -153,7 +150,7 @@ export function weeklyEmail(d: WeeklyData, f: Footer): EmailContent {
     .map((j) => {
       const meta = [j.company, place(j), j.payLabel].filter(Boolean).map((s) => esc(String(s))).join(' &middot; ')
       const skills = j.present.slice(0, 4)
-      const lift = `<div style="padding-top:4px;font-family:${SANS};font-size:12px;color:${C.muted};">${j.fit ? `<strong style="color:${C.forest};">${esc(j.fit)} fit.</strong> ` : ''}Fit: title, level and the skills this job needs most.${j.keywordScore !== undefined && j.keywordReach !== undefined && j.keywordReach >= j.keywordScore + 3 ? ` Tailoring lifts the keyword match from ${j.keywordScore}% to ${j.keywordReach}%.` : ''}</div>`
+      const lift = `<div style="padding-top:4px;font-family:${SANS};font-size:12px;color:${C.muted};">${j.fit ? `<strong style="color:${C.forest};">${esc(j.fit)} fit.</strong> ` : ''}Fit: title, level and the skills this job needs most.${j.reach >= j.score + 3 ? ` Tailoring lifts it from ${j.score}% to ${j.reach}%.` : ''}</div>`
       return `<tr><td style="padding:0 0 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border:1px solid ${C.border};border-radius:12px;"><tr><td style="padding:16px;">
 <div style="font-family:${SERIF};font-size:18px;line-height:24px;color:${C.forest};">${esc(j.title)}</div>
 <div style="padding:2px 0 12px;font-family:${SANS};font-size:13px;color:${C.muted};">${meta}</div>

@@ -1,6 +1,7 @@
 // GET: the tracker's cards. FREE sees its FREE_TRACKER_APPLICATIONS newest, Pro all.
 // POST { title, company, url?, description?, location?, resumeId? }: track a job without
 //   tailoring it (the tracker's "Add a job"). FREE can't add past the limit.
+import { withFitBase } from '@/lib/fit-server'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { cleanJobUrl } from '@/lib/job-url'
@@ -55,7 +56,7 @@ export async function GET() {
     isPro: access.isPro,
     total,
     limit: Number.isFinite(limit) ? limit : null,
-    applications: rows.map(toTrackerCard),
+    applications: (await withFitBase(rows)).map(toTrackerCard),
   })
 }
 

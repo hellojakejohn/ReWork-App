@@ -24,8 +24,8 @@ async function admin() {
 }
 
 const SAMPLE_JOBS = [
-  { title: 'Operations Coordinator', company: 'Sample Co', location: 'Saint Paul, MN', remote: false, payLabel: '$55k to $65k', score: 62, reach: 74, keywordScore: 24, keywordReach: 38, present: ['Scheduling', 'Inventory', 'Vendor management'] },
-  { title: 'Customer Success Manager', company: 'Example Inc', location: '', remote: true, payLabel: null, score: 48, reach: 51, keywordScore: 30, keywordReach: 31, present: ['Customer service', 'Training'] },
+  { title: 'Operations Coordinator', company: 'Sample Co', location: 'Saint Paul, MN', remote: false, payLabel: '$55k to $65k', score: 62, reach: 74, present: ['Scheduling', 'Inventory', 'Vendor management'] },
+  { title: 'Customer Success Manager', company: 'Example Inc', location: '', remote: true, payLabel: null, score: 48, reach: 51, present: ['Customer service', 'Training'] },
 ]
 
 async function build(kind: string, me: NonNullable<Awaited<ReturnType<typeof admin>>>): Promise<EmailContent> {

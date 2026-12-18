@@ -36,7 +36,7 @@ export function NextMatch({ resumeId, current, onOpen }: { resumeId: string; cur
       <p className="mt-1 font-semibold text-text">{next.job.title}</p>
       <p className="text-text-muted">
         {next.job.company}
-        {next.fit ? ` · ${next.fit} fit` : ""} · {next.score}% match
+        {next.fit ? ` · ${next.fit} fit` : ""} · {next.score}%
       </p>
       <Button size="sm" className="mt-2 w-full" onClick={() => onOpen(next.id)}>
         Tailor this one <ArrowRight className="h-3.5 w-3.5" />
