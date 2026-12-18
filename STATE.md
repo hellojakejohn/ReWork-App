@@ -52,6 +52,8 @@ Jakob Johnson (individual, Saint Paul, MN). Contact support@rework.careers (Impr
   saved with the application. On 469 real Greenhouse ads: no_pay 35% (mostly non-US roles),
   one future-openings hit (a real GitLab pipeline ad), no agency hits.
 
+- Auto tailor (Dec 17 2026, `src/lib/auto-tailor.ts`): a new user's FIRST match run, top match Strong (80+ blended), full post (not an Adzuna preview): one background tailor as a gift. Does not use the free monthly tailor; logs `auto_tailored` (not `tailored`); cost counts on the user's AI cap; skipped when the cap is paused/downgraded. Claim = `auto_tailor_started` event (once per user ever, never cleared, no retries). The matches card says "We tailored your resume for this one, see it" and opens `/dashboard?application=<id>`. Events: auto_tailor_started / auto_tailored / auto_tailor_failed / auto_tailor_shown / auto_tailor_opened. No migration.
+
 ## Tech stack
 Next.js 15.5 (App Router), TypeScript, Tailwind, Radix UI, Prisma 6.8.2 on Supabase Postgres
 (us-west-2, project ref oxedndnmssyuffkfkcug), Supabase Storage, NextAuth v4 (Google,

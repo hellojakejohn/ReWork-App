@@ -1,4 +1,4 @@
-// One match: PATCH { action: 'save' | 'unsave' | 'dismiss' | 'seen' | 'tailored', applicationId? }
+// One match: PATCH { action: 'save' | 'unsave' | 'dismiss' | 'seen' | 'tailored' | 'auto_tailor_shown' | 'auto_tailor_opened', applicationId? }
 // GET -> the full job (title, company, description, url) to fill the Job card for tailoring.
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
@@ -51,7 +51,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   else if (action === 'unsave') data = { savedAt: null }
   else if (action === 'dismiss') data = { dismissedAt: now }
   else if (action === 'seen') data = { seenAt: ctx.match.seenAt ?? now }
-  else if (action === 'tailored' && typeof input?.applicationId === 'string') {
+  else if ((action === 'auto_tailor_shown' || action === 'auto_tailor_opened') && ctx.match.applicationId) {
+    // Only for the gift: the match's application must be the one an auto_tailored event made.
+    const gift = await prisma.event.findFirst({ where: { userId: ctx.userId, name: 'auto_tailored', props: { path: ['applicationId'], equals: ctx.match.applicationId } }, select: { id: true } })
+    if (!gift) return NextResponse.json({ error: 'Not an auto tailor' }, { status: 400 })
+    const name = action === 'auto_tailor_shown' ? 'auto_tailor_shown' : 'auto_tailor_opened'
+    // "Shown" counts the person once, not every page load.
+    const seen = name === 'auto_tailor_shown' && (await prisma.event.count({ where: { userId: ctx.userId, name, props: { path: ['applicationId'], equals: ctx.match.applicationId } } })) > 0
+    if (!seen) await track(name, { applicationId: ctx.match.applicationId }, ctx.userId)
+    return NextResponse.json({ success: true })
+  } else if (action === 'tailored' && typeof input?.applicationId === 'string') {
     const app = await prisma.jobApplication.findFirst({ where: { id: input.applicationId, userId: ctx.userId }, select: { id: true } })
     if (!app) return NextResponse.json({ error: 'Application not found' }, { status: 404 })
     data = { applicationId: app.id, seenAt: ctx.match.seenAt ?? now }

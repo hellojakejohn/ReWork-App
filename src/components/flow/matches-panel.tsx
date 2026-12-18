@@ -254,6 +254,28 @@ export function MatchesPanel({
     }
   }, [resumeId, compact, run])
 
+  // The gift tailor runs after the matches land (up to a minute or two): look again until it's done.
+  const giftPending = feed?.autoTailor?.state === "pending"
+  useEffect(() => {
+    if (!giftPending) return
+    const started = Date.now()
+    const id = setInterval(() => {
+      if (Date.now() - started > 3 * 60 * 1000) return clearInterval(id)
+      void loadFeed(resumeId).then((r) => {
+        if (r.ok && r.autoTailor?.state !== "pending") setFeed((f) => (f ? { ...f, matches: r.matches, autoTailor: r.autoTailor } : r))
+      })
+    }, 6000)
+    return () => clearInterval(id)
+  }, [giftPending, resumeId])
+  // Once per person: the server only logs the first "shown".
+  const giftMatchId = feed?.autoTailor?.state === "done" ? feed.autoTailor.matchId : null
+  const giftShown = useRef<string | null>(null)
+  useEffect(() => {
+    if (!giftMatchId || giftShown.current === giftMatchId || !feed?.matches.some((m) => m.id === giftMatchId && m.applicationId)) return
+    giftShown.current = giftMatchId
+    void markMatch(giftMatchId, "auto_tailor_shown")
+  }, [giftMatchId, feed?.matches])
+
   if (loadFailed || feed?.unavailable) return null
   if (!feed) {
     return compact ? null : (
@@ -490,6 +512,21 @@ export function MatchesPanel({
                   {!compact && m.missing.length > 0 && <p className="mt-1 text-xs text-text-muted">Missing: {m.missing.slice(0, 4).map(skillLabel).join(", ")}</p>}
                 </div>
               </div>
+              {giftMatchId === m.id && m.applicationId && (
+                // A plain link: a full load, because the flow reads ?application= once on mount.
+                <a
+                  href={`/dashboard?application=${encodeURIComponent(m.applicationId)}`}
+                  onClick={() => void fetch(`/api/feed/matches/${m.id}`, { method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "auto_tailor_opened" }) })}
+                  className="mt-2 flex w-full items-center gap-2 rounded-card bg-success-tint px-3 py-2 text-left text-sm font-medium text-text hover:underline"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden /> We tailored your resume for this one, see it
+                </a>
+              )}
+              {giftPending && feed.autoTailor?.matchId === m.id && (
+                <p className="mt-2 flex items-center gap-2 text-xs text-text-muted" role="status">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Tailoring your resume for this one. It will show up here.
+                </p>
+              )}
               <div className="mt-2 flex items-center gap-1">
                 <Button size="sm" onClick={() => void pick(m)} loading={opening === m.id} disabled={!!opening}>
                   {m.applicationId ? "Tailor again" : "Tailor"}

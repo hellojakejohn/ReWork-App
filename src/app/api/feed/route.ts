@@ -1,7 +1,8 @@
 // Matches on upload (docs/job-feed-plan.md).
 // GET  ?resumeId=           -> { prefs, matches, total, limit, isPro, matchedAt }
 // POST { resumeId, targetTitles?, workplace? } -> saves the answer, finds matches, same body
-import { NextRequest, NextResponse } from 'next/server'
+//   (a new user's first run may also start the one-time auto tailor in the background: src/lib/auto-tailor.ts)
+import { after, NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -10,6 +11,7 @@ import { listMatches, loadPrefs, matchForResume, matchLimit, readPrefs, savePref
 import { searchTitles } from '@/lib/feed/match'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
+import { autoTailorState, claimAutoTailor, finishAutoTailor } from '@/lib/auto-tailor'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -40,6 +42,7 @@ async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.res
     total,
     limit,
     isPro,
+    autoTailor: await autoTailorState(userId, resume.id).catch(() => null),
   }
 }
 
@@ -69,6 +72,10 @@ export async function POST(request: NextRequest) {
     const prefs = readPrefs(input, saved ?? { targetTitles: [], workplace: 'both' })
     await savePrefs(ctx.userId, ctx.resume.id, prefs)
     const outcome = await matchForResume(ctx.userId, ctx.resume, prefs)
+    // A new user's first matches: maybe tailor the top Strong one as a gift, after the response.
+    // The claim is taken now so the response already says "tailoring"; the model call runs after it.
+    const gift = outcome.ok ? await claimAutoTailor(ctx.userId, ctx.resume, prefs) : null
+    if (gift) after(() => finishAutoTailor(gift))
     const out = await body(ctx.userId, ctx.resume)
     if (!outcome.ok) return NextResponse.json({ ...out, success: false, error: outcome.error }, { status: outcome.status })
     return NextResponse.json({ ...out, run: { scored: outcome.run.scored, skippedNoBudget: outcome.run.skippedNoBudget } })
