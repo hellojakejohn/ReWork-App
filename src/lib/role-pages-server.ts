@@ -1,7 +1,7 @@
 // DB reads for the public role pages, cached for 6 hours (the pull runs once a day).
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { roleQualifies, countryBySlug, countryPhrase, countryQualifies, countrySlug, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
+import { listWithMore, roleQualifies, countryBySlug, countryPhrase, countryQualifies, countrySlug, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
 import { publicSource } from '@/lib/feed/sources'
 import { COUNTRY_CODES, openTo, openToPerson } from '@/lib/feed/region'
 
@@ -60,7 +60,7 @@ async function loadRole(slug: string): Promise<RolePageData | null> {
   }
 }
 
-export const getRolePage = unstable_cache(loadRole, ['role-page-v9'], { revalidate: SIX_HOURS })
+export const getRolePage = unstable_cache(loadRole, ['role-page-v10'], { revalidate: SIX_HOURS })
 
 async function loadRoleState(slug: string, stateSlugParam: string): Promise<RolePageData | null> {
   const role = roleBySlug(slug)
@@ -76,7 +76,7 @@ async function loadRoleState(slug: string, stateSlugParam: string): Promise<Role
   }
 }
 
-export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v2'], { revalidate: SIX_HOURS })
+export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v3'], { revalidate: SIX_HOURS })
 
 /** Every role x state page that qualifies, for the sitemap. One read of every open job. */
 async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
@@ -126,6 +126,14 @@ async function jobsForRoleAnywhere(role: RoleDef): Promise<RoleJob[]> {
 
 const namesCountry = (location: string, code: string) => openTo(location).countries.includes(code)
 
+const postedMs = (j: RoleJob) => (j.postedAt ?? j.firstSeenAt).getTime()
+/** Jobs that name the country first, then the rest, each newest first. */
+function countryOrder(open: RoleJob[], named: RoleJob[]): RoleJob[] {
+  const inCountry = new Set(named.map((j) => j.id))
+  const byDate = (a: RoleJob, b: RoleJob) => postedMs(b) - postedMs(a)
+  return [...open.filter((j) => inCountry.has(j.id)).sort(byDate), ...open.filter((j) => !inCountry.has(j.id)).sort(byDate)]
+}
+
 async function loadRoleCountry(slug: string, countrySlugParam: string): Promise<RolePageData | null> {
   const role = roleBySlug(slug)
   const country = countryBySlug(countrySlugParam)
@@ -137,9 +145,7 @@ async function loadRoleCountry(slug: string, countrySlugParam: string): Promise<
     const open = jobs.filter((j) => openToPerson(openTo(j.location), country.code))
     const summary = summarizeRole(open)
     // The jobs in the country come first, then the ones open to its region or the world.
-    const inCountry = summarizeRole(named).newest
-    const seen = new Set(inCountry.map((j) => j.id))
-    summary.newest = [...inCountry, ...summary.newest.filter((j) => !seen.has(j.id))].slice(0, 20)
+    Object.assign(summary, listWithMore(countryOrder(open, named)))
     const index = await getRoleCountryIndex()
     return {
       role,
@@ -157,7 +163,7 @@ async function loadRoleCountry(slug: string, countrySlugParam: string): Promise<
   }
 }
 
-export const getRoleCountryPage = unstable_cache(loadRoleCountry, ['role-country-page-v1'], { revalidate: SIX_HOURS })
+export const getRoleCountryPage = unstable_cache(loadRoleCountry, ['role-country-page-v2'], { revalidate: SIX_HOURS })
 
 export interface RoleCountryEntry {
   role: string
@@ -190,3 +196,46 @@ async function loadCountryIndex(): Promise<RoleCountryEntry[]> {
 }
 
 export const getRoleCountryIndex = unstable_cache(loadCountryIndex, ['role-country-index-v1'], { revalidate: SIX_HOURS })
+
+// ---- Full job list (paginated), for "See all" and "all jobs at one employer" ----
+
+export const LIST_PAGE_SIZE = 50
+
+export interface RoleJobList {
+  jobs: RoleJob[]
+  total: number
+  page: number
+  pages: number
+  employer: string | null
+}
+
+/** Every open job for a role in its scope (nationwide, a state, or a country), newest first, one page at a time. */
+async function loadJobList(slug: string, kind: string, place: string, page: number, employer: string): Promise<RoleJobList | null> {
+  const role = roleBySlug(slug)
+  if (!role) return null
+  try {
+    let jobs: RoleJob[]
+    if (kind === 'state') {
+      const st = stateBySlug(place)
+      if (!st) return null
+      jobs = (await jobsFor(role, st.code)).sort((a, b) => postedMs(b) - postedMs(a))
+    } else if (kind === 'country') {
+      const c = countryBySlug(place)
+      if (!c) return null
+      const all = await jobsForRoleAnywhere(role)
+      jobs = countryOrder(all.filter((j) => openToPerson(openTo(j.location), c.code)), all.filter((j) => namesCountry(j.location, c.code)))
+    } else {
+      jobs = (await jobsFor(role)).sort((a, b) => postedMs(b) - postedMs(a))
+    }
+    if (employer) jobs = jobs.filter((j) => j.company.trim().toLowerCase() === employer.toLowerCase())
+    const pages = Math.max(1, Math.ceil(jobs.length / LIST_PAGE_SIZE))
+    const p = Math.min(Math.max(1, page), pages)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    return { jobs: jobs.slice((p - 1) * LIST_PAGE_SIZE, p * LIST_PAGE_SIZE).map(({ keywords: _k, ...j }) => j), total: jobs.length, page: p, pages, employer: employer || null }
+  } catch (error) {
+    console.error('[role-pages] list load failed:', (error as Error)?.message)
+    return null
+  }
+}
+
+export const getRoleJobList = unstable_cache(loadJobList, ['role-job-list-v1'], { revalidate: SIX_HOURS })

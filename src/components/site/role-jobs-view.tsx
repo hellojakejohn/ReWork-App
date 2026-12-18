@@ -1,6 +1,8 @@
 // The body of a public job page: one role, nationwide or in one state.
+import { Fragment } from "react"
 import Link from "next/link"
-import { ArrowRight, ExternalLink, Ruler, Search } from "lucide-react"
+import { JobRow } from "@/components/site/job-row"
+import { ArrowRight, Search } from "lucide-react"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
@@ -9,19 +11,9 @@ import type { RolePageData } from "@/lib/role-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
-const asDate = (d: Date | string | null) => (d ? new Date(d) : null)
-
-function ago(d: Date | null): string {
-  if (!d) return ""
-  const days = Math.max(0, Math.floor((Date.now() - d.getTime()) / 86_400_000))
-  if (days === 0) return "today"
-  if (days === 1) return "yesterday"
-  if (days < 60) return `${days} days ago`
-  return `about ${Math.round(days / 30)} months ago`
-}
-
 export function RoleJobsView({ data }: { data: RolePageData }) {
   const { role, summary: s, state, states, countries, country, related } = data
+  const basePath = state ? `/jobs/${role.slug}/${state.slug}` : country ? `/jobs/${role.slug}/${country.slug}` : `/jobs/${role.slug}`
   const where = state ? ` in ${state.name}` : country ? ` open to ${country.phrase}` : ""
   const pay = s.yearly ? `${money(s.yearly.low, "year")} to ${money(s.yearly.high, "year")} a year` : s.hourly ? `${money(s.hourly.low, "hour")} to ${money(s.hourly.high, "hour")} an hour` : null
   const payNote = s.yearly ? `median of ${s.yearly.n} posts that list pay` : s.hourly ? `median of ${s.hourly.n} posts that list pay` : ""
@@ -106,26 +98,35 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
           <h2 className="font-serif text-2xl font-semibold text-text">Newest {role.title} jobs{where}</h2>
           <p className="mt-1 text-sm text-text-muted">Up to 3 per employer, so you see who else is hiring.</p>
           <ul className="mt-4 divide-y divide-border rounded-card border border-border bg-surface">
-            {s.newest.map((j) => (
-              <li key={j.url} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="font-semibold text-text">{j.title}</p>
-                  <p className="text-sm text-text-muted">
-                    {[j.company, j.remote && !/remote/i.test(j.location) ? `${j.location}, Remote` : j.location, j.payLabel].filter(Boolean).join(" · ")}
-                  </p>
-                  <p className="text-xs text-text-faint">Posted {ago(asDate(j.postedAt) ?? asDate(j.firstSeenAt))}</p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
-                  <Link href={`/fit?job=${encodeURIComponent(j.id)}`} rel="nofollow" className="inline-flex items-center gap-1 text-sm font-medium text-text hover:underline">
-                    <Ruler className="h-3.5 w-3.5" /> Check my fit
-                  </Link>
-                  <a href={j.url} target="_blank" rel="noopener nofollow" className="inline-flex items-center gap-1 text-sm font-medium text-accent-strong hover:underline">
-                    View on their site <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-              </li>
-            ))}
+            {s.newest.map((j, i) => {
+              const key = j.company.trim().toLowerCase()
+              const isLastOfCompany = !s.newest.slice(i + 1).some((x) => x.company.trim().toLowerCase() === key)
+              const more = isLastOfCompany ? s.more?.find((m) => m.company.trim().toLowerCase() === key) : undefined
+              return (
+                <Fragment key={j.url}>
+                  <JobRow j={j} />
+                  {more && (
+                    <li className="px-4 py-2 text-sm">
+                      <details>
+                        <summary className="cursor-pointer font-medium text-text hover:underline">+{more.extra.toLocaleString("en-US")} more at {more.company}</summary>
+                        <ul className="mt-2 divide-y divide-border rounded-card border border-border bg-bg">
+                          {more.jobs.map((m) => <JobRow key={m.url} j={m} />)}
+                        </ul>
+                        {more.extra > more.jobs.length && (
+                          <p className="mt-2">
+                            <Link href={`${basePath}?employer=${encodeURIComponent(more.company)}`} className="underline">See all {(more.extra + s.newest.filter((x) => x.company.trim().toLowerCase() === key).length).toLocaleString("en-US")} at {more.company}</Link>
+                          </p>
+                        )}
+                      </details>
+                    </li>
+                  )}
+                </Fragment>
+              )
+            })}
           </ul>
+          <p className="mt-3 text-sm">
+            <Link href={`${basePath}?all=1`} className="font-medium text-text underline">See all {s.count.toLocaleString("en-US")} jobs</Link>
+          </p>
           <p className="mt-3 text-sm text-text-muted">
             Found one? <Link href="/check" className="underline">Check it&apos;s still real</Link> and <Link href="/fit" className="underline">see how your resume fits</Link>, both free.
           </p>

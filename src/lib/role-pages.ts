@@ -122,6 +122,8 @@ export interface RoleSummary {
   employers: number
   /** Newest first, at most 3 per employer so one big hirer can't fill the list. */
   newest: RoleJob[]
+  /** Employers with more jobs than `newest` shows: how many more, and the next few, so the page can expand them inline. */
+  more: { company: string; extra: number; jobs: RoleJob[] }[]
   /** Skills these posts ask for most, from jobs with keywords. Empty until enough have them. */
   topSkills: { skill: string; share: number }[]
   /** How many jobs the skills were counted from. */
@@ -177,6 +179,25 @@ function capPerCompany(jobs: RoleJob[], cap: number): RoleJob[] {
   })
 }
 
+const strip = ({ keywords: _k, ...j }: RoleJob): RoleJob => j // eslint-disable-line @typescript-eslint/no-unused-vars
+
+/** The varied list (max `cap` per employer, `limit` rows) plus, per employer with leftovers, the count and the next few jobs. `sorted` is already in display order. */
+export function listWithMore(sorted: RoleJob[], limit = 20, cap = 3, inline = 8): { newest: RoleJob[]; more: RoleSummary['more'] } {
+  const newest = capPerCompany(sorted, cap).slice(0, limit)
+  const shown = new Set(newest.map((j) => j.id))
+  const byCompany = new Map<string, { company: string; rest: RoleJob[] }>()
+  const showing = new Set(newest.map((j) => j.company.trim().toLowerCase()))
+  for (const j of sorted) {
+    const k = j.company.trim().toLowerCase()
+    if (!showing.has(k) || shown.has(j.id)) continue
+    const e = byCompany.get(k) ?? { company: j.company.trim(), rest: [] }
+    e.rest.push(j)
+    byCompany.set(k, e)
+  }
+  const more = [...byCompany.values()].map((e) => ({ company: e.company, extra: e.rest.length, jobs: e.rest.slice(0, inline).map(strip) }))
+  return { newest: newest.map(strip), more }
+}
+
 export function summarizeRole(jobs: RoleJob[], newest = 20): RoleSummary {
   const yearlyLows: number[] = []
   const yearlyHighs: number[] = []
@@ -204,11 +225,7 @@ export function summarizeRole(jobs: RoleJob[], newest = 20): RoleSummary {
     topStates: topN(jobs.map((j) => j.usState).filter((s): s is string => !!s), 5).map(({ key, n }) => ({ state: stateName(key) ?? key, n })),
     topCompanies: topN(jobs.map((j) => j.company.trim()).filter(Boolean), 8).map(({ key, n }) => ({ company: key, n })),
     employers: new Set(jobs.map((j) => j.company.trim().toLowerCase())).size,
-    newest: capPerCompany([...jobs].sort((a, b) => (b.postedAt ?? b.firstSeenAt).getTime() - (a.postedAt ?? a.firstSeenAt).getTime()), 3)
-      .slice(0, newest)
-      // The page doesn't need each job's keywords; keep the cached summary small.
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      .map(({ keywords: _k, ...j }) => j),
+    ...listWithMore([...jobs].sort((a, b) => (b.postedAt ?? b.firstSeenAt).getTime() - (a.postedAt ?? a.firstSeenAt).getTime()), newest),
     ...(({ skills, jobs: skillJobs }) => ({ topSkills: skills, skillJobs }))(topSkills(jobs)),
   }
 }
