@@ -78,6 +78,22 @@ const COUNTRIES: Country[] = [
   { code: 'ar', regions: ['latam', 'americas'], names: ['argentina', 'buenos aires'] },
   { code: 'co', regions: ['latam', 'americas'], names: ['colombia', 'bogota', 'bogotá', 'medellin', 'medellín'] },
   { code: 'cl', regions: ['latam', 'americas'], names: ['chile', 'santiago'] },
+  // Dec 18: places real users write that used to read as "can't tell" and fell back to US jobs.
+  { code: 'bd', regions: ['apac'], names: ['bangladesh', 'dhaka', 'chittagong'] },
+  { code: 'lk', regions: ['apac'], names: ['sri lanka', 'colombo'] },
+  { code: 'np', regions: ['apac'], names: ['nepal', 'kathmandu'] },
+  { code: 'ug', regions: ['emea'], names: ['uganda', 'kampala'] },
+  { code: 'tz', regions: ['emea'], names: ['tanzania', 'dar es salaam', 'dodoma'] },
+  { code: 'et', regions: ['emea'], names: ['ethiopia', 'addis ababa'] },
+  { code: 'rw', regions: ['emea'], names: ['rwanda', 'kigali'] },
+  { code: 'tn', regions: ['emea'], names: ['tunisia', 'tunis'] },
+  { code: 'jo', regions: ['emea'], names: ['amman', 'hashemite kingdom of jordan'] },
+  { code: 'kw', regions: ['emea'], names: ['kuwait'] },
+  { code: 'pe', regions: ['latam', 'americas'], names: ['peru', 'perú'] },
+  { code: 'cr', regions: ['latam', 'americas'], names: ['costa rica'] },
+  { code: 'pa', regions: ['latam', 'americas'], names: ['panama', 'panamá'] },
+  { code: 'uy', regions: ['latam', 'americas'], names: ['uruguay', 'montevideo'] },
+  { code: 'ec', regions: ['latam', 'americas'], names: ['ecuador', 'quito'] },
 ]
 
 /** Country codes we recognise in a location (not the US). */
@@ -121,9 +137,9 @@ export interface OpenTo {
 export function openTo(location: string): OpenTo {
   const l = location.toLowerCase()
   const regions: Region[] = []
-  if (/\bemea\b/.test(l)) regions.push('emea')
-  if (/\beurope\b|\beuropean\b|\beu\b|\bcet\b/.test(l)) regions.push('europe')
-  if (/\bapac\b|\bapj\b|asia[- ]pacific|\basia\b/.test(l)) regions.push('apac')
+  if (/\bemea\b|\bafrica\b|middle east|\bmena\b|\bgcc\b/.test(l)) regions.push('emea')
+  if (/\beurope\b|\beuropean\b|\beu\b|\bcet\b|\bnordics?\b|\bdach\b/.test(l)) regions.push('europe')
+  if (/\bapac\b|\bapj\b|asia[- ]pacific|\basia\b|\banz\b|\basean\b|southeast asia/.test(l)) regions.push('apac')
   if (/\blatam\b|latin america|south america/.test(l)) regions.push('latam')
   if (/\bamer\b|\bamericas\b|north america/.test(l)) regions.push('americas')
   return {
