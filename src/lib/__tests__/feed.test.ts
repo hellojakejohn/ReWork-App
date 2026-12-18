@@ -182,3 +182,17 @@ describe('workdayLocation, home as remote', () => {
     expect(isRemote(workdayLocation(b, 'Home', '/job/Home/Analyst_R1'), '')).toBe(true)
   })
 })
+
+describe('titleWords: software engineer variants', () => {
+  const sw = titleWords('Software Engineer')
+  it('founder and seniority engineer titles count as software engineer', () => {
+    for (const t of ['Founding Engineer', 'Staff Engineer', 'Principal Developer', 'Senior Engineer', 'Member of Technical Staff']) {
+      expect(titleWords(t), t).toEqual(sw)
+    }
+  })
+  it('keeps specialists and other fields apart', () => {
+    expect(titleWords('Staff Security Engineer')).not.toEqual(sw)
+    expect(titleWords('Founding Designer')).not.toEqual(sw)
+    expect(titleWords('Senior Software Engineer')).toEqual(sw)
+  })
+})

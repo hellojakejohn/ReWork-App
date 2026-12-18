@@ -91,6 +91,11 @@ export function titleWords(title: string): string[] {
     .toLowerCase()
     // "General Manager" and "Assistant Manager" are one title, not "general" + a level.
     .replace(/\b(general|assistant|deputy) manager\b/g, 'gm')
+    // A bare engineer title with a founder or seniority word is a software engineer role
+    // ("Founding Engineer", "Staff Engineer", "Principal Developer", "Member of Technical Staff").
+    // Specialists stay apart on purpose: "Staff Security Engineer" has a word between.
+    .replace(/\b(?:(?:founding|staff|principal|distinguished|senior|sr\.?|lead)\s+)+(?:engineer|developer|swe|programmer)\b/g, 'software engineer')
+    .replace(/\bmember of (?:the )?technical staff\b/g, 'software engineer')
     // One field, three names.
     .replace(/\b(?:product|ui\/ux|ux\/ui|ux|ui) designer\b/g, 'ux designer')
     .replace(/[()[\],/|:&+]/g, ' ')
