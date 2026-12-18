@@ -16,6 +16,7 @@ export function SiteFooter() {
             <Link href="/#who" className="underline-offset-4 hover:text-text hover:underline">Who it&apos;s for</Link>
             <Link href="/guides" className="underline-offset-4 hover:text-text hover:underline">Guides</Link>
             <Link href="/proof" className="underline-offset-4 hover:text-text hover:underline">Proof</Link>
+            <Link href="/compare" className="underline-offset-4 hover:text-text hover:underline">Compare</Link>
             <Link href="/featured" className="underline-offset-4 hover:text-text hover:underline">As seen on</Link>
             <Link href="/privacy" className="underline-offset-4 hover:text-text hover:underline">Privacy</Link>
             <Link href="/terms" className="underline-offset-4 hover:text-text hover:underline">Terms</Link>
