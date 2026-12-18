@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { countryBySlug, countryPhrase, countryQualifies, countrySlug, countryTitle, MIN_COUNTRY_JOBS } from '@/lib/role-pages'
+import { openTo, openToPerson } from '@/lib/feed/region'
+
+describe('role x country pages', () => {
+  it('round-trips country slugs', () => {
+    expect(countrySlug('ng')).toBe('nigeria')
+    expect(countrySlug('gb')).toBe('united-kingdom')
+    expect(countrySlug('tr')).toBe('turkey')
+    expect(countrySlug('cz')).toBe('czechia')
+    expect(countrySlug('us')).toBeNull()
+    expect(countryBySlug('nigeria')).toEqual({ code: 'ng', name: 'Nigeria' })
+    expect(countryBySlug('united-kingdom')).toEqual({ code: 'gb', name: 'United Kingdom' })
+    expect(countryBySlug('minnesota')).toBeNull()
+    expect(countryTitle('ae')).toBe('UAE')
+    expect(countryPhrase('gb')).toBe('the United Kingdom')
+    expect(countryPhrase('ng')).toBe('Nigeria')
+  })
+
+  it('every slug is unique', () => {
+    const slugs = ['ng', 'in', 'it', 'gb', 'de', 'ae', 'cz', 'tr', 'kr', 'za'].map((c) => countrySlug(c))
+    expect(new Set(slugs).size).toBe(slugs.length)
+  })
+
+  it('needs enough jobs, two employers and no dominant one', () => {
+    const co = (n: number, employers: number) => Array.from({ length: n }, (_, i) => `Co ${i % employers}`)
+    expect(countryQualifies(co(MIN_COUNTRY_JOBS - 1, 4))).toBe(false)
+    expect(countryQualifies(co(MIN_COUNTRY_JOBS, 1))).toBe(false)
+    expect(countryQualifies(co(MIN_COUNTRY_JOBS, 2))).toBe(true)
+    expect(countryQualifies([...Array(9).fill('Acme'), 'B'])).toBe(false)
+    expect(countryQualifies([...Array(8).fill('Acme'), 'B', 'C'])).toBe(true)
+  })
+
+  it('tells jobs in the country from ones open to the world', () => {
+    const lagos = openTo('Lagos, Nigeria')
+    expect(lagos.countries).toContain('ng')
+    const world = openTo('Remote - Worldwide')
+    expect(world.countries).not.toContain('ng')
+    expect(openToPerson(world, 'ng')).toBe(true)
+    expect(openToPerson(openTo('Remote - EMEA'), 'ng')).toBe(true)
+    expect(openToPerson(openTo('Remote - US'), 'ng')).toBe(false)
+    expect(openToPerson(openTo('Berlin, Germany'), 'ng')).toBe(false)
+    expect(openTo('Puerto Montt, Los Lagos, Chile').countries).toEqual(['cl'])
+  })
+})

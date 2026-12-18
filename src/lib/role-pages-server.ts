@@ -1,8 +1,9 @@
 // DB reads for the public role pages, cached for 6 hours (the pull runs once a day).
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { MIN_ROLE_JOBS, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
+import { MIN_ROLE_JOBS, countryBySlug, countryPhrase, countryQualifies, countrySlug, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
 import { publicSource } from '@/lib/feed/sources'
+import { COUNTRY_CODES, openTo, openToPerson } from '@/lib/feed/region'
 
 const SIX_HOURS = 6 * 3600
 
@@ -34,8 +35,14 @@ export interface RolePageData {
   updatedAt: string
   /** States with their own page for this role (role page only). */
   states?: RoleState[]
+  /** Countries with their own page for this role (role page only). */
+  countries?: { name: string; slug: string; count: number }[]
   /** Set on a role x state page. */
   state?: { code: string; slug: string; name: string }
+  /** Set on a role x country page: `phrase` reads after "open to" ("the UAE"); `named` = jobs that name the country. */
+  country?: { code: string; slug: string; name: string; phrase: string; named: number }
+  /** Role x country pages only: other countries for this role, other roles in this country. */
+  related?: { countries: { name: string; slug: string; count: number }[]; roles: { title: string; slug: string; count: number }[] }
 }
 
 async function loadRole(slug: string): Promise<RolePageData | null> {
@@ -45,14 +52,15 @@ async function loadRole(slug: string): Promise<RolePageData | null> {
     const jobs = await jobsFor(role)
     if (jobs.length < MIN_ROLE_JOBS) return null
     // Dates survive the cache as strings; summarize before caching.
-    return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString(), states: statesForRole(jobs) }
+    const countries = (await getRoleCountryIndex().catch(() => [] as RoleCountryEntry[])).filter((x) => x.role === role.slug).sort((a, b) => b.count - a.count).map((x) => ({ name: x.name, slug: x.country, count: x.count }))
+    return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString(), states: statesForRole(jobs), countries }
   } catch (error) {
     console.error('[role-pages] load failed:', (error as Error)?.message)
     return null
   }
 }
 
-export const getRolePage = unstable_cache(loadRole, ['role-page-v7'], { revalidate: SIX_HOURS })
+export const getRolePage = unstable_cache(loadRole, ['role-page-v8'], { revalidate: SIX_HOURS })
 
 async function loadRoleState(slug: string, stateSlugParam: string): Promise<RolePageData | null> {
   const role = roleBySlug(slug)
@@ -97,3 +105,83 @@ async function loadIndex(): Promise<{ slug: string; title: string; count: number
 }
 
 export const getRoleIndex = unstable_cache(loadIndex, ['role-index-v3'], { revalidate: SIX_HOURS })
+
+// ---- Role x country pages (jobs outside the US) ----
+
+/** Open public jobs for a role in any country, with the same title filter as the other pages. */
+async function jobsForRoleAnywhere(role: RoleDef): Promise<RoleJob[]> {
+  const rows = await prisma.job.findMany({
+    where: { closedAt: null, ...publicSource, OR: dbTerms(role).map((t) => ({ title: { contains: t, mode: 'insensitive' as const } })) },
+    select: { id: true, keywords: true, title: true, company: true, location: true, remote: true, usState: true, payLabel: true, postedAt: true, firstSeenAt: true, url: true },
+    orderBy: { firstSeenAt: 'desc' },
+    take: 3000,
+  })
+  return rows.filter((r) => titleInRole(r.title, role))
+}
+
+const namesCountry = (location: string, code: string) => openTo(location).countries.includes(code)
+
+async function loadRoleCountry(slug: string, countrySlugParam: string): Promise<RolePageData | null> {
+  const role = roleBySlug(slug)
+  const country = countryBySlug(countrySlugParam)
+  if (!role || !country) return null
+  try {
+    const jobs = await jobsForRoleAnywhere(role)
+    const named = jobs.filter((j) => namesCountry(j.location, country.code))
+    if (!countryQualifies(named.map((j) => j.company))) return null
+    const open = jobs.filter((j) => openToPerson(openTo(j.location), country.code))
+    const summary = summarizeRole(open)
+    // The jobs in the country come first, then the ones open to its region or the world.
+    const inCountry = summarizeRole(named).newest
+    const seen = new Set(inCountry.map((j) => j.id))
+    summary.newest = [...inCountry, ...summary.newest.filter((j) => !seen.has(j.id))].slice(0, 20)
+    const index = await getRoleCountryIndex()
+    return {
+      role,
+      summary,
+      updatedAt: new Date().toISOString(),
+      country: { ...country, slug: countrySlugParam, phrase: countryPhrase(country.code), named: named.length },
+      related: {
+        countries: index.filter((x) => x.role === role.slug && x.country !== countrySlugParam).sort((a, b) => b.count - a.count).slice(0, 8).map((x) => ({ name: x.name, slug: x.country, count: x.count })),
+        roles: index.filter((x) => x.country === countrySlugParam && x.role !== role.slug).sort((a, b) => b.count - a.count).slice(0, 8).map((x) => ({ title: x.roleTitle, slug: x.role, count: x.count })),
+      },
+    }
+  } catch (error) {
+    console.error('[role-pages] country load failed:', (error as Error)?.message)
+    return null
+  }
+}
+
+export const getRoleCountryPage = unstable_cache(loadRoleCountry, ['role-country-page-v1'], { revalidate: SIX_HOURS })
+
+export interface RoleCountryEntry {
+  role: string
+  roleTitle: string
+  country: string
+  name: string
+  count: number
+}
+
+/** Every role x country page that qualifies (jobs that name the country), for the sitemap, the hub and related links. */
+async function loadCountryIndex(): Promise<RoleCountryEntry[]> {
+  let rows: { title: string; location: string; company: string }[]
+  try {
+    rows = await prisma.job.findMany({ where: { closedAt: null, country: { in: ['other', 'unknown'] }, ...publicSource }, select: { title: true, location: true, company: true } })
+  } catch {
+    return []
+  }
+  // Which country each job names, once.
+  const withCountries = rows.map((r) => ({ title: r.title, company: r.company, codes: COUNTRY_CODES.filter((c) => namesCountry(r.location, c)) })).filter((r) => r.codes.length)
+  const out: RoleCountryEntry[] = []
+  for (const role of ROLES) {
+    const inRole = withCountries.filter((r) => titleInRole(r.title, role))
+    for (const code of COUNTRY_CODES) {
+      const companies = inRole.filter((r) => r.codes.includes(code)).map((r) => r.company)
+      const cSlug = countrySlug(code)
+      if (cSlug && countryQualifies(companies)) out.push({ role: role.slug, roleTitle: role.title, country: cSlug, name: countryBySlug(cSlug)!.name, count: companies.length })
+    }
+  }
+  return out
+}
+
+export const getRoleCountryIndex = unstable_cache(loadCountryIndex, ['role-country-index-v1'], { revalidate: SIX_HOURS })

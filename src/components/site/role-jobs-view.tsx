@@ -21,8 +21,8 @@ function ago(d: Date | null): string {
 }
 
 export function RoleJobsView({ data }: { data: RolePageData }) {
-  const { role, summary: s, state, states } = data
-  const where = state ? ` in ${state.name}` : ""
+  const { role, summary: s, state, states, countries, country, related } = data
+  const where = state ? ` in ${state.name}` : country ? ` open to ${country.phrase}` : ""
   const pay = s.yearly ? `${money(s.yearly.low, "year")} to ${money(s.yearly.high, "year")} a year` : s.hourly ? `${money(s.hourly.low, "hour")} to ${money(s.hourly.high, "hour")} an hour` : null
   const payNote = s.yearly ? `median of ${s.yearly.n} posts that list pay` : s.hourly ? `median of ${s.hourly.n} posts that list pay` : ""
 
@@ -32,9 +32,9 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
       <main className="mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
         <nav className="text-sm text-text-muted" aria-label="Breadcrumb">
           <Link href="/jobs" className="hover:text-text hover:underline">Jobs</Link> /{" "}
-          {state ? (
+          {state || country ? (
             <>
-              <Link href={`/jobs/${role.slug}`} className="hover:text-text hover:underline">{role.title}</Link> / {state.name}
+              <Link href={`/jobs/${role.slug}`} className="hover:text-text hover:underline">{role.title}</Link> / {state?.name ?? country?.name}
             </>
           ) : (
             role.title
@@ -42,8 +42,12 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
         </nav>
         <h1 className="mt-4 font-serif text-4xl font-medium leading-tight tracking-tight text-text sm:text-5xl">{role.title} jobs{where}</h1>
         <p className="mt-4 text-lg leading-relaxed text-text-secondary">
-          {s.count.toLocaleString("en-US")} open{where} now, straight from employers&apos; own job boards and checked every morning. {role.intro}
+          {country
+            ? `${s.count.toLocaleString("en-US")} ${role.title} jobs${where} now, ${country.named.toLocaleString("en-US")} of them based in ${country.name}, straight from employers' own job boards and checked every morning.`
+            : `${s.count.toLocaleString("en-US")} open${where} now, straight from employers' own job boards and checked every morning.`}{" "}
+          {role.intro}
         </p>
+        {country && <p className="mt-2 text-sm text-text-muted">Updated {new Date(data.updatedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}. Jobs in {country.name} come first, then ones open to the region or the whole world.</p>}
 
         <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-card bg-surface p-4">
@@ -76,7 +80,7 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
               </ul>
             </section>
           )}
-          {!state && s.topStates.length > 0 && (
+          {!state && !country && s.topStates.length > 0 && (
             <section>
               <h2 className="font-serif text-2xl font-semibold text-text">Where</h2>
               <ul className="mt-3 space-y-1 text-text-secondary">
@@ -166,7 +170,56 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
             </ul>
           </section>
         )}
-        {state && (
+        {country && related && (related.countries.length > 0 || related.roles.length > 0) && (
+          <section className="mt-10 grid gap-6 sm:grid-cols-2">
+            {related.countries.length > 0 && (
+              <div>
+                <h2 className="font-serif text-2xl font-semibold text-text">{role.title} jobs in other countries</h2>
+                <ul className="mt-3 space-y-1">
+                  {related.countries.map((c) => (
+                    <li key={c.slug}>
+                      <Link href={`/jobs/${role.slug}/${c.slug}`} className="flex justify-between gap-4 text-text-secondary hover:text-text hover:underline">
+                        <span>{c.name}</span>
+                        <span className="text-text-muted">{c.count}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {related.roles.length > 0 && (
+              <div>
+                <h2 className="font-serif text-2xl font-semibold text-text">More jobs open to {country.phrase}</h2>
+                <ul className="mt-3 space-y-1">
+                  {related.roles.map((r) => (
+                    <li key={r.slug}>
+                      <Link href={`/jobs/${r.slug}/${country.slug}`} className="flex justify-between gap-4 text-text-secondary hover:text-text hover:underline">
+                        <span>{r.title}</span>
+                        <span className="text-text-muted">{r.count}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+        {!state && !country && countries && countries.length > 0 && (
+          <section className="mt-10">
+            <h2 className="font-serif text-2xl font-semibold text-text">{role.title} jobs open to people outside the US</h2>
+            <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {countries.map((c) => (
+                <li key={c.slug}>
+                  <Link href={`/jobs/${role.slug}/${c.slug}`} className="flex justify-between gap-2 rounded-card border border-border bg-surface px-3 py-2 text-sm hover:border-text">
+                    <span className="text-text">{c.name}</span>
+                    <span className="text-text-muted">{c.count}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {(state || country) && (
           <p className="mt-10 text-sm text-text-muted">
             <Link href={`/jobs/${role.slug}`} className="underline">All {role.title} jobs</Link>, including remote ones.
           </p>
