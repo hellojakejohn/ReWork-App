@@ -1,8 +1,11 @@
-// POST multipart { job, resumeText? , file? } -> how well the resume fits the job:
+// POST multipart { job, resumeText? , file?, useSaved? } -> how well the resume fits the job:
 // { score, verdict, present, related, missing }. Public: no account, nothing stored.
 // The resume is read with plain text extraction (no model); the job's keyword list is one
 // free-tier model call (src/lib/public-fit.ts has the cost and abuse guards).
 import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth/next'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { extractJobKeywords, SkillCheckError } from '@/lib/skill-check'
 import { collectUsage, usageProps } from '@/lib/ai-usage'
 import { getPublicAIScope } from '@/lib/ai-cap'
@@ -19,6 +22,7 @@ import {
   jobKey,
   publicFit,
   publicFitOpen,
+  savedResumeText,
   rememberKeywords,
 } from '@/lib/public-fit'
 
@@ -55,6 +59,18 @@ export async function POST(request: NextRequest) {
       if (error instanceof UnreadableFileError) return fail(error.message)
       console.error('[fit] could not read file:', (error as Error)?.message)
       return fail("We couldn't read that file. Paste your resume text instead.")
+    }
+  }
+  if (form.get('useSaved') === '1' && !resumeText.trim()) {
+    // Signed in: score the resume we already hold, no upload and no parse.
+    const session = await getServerSession(authOptions)
+    if (session?.user?.id) {
+      const saved = await prisma.resume.findFirst({
+        where: { userId: session.user.id, isActive: true, hiddenAt: null },
+        orderBy: { updatedAt: 'desc' },
+        select: { originalContent: true },
+      })
+      resumeText = savedResumeText(saved?.originalContent).slice(0, INPUT_LIMITS.resumeTextChars)
     }
   }
   if (resumeText.trim().length < MIN_RESUME_CHARS) return fail('Add your resume: upload a PDF or Word file, or paste the text.')
