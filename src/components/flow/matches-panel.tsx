@@ -476,6 +476,9 @@ export function MatchesPanel({
             <p className="mt-1">
               {feed.prefs?.workplace === "near" ? "Try including remote jobs, or a" : "Try a"} broader, more common title (&ldquo;Operations Coordinator&rdquo; rather than a team name), or paste a job you found below. New jobs come in every morning.
             </p>
+            <p className="mt-2">
+              Where the jobs come from: we read company career boards and a few job APIs. Retail, hospitality, trades and healthcare roles are thinner there than tech, and some countries have fewer listings. If that is your field, remote and nearby-title searches work best, and pasting a posting you found always works.
+            </p>
           </div>
         )
       ) : (

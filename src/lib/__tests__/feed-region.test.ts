@@ -9,6 +9,20 @@ describe('personCountry', () => {
     expect(personCountry('Nigeria')).toBe('ng')
     expect(personCountry('London')).toBe('gb')
   })
+  it('knows places that used to read as unknown (and so got US jobs)', () => {
+    expect(personCountry('Dhaka, Bangladesh')).toBe('bd')
+    expect(personCountry('Kathmandu')).toBe('np')
+    expect(personCountry('Kampala, Uganda')).toBe('ug')
+    expect(personCountry('Lima, Peru')).toBe('pe')
+    expect(personCountry('San Jose, Costa Rica')).toBe('cr')
+    expect(personCountry('Jordan, MN')).toBe('us')
+  })
+  it('reads regional remote wording', () => {
+    expect(openTo('Remote - Africa').regions).toContain('emea')
+    expect(openTo('Remote - Middle East').regions).toContain('emea')
+    expect(openTo('Remote - Nordics').regions).toContain('europe')
+    expect(openTo('Remote - ANZ').regions).toContain('apac')
+  })
   it('keeps US places in the US', () => {
     expect(personCountry('Saint Paul, MN')).toBe('us')
     expect(personCountry('Paris, TX')).toBe('us')
