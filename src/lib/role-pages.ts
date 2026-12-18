@@ -101,6 +101,8 @@ export interface RoleJob {
   location: string
   remote: boolean
   usState: string | null
+  /** The job's stored country bucket ('us' | 'other' | 'unknown'). */
+  country?: string
   payLabel: string | null
   postedAt: Date | null
   firstSeenAt: Date
