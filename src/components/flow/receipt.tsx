@@ -119,6 +119,11 @@ export function ReceiptCard({
           <dt className="font-bold">Invented</dt>
           <dd className="font-bold">{receipt.invented}</dd>
         </dl>
+        <p className="mt-2 text-[11px] font-semibold" data-testid="fact-check-line">
+          {receipt.leftOut.length > 0
+            ? `Fact check: ${receipt.leftOut.length} ${receipt.leftOut.length === 1 ? "claim" : "claims"} left out because your resume doesn't back ${receipt.leftOut.length === 1 ? "it" : "them"} up.`
+            : "Fact check: every claim traced back to your resume."}
+        </p>
         <div className="pb-4 pt-3">{shareExtras}</div>
       </div>
       <div className="alt-tag-stub px-5 pb-5 pt-3">
