@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Logo } from "@/components/ui/logo"
-import { Button } from "@/components/ui/button"
+import { HeaderAuthLinks, MenuAuthLink } from "./header-auth"
 import { Menu } from "lucide-react"
 
 // Every public link, in one place: desktop shows the first few inline, phones get all of
@@ -14,7 +14,8 @@ const NAV = [
   { href: "/pricing", label: "Pricing" },
 ]
 
-// Header for the public pages (landing, pricing, sign-in, legal). Server component, no client JS.
+// Header for the public pages (landing, pricing, sign-in, legal). A server component so the
+// pages stay static; only the Sign in / Dashboard end is client (header-auth.tsx).
 export function SiteHeader({ links = true }: { links?: boolean }) {
   return (
     <header className="bg-bg">
@@ -31,10 +32,7 @@ export function SiteHeader({ links = true }: { links?: boolean }) {
             <Link href="/jobs" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text lg:inline">Jobs</Link>
             <Link href="/proof" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text lg:inline">Proof</Link>
             <Link href="/pricing" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text sm:inline">Pricing</Link>
-            <Link href="/auth/signin" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text sm:inline">Sign in</Link>
-            <Button asChild variant="inverse" size="md" className="ml-1">
-              <Link href="/auth/signin">Get started</Link>
-            </Button>
+            <HeaderAuthLinks />
             <details className="group relative sm:hidden">
               <summary aria-label="Menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full text-text-secondary hover:text-text [&::-webkit-details-marker]:hidden">
                 <Menu className="h-5 w-5" />
@@ -43,7 +41,7 @@ export function SiteHeader({ links = true }: { links?: boolean }) {
                 {NAV.map((n) => (
                   <Link key={n.href} href={n.href} className="block rounded-input px-3 py-2.5 text-text hover:bg-surface-raised">{n.label}</Link>
                 ))}
-                <Link href="/auth/signin" className="block rounded-input px-3 py-2.5 text-text hover:bg-surface-raised">Sign in / open app</Link>
+                <MenuAuthLink />
               </div>
             </details>
           </nav>
