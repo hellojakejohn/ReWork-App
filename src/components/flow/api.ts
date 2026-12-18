@@ -500,6 +500,8 @@ export interface FeedDTO {
   total: number
   limit: number
   isPro: boolean
+  /** The one-time gift tailor of the top Strong match (pending while it runs). */
+  autoTailor?: { state: "pending" | "done"; matchId: string; applicationId: string | null } | null
   /** The feed tables aren't there yet: hide the feed. */
   unavailable?: boolean
 }
@@ -540,7 +542,7 @@ export async function openMatch(id: string): Promise<{ ok: true; job: JobDraft &
   }
 }
 
-export async function markMatch(id: string, action: "save" | "unsave" | "dismiss" | "seen" | "tailored", applicationId?: string): Promise<{ ok: true; tracked?: boolean } | Failure> {
+export async function markMatch(id: string, action: "save" | "unsave" | "dismiss" | "seen" | "tailored" | "auto_tailor_shown" | "auto_tailor_opened", applicationId?: string): Promise<{ ok: true; tracked?: boolean } | Failure> {
   try {
     const res = await fetch(`/api/feed/matches/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, applicationId }) })
     if (!res.ok) return failure(res, "Couldn't update this match.")

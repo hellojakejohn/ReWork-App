@@ -39,6 +39,11 @@ export type EventName =
   | 'apply_started' // { applicationId } Apply pressed on the Result card; the extension fills that job's form (src/lib/apply-packet.ts)
   | 'match_opened' // { first, score } a signed-in user opened a job match to tailor it (src/app/api/feed/matches/[id]); the step between feed_match and tailored
   | 'feed_match' // { resumeId, ok, searched, workdayJobs, workdayErrors?, pool, scored, extracted, fetched, skippedNoBudget, ms, feedUsd } one match run (src/lib/feed/feed-server.ts)
+  | 'auto_tailor_started' // { resumeId, matchId } the once-ever claim for a new user's gift tailor (src/lib/auto-tailor.ts); never cleared, never retried
+  | 'auto_tailored' // { resumeId, matchId, applicationId, ms, coverageBefore, coverageAfter } + usage; the gift finished (not a `tailored`: no free use spent)
+  | 'auto_tailor_failed' // { resumeId, matchId, kind } + usage; the gift's model call failed
+  | 'auto_tailor_shown' // { applicationId } the matches card showed "We tailored your resume for this one" (first time only)
+  | 'auto_tailor_opened' // { applicationId } they clicked through to the before/after result
   | 'fit_check_public' // { score, keywords, file, cached } one public fit check at /fit (no user; src/lib/public-fit.ts)
   | 'referral_joined' // {} a new user signed up through a friend's invite link (src/lib/referrals.ts)
   | 'partner_joined' // { code, days, blocked?: cap | ended } signed up through a partner's ?ref= link (src/lib/partners.ts)

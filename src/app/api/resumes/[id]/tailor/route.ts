@@ -2,11 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { Prisma } from '@prisma/client';
-import { applyTailorOutput, buildTailorInput, callTailorModel, TailorError } from '@/lib/tailor';
-import { factGuard } from '@/lib/fact-guard';
-import { coverageReport } from '@/lib/keyword-coverage';
-import { buildChanges } from '@/lib/tailor-changes';
+import { buildTailorInput, callTailorModel, TailorError } from '@/lib/tailor';
+import { assembleTailor } from '@/lib/tailor-assemble';
 import { getTailorQuota, reserveMonthly } from '@/lib/tailor-quota';
 import { checkRateLimit, rateLimitResponseBody } from '@/lib/rate-limit';
 import { FREE_TAILORS_PER_MONTH, INPUT_LIMITS, INPUT_LIMIT_MESSAGES, GO_PRO_OFFERS, TAILOR_FIELD_LIMITS as L } from '@/lib/plans';
@@ -22,8 +19,6 @@ import { evidenceFacts } from '@/lib/evidence-shared';
 import { savedJobKeywords } from '@/lib/job-keywords';
 import { cleanJobUrl } from '@/lib/job-url';
 import { cleanKeywords } from '@/lib/skill-check';
-import { startingPoint } from '@/lib/receipt';
-import type { TailorCategoryScores, TailorReport } from '@/types/tailor';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300; // Vercel Pro; Opus 5.5 thinks on every call
@@ -189,49 +184,18 @@ export async function POST(
 
     await ai.settle(usage().costUsd);
     send({ type: 'stage', stage: 'checking' });
-    const { cleaned, warnings } = factGuard(input, targetKeywords ? { ...modelResult.output, targetKeywords } : modelResult.output);
-    const coverage = coverageReport(input, cleaned);
-    // Where this job started before the skill check added answers, when the card sent it.
-    const fitStart = targetKeywords ? startingPoint(requestData.start, coverage.master, cleaned.targetKeywords) : null;
-    const tailoredResume = applyTailorOutput(master, input, cleaned);
-    const changes = buildChanges(input, cleaned);
+    const { warnings, coverage, fitStart, applicationData } = assembleTailor({
+      master,
+      input,
+      output: modelResult.output,
+      model: modelResult.model,
+      jobDescription: actualJobDescription,
+      location,
+      targetKeywords,
+      start: requestData.start,
+    });
 
     send({ type: 'stage', stage: 'saving' });
-    const categoryScores: TailorCategoryScores = {
-      keywordCoverageMaster: coverage.master.score,
-      keywordCoverageTailored: coverage.tailored.score,
-      ...(fitStart ? { keywordCoverageStart: fitStart.score } : {})
-    };
-    const report: TailorReport = {
-      version: 'tailor-v3',
-      model: modelResult.model,
-      warnings,
-      missingKeywords: coverage.tailored.missing,
-      bulletReasons: Object.fromEntries([
-        ...cleaned.roles.map((r) => [r.id, r.bullets] as const),
-        ...cleaned.projects.map((p) => [p.id, p.bullets] as const)
-      ]),
-      changes,
-      targetKeywords: cleaned.targetKeywords,
-      presentBefore: coverage.master.present,
-      ...(fitStart ? { presentStart: fitStart.present } : {}),
-      presentAfter: coverage.tailored.present,
-      relatedAfter: coverage.tailored.related,
-      jobLocation: location
-    };
-
-    const applicationData = {
-      jobDescription: actualJobDescription,
-      originalContent: master as Prisma.InputJsonValue, // master snapshot at tailor time
-      optimizedContent: cleaned as unknown as Prisma.InputJsonValue,
-      optimizedStructured: tailoredResume as unknown as Prisma.InputJsonValue,
-      matchScore: coverage.tailored.score,
-      categoryScores: categoryScores as unknown as Prisma.InputJsonValue,
-      keywords: cleaned.targetKeywords,
-      suggestions: report as unknown as Prisma.InputJsonValue,
-      analysisVersion: 'tailor-v3',
-      lastAnalyzed: new Date()
-    };
 
     // Re-tailor an explicit application (or tailor a job that was only on the tracker);
     // otherwise every tailor is its own application (the Recent drawer lists them all).
