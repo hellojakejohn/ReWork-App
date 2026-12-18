@@ -7,8 +7,7 @@ import Link from 'next/link'
 import { Logo } from '@/components/ui/logo'
 import { AnalyticsPanel } from '@/components/admin/analytics-panel'
 import { EmailPanel } from '@/components/admin/email-panel'
-import { TestimonialsPanel } from '@/components/admin/testimonials-panel'
-import { ShareExamplesPanel } from '@/components/admin/share-examples-panel'
+import { ApprovalQueuePanel } from '@/components/admin/approval-queue-panel'
 import { Button } from '@/components/ui/button'
 
 interface User {
@@ -154,8 +153,7 @@ export default function AdminPage() {
       <h1 className="font-serif text-3xl font-semibold mb-6 text-text">Admin Dashboard</h1>
       <AnalyticsPanel />
       <EmailPanel />
-      <TestimonialsPanel />
-      <ShareExamplesPanel />
+      <ApprovalQueuePanel />
       <div className="mb-8">
         <h2 className="font-serif text-2xl font-semibold mb-4 text-text">Users</h2>
         
