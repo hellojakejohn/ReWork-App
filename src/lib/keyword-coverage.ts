@@ -223,6 +223,65 @@ export function impliedBy(text: string, keyword: string): string[] {
   return (IMPLIED[squash(wordsOf(keyword))] ?? []).filter((term) => containsTerm(text, term))
 }
 
+/**
+ * Names for the same thing. A keyword matches when the text has any other name in its group
+ * ("tool calling" shows "tool use"). Only true equivalences, and only names that can't mean
+ * something else on a resume (so "agents" alone is not here: real estate has agents too).
+ */
+const SYNONYM_GROUPS: string[][] = [
+  ['tool use', 'tool calling', 'tool calls', 'function calling', 'function calls'],
+  ['agentic workflows', 'agent workflows', 'agentic systems', 'agentic ai', 'ai agents', 'llm agents', 'autonomous agents', 'multi-agent systems', 'agent orchestration'],
+  ['evals', 'eval frameworks', 'evaluation frameworks', 'eval harness', 'llm evaluation', 'llm evals', 'model evaluation', 'model evals', 'evaluation harness'],
+  ['llm', 'llms', 'large language models', 'large language model'],
+  ['rag', 'retrieval augmented generation', 'retrieval-augmented generation'],
+  ['prompt engineering', 'prompt design'],
+  ['machine learning', 'ml'],
+  ['natural language processing', 'nlp'],
+  ['artificial intelligence', 'ai'],
+  ['generative ai', 'genai', 'gen ai'],
+  ['javascript', 'js', 'ecmascript'],
+  ['node.js', 'nodejs', 'node js'],
+  ['react', 'react.js', 'reactjs'],
+  ['vue', 'vue.js', 'vuejs'],
+  ['next.js', 'nextjs', 'next js'],
+  ['postgres', 'postgresql'],
+  ['kubernetes', 'k8s'],
+  ['golang', 'go lang'],
+  ['aws', 'amazon web services'],
+  ['gcp', 'google cloud platform', 'google cloud'],
+  ['ci/cd', 'cicd', 'ci cd'],
+  ['tdd', 'test driven development', 'test-driven development'],
+  ['oop', 'object oriented programming', 'object-oriented programming', 'object oriented design'],
+  ['rest api', 'restful api', 'rest apis', 'restful apis'],
+  ['saas', 'software as a service'],
+  ['seo', 'search engine optimization'],
+  ['a/b testing', 'ab testing', 'split testing', 'a/b tests'],
+  ['kpis', 'key performance indicators'],
+  ['p&l', 'profit and loss', 'profit & loss'],
+  ['qa', 'quality assurance'],
+  ['hr', 'human resources'],
+  ['ux', 'user experience'],
+  ['ui', 'user interface'],
+  ['crm', 'customer relationship management'],
+  ['ehr', 'electronic health records', 'electronic health record', 'emr', 'electronic medical records'],
+  ['registered nurse', 'rn'],
+  ['cpr', 'cardiopulmonary resuscitation'],
+]
+const SYNONYM_INDEX = new Map<string, string[]>()
+for (const group of SYNONYM_GROUPS) {
+  for (const name of group) {
+    const key = squash(wordsOf(name))
+    SYNONYM_INDEX.set(key, [...new Set([...(SYNONYM_INDEX.get(key) ?? []), ...group])])
+  }
+}
+
+/** The other names for `keyword` that `text` has. */
+export function synonymsIn(text: string, keyword: string): string[] {
+  const names = SYNONYM_INDEX.get(squash(wordsOf(keyword))) ?? []
+  const own = squash(wordsOf(keyword))
+  return names.filter((n) => squash(wordsOf(n)) !== own && variants(n).some((v) => containsTerm(text, v)))
+}
+
 const options = (keyword: string) => keyword.split(/\s+\/\s+/).filter(Boolean)
 
 /** The job's own words (or a plural, family member or either-or option) are in `text`. */
@@ -235,7 +294,7 @@ export function hasExactKeyword(text: string, keyword: string): boolean {
 export function hasKeyword(text: string, keyword: string): boolean {
   if (hasExactKeyword(text, keyword)) return true
   const words = wordsOf(text)
-  if (options(keyword).some((option) => formMatch(words, option) || impliedBy(text, option).length > 0)) return true
+  if (options(keyword).some((option) => formMatch(words, option) || impliedBy(text, option).length > 0 || synonymsIn(text, option).length > 0)) return true
   const lines = rootLines(text)
   return options(keyword).some((option) => reorderedMatch(lines, option) || managedMatch(lines, option))
 }
