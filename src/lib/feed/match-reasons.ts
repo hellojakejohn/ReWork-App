@@ -1,6 +1,7 @@
 // Why a job is a match, in three short parts: title, skills, level. Worked out when the list
 // loads (no model, nothing stored), from the same rules the matcher ranks with.
 import { JUNIOR_RE, SENIOR_RE, titleWords } from './prefilter'
+import { LEVEL_LABEL, levelFit, type Level } from './fitting-shared'
 
 export interface MatchWhy {
   title: { fit: 'close' | 'partly' | 'different'; wanted: string | null }
@@ -14,7 +15,9 @@ export function matchWhy(
   jobTitle: string,
   m: { present: string[]; related: string[]; missing: string[] },
   wanted: string[],
-  years: number
+  years: number,
+  /** What they picked in the fitting. When set it decides the level line, not the resume's years. */
+  levels: Level[] = []
 ): MatchWhy {
   const job = new Set(titleWords(jobTitle))
   let best = 0
@@ -31,7 +34,12 @@ export function matchWhy(
 
   const yrs = `${years} year${years === 1 ? '' : 's'}`
   let level: MatchWhy['level']
-  if (SENIOR_RE.test(jobTitle)) level = years >= 5 ? { fits: true, note: `Senior role, fits your ${yrs}` } : { fits: false, note: `Senior role, your resume shows ${yrs}` }
+  const picked = levels.length ? levelFit(jobTitle, levels) : null
+  if (picked?.level) {
+    const name = LEVEL_LABEL[picked.level]
+    level = picked.fits ? { fits: true, note: `${name} role, a level you picked` } : { fits: false, note: `${name} role, not a level you picked` }
+  } else if (picked) level = { fits: true, note: 'No level in the title' }
+  else if (SENIOR_RE.test(jobTitle)) level = years >= 5 ? { fits: true, note: `Senior role, fits your ${yrs}` } : { fits: false, note: `Senior role, your resume shows ${yrs}` }
   else if (JUNIOR_RE.test(jobTitle)) level = years >= 3 ? { fits: false, note: `Entry level, below your ${yrs}` } : { fits: true, note: 'Entry level, fits where you are' }
   else level = { fits: true, note: 'No level in the title' }
 

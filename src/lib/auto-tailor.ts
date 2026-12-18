@@ -92,7 +92,7 @@ async function claim(userId: string, resume: ResumeRow, prefs: MatchPrefs): Prom
 
   const parsed = masterToParsed(resume)
   const wanted = searchTitles(parsed, prefs)
-  const { matches } = await listMatches(prisma, userId, resume.id, 1, { wanted, years: yearsOf(parsed) })
+  const { matches } = await listMatches(prisma, userId, resume.id, 1, { wanted, years: yearsOf(parsed), levels: prefs.levels })
   const pick = pickAutoTailorMatch(matches)
   if (!pick) return null
 

@@ -18,6 +18,7 @@ import { blendedFit, fitLabel, matchWhy, type FitLabel, type MatchWhy } from './
 import { levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
 import { abroadFit, personCountry } from './region'
 import { viaOf } from './sources'
+import { levelRankAdjust, type Level } from './fitting-shared'
 import { himalayasQueries, searchHimalayas } from './himalayas'
 import { syncBoard, toJobRow } from './sync'
 import { payFromText } from '@/lib/pay'
@@ -32,6 +33,8 @@ export const isWorkplace = (v: unknown): v is Workplace => v === 'remote' || v =
 export interface MatchPrefs {
   targetTitles: string[]
   workplace: Workplace
+  /** The levels they picked in the fitting (src/lib/feed/fitting.ts). Empty/absent: judge by the resume's years. */
+  levels?: Level[]
 }
 
 /** How many jobs get the real Job match per run (each may need one model call the first time). */
@@ -312,7 +315,8 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
     .map((j) => {
       const s = prescore({ title: j.title, location: j.location, description: j.description }, profile, { abroad: !!abroad })
       // A missing text can't show skills: give it the title-only score, which already is.
-      const adj = levelAdjust(j.title, profile.years, entry) + (placeAdj.get(j.id) ?? 0)
+      const levelPts = prefs.levels?.length ? levelRankAdjust(j.title, prefs.levels) : levelAdjust(j.title, profile.years, entry)
+      const adj = levelPts + (placeAdj.get(j.id) ?? 0)
       return { j, score: j.description ? s.score : Math.round(s.title * 0.6), titleFit: titleFit(j.title, profile), adj }
     })
     .filter((x) => x.score >= MIN_PRESCORE)
@@ -403,7 +407,7 @@ export async function listMatches(
   userId: string,
   resumeId: string,
   take: number,
-  who?: { wanted: string[]; years: number },
+  who?: { wanted: string[]; years: number; levels?: Level[] },
   /** Jobs whose title has any of these words are left out (the person's own filter). */
   excludeWords: string[] = []
 ): Promise<{ matches: MatchDTO[]; total: number }> {
@@ -428,7 +432,7 @@ export async function listMatches(
     total,
     matches: rows.map(({ job: { keywords, source, description, ...job }, ...m }) => {
       const reach = Math.max(m.score, weightedScore(keywords, [...m.present, ...m.related]))
-      const why = who ? matchWhy(job.title, m, who.wanted, who.years) : undefined
+      const why = who ? matchWhy(job.title, m, who.wanted, who.years, who.levels) : undefined
       return {
       id: m.id,
       jobId: m.jobId,
