@@ -64,7 +64,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       masters: resumes.map(toMasterDTO),
-      applications: (await withFitBase(applications)).map(toApplicationSummary),
+      applications: (await withFitBase(applications, userId)).map(toApplicationSummary),
       quota: quotaDTO(quota),
       coverLetterQuota: quotaDTO(coverLetterQuota),
     })

@@ -27,6 +27,7 @@ import { searchTitles, type MatchPrefs } from '@/lib/feed/match'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
 import { loadPrefs } from '@/lib/feed/feed-server'
+import { loadFitting } from '@/lib/feed/fitting'
 
 /** A job post shorter than this is a search-engine preview, not enough to tailor against. */
 export const MIN_DESCRIPTION_CHARS = 400
@@ -41,8 +42,9 @@ export function pickAutoTailorMatch<T extends { fit?: string; score: number; app
 }
 
 /** Pure: has this user run out of "new user" status? */
-export function isNewUser(counts: { tailored: number; autoStarted: number; matchRuns: number }): boolean {
-  return counts.tailored === 0 && counts.autoStarted === 0 && counts.matchRuns <= 1
+// No match-run gate: the claim is already once-ever, and fitting + Refresh make a second run normal.
+export function isNewUser(counts: { tailored: number; autoStarted: number }): boolean {
+  return counts.tailored === 0 && counts.autoStarted === 0
 }
 
 type ResumeRow = NonNullable<Awaited<ReturnType<typeof prisma.resume.findFirst>>>
@@ -83,12 +85,11 @@ export async function finishAutoTailor(work: AutoTailorJob): Promise<void> {
 }
 
 async function claim(userId: string, resume: ResumeRow, prefs: MatchPrefs): Promise<AutoTailorJob | null> {
-  const [tailored, autoStarted, matchRuns] = await Promise.all([
+  const [tailored, autoStarted] = await Promise.all([
     prisma.event.count({ where: { userId, name: 'tailored' } }),
     prisma.event.count({ where: { userId, name: 'auto_tailor_started' } }),
-    prisma.event.count({ where: { userId, name: 'feed_match', props: { path: ['ok'], equals: true } } }),
   ])
-  if (!isNewUser({ tailored, autoStarted, matchRuns })) return null
+  if (!isNewUser({ tailored, autoStarted })) return null
 
   const parsed = masterToParsed(resume)
   const wanted = searchTitles(parsed, prefs)
@@ -158,7 +159,7 @@ async function tailorGift(work: AutoTailorJob): Promise<void> {
   }
   await ai.settle(usage().costUsd)
 
-  const { coverage, applicationData } = assembleTailor({ master, input, output: modelResult.output, model: modelResult.model, jobDescription: job.description, location: job.location, targetKeywords, jobTitle: job.title, targetTitles: (await loadPrefs(resumeId).catch(() => null))?.targetTitles ?? [] })
+  const { coverage, applicationData } = assembleTailor({ master, input, output: modelResult.output, model: modelResult.model, jobDescription: job.description, location: job.location, targetKeywords, jobTitle: job.title, targetTitles: (await loadPrefs(resumeId).catch(() => null))?.targetTitles ?? [], levels: (await loadFitting(userId)).levels })
   const application = await prisma.jobApplication.create({
     data: { ...applicationData, status: 'OPTIMIZED' as const, statusUpdatedAt: new Date(), userId, resumeId, jobTitle: job.title, company: job.company, jobUrl: httpUrlOrNull(job.url, L.jobUrl) },
     select: { id: true },

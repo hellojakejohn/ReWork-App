@@ -275,11 +275,27 @@ for (const group of SYNONYM_GROUPS) {
   }
 }
 
+/**
+ * Short synonyms (hr, ml, qa, rn) double as units and shorthand: "$20/hr", "12-hr shift",
+ * "500 ml". They only count as the abbreviation when written in capitals ("HR", "RN") and not
+ * stuck to a slash, digit or hyphen.
+ */
+function standaloneAbbrev(text: string, abbrev: string): boolean {
+  const pattern = new RegExp(`(?<![A-Za-z0-9/\\-])${abbrev.toUpperCase()}(?![A-Za-z0-9/\\-])`)
+  return pattern.test(text.replace(/\s+/g, ' '))
+}
+
+const isShortAbbrev = (name: string) => /^[a-z]{1,3}$/i.test(name.trim())
+
 /** The other names for `keyword` that `text` has. */
 export function synonymsIn(text: string, keyword: string): string[] {
   const names = SYNONYM_INDEX.get(squash(wordsOf(keyword))) ?? []
   const own = squash(wordsOf(keyword))
-  return names.filter((n) => squash(wordsOf(n)) !== own && variants(n).some((v) => containsTerm(text, v)))
+  return names.filter((n) => {
+    if (squash(wordsOf(n)) === own) return false
+    if (isShortAbbrev(n)) return standaloneAbbrev(text, n)
+    return variants(n).some((v) => containsTerm(text, v))
+  })
 }
 
 const options = (keyword: string) => keyword.split(/\s+\/\s+/).filter(Boolean)

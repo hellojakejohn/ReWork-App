@@ -10,6 +10,7 @@ import { collectUsage, usageProps } from '@/lib/ai-usage'
 import { track } from '@/lib/track'
 import { savedJobKeywords } from '@/lib/job-keywords'
 import { fitBaseFor } from '@/lib/fit'
+import { loadFitting } from '@/lib/feed/fitting'
 import { loadPrefs } from '@/lib/feed/feed-server'
 
 export const runtime = 'nodejs'
@@ -32,7 +33,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const ai = ctx.ai!
 
   // Title + level points of the fit %, so the client shows the same number as the match card and Result.
-  const base = fitBaseFor(job.title, masterToParsed(ctx.resume), (await loadPrefs(ctx.resume.id).catch(() => null))?.targetTitles ?? [])
+  const [prefs, fitting] = await Promise.all([loadPrefs(ctx.resume.id).catch(() => null), loadFitting(ctx.userId)])
+  const base = fitBaseFor(job.title, masterToParsed(ctx.resume), prefs?.targetTitles ?? [], fitting.levels)
 
   // A job already tailored keeps its list: same keywords, no model call.
   const saved = await savedJobKeywords(ctx.userId, job.description, typeof body?.matchId === 'string' ? body.matchId : null)
