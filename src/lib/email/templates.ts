@@ -32,6 +32,8 @@ export interface Footer {
   mailingAddress: string
   /** One line on why this person gets this email. */
   why: string
+  /** A one-off the person just asked for (a sign-in link): no unsubscribe or settings links. */
+  transactional?: boolean
 }
 
 export interface EmailContent {
@@ -53,13 +55,14 @@ function shell(preheader: string, body: string, f: Footer): string {
 ${body}
 <tr><td style="padding:24px 4px 0;font-family:${SANS};font-size:12px;line-height:18px;color:${C.faint};">
 ${esc(f.why)}<br>
-<a href="${esc(f.unsubscribeUrl)}" style="color:${C.faint};">Unsubscribe</a> &middot; ${f.settingsUrl ? `<a href="${esc(f.settingsUrl)}" style="color:${C.faint};">Email settings</a> &middot; ` : ''}<a href="mailto:support@rework.careers" style="color:${C.faint};">support@rework.careers</a><br>
+${f.transactional ? '' : `<a href="${esc(f.unsubscribeUrl)}" style="color:${C.faint};">Unsubscribe</a> &middot; `}${f.settingsUrl && !f.transactional ? `<a href="${esc(f.settingsUrl)}" style="color:${C.faint};">Email settings</a> &middot; ` : ''}<a href="mailto:support@rework.careers" style="color:${C.faint};">support@rework.careers</a><br>
 ReWork &middot; ${esc(f.mailingAddress)}
 </td></tr>
 </table></td></tr></table></body></html>`
 }
 
 function textFooter(f: Footer): string {
+  if (f.transactional) return `\n--\n${f.why}\nReWork, ${f.mailingAddress}\n`
   return `\n--\n${f.why}\nUnsubscribe: ${f.unsubscribeUrl}\n${f.settingsUrl ? `Email settings: ${f.settingsUrl}\n` : ''}ReWork, ${f.mailingAddress}\n`
 }
 
@@ -234,6 +237,20 @@ ${steps
     `${hello}\nThanks for trying ReWork. Here's the whole thing in three steps:\n\n` +
     steps.map(([h, p], i) => `${i + 1}. ${h} ${p}`).join('\n') +
     `\n\nStart with your resume: ${d.dashboardUrl}\n\nFree covers ${d.freeTailors} tailors a month. On Mondays we'll email you the best new jobs for your resume; turn that off any time. Questions or something broke? Just reply.\n\nJake, who builds ReWork\n` +
+    textFooter(f)
+  return { subject, preheader, html: shell(preheader, body, f), text }
+}
+
+// ---------- sign-in link (src/lib/email/sign-in.ts) ----------
+
+export function signInEmail(d: { url: string; minutes: number }, f: Footer): EmailContent {
+  const subject = 'Your ReWork sign-in link'
+  const preheader = `One tap and you're in. The link works once and expires in ${d.minutes} minutes.`
+  const body = `<tr><td style="padding:0 4px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${C.forest};">Tap the button to sign in to ReWork. It works once and expires in ${d.minutes} minutes.</td></tr>
+<tr><td style="padding:0 0 16px;">${button(d.url, 'Sign in to ReWork')}</td></tr>
+<tr><td style="padding:0 4px;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">If the button doesn't work, paste this into your browser:<br><span style="word-break:break-all;color:${C.faint};">${esc(d.url)}</span><br><br>Didn't ask for this? Ignore it, nothing happens until the link is opened.</td></tr>`
+  const text =
+    `Tap the link to sign in to ReWork. It works once and expires in ${d.minutes} minutes.\n\n${d.url}\n\nDidn't ask for this? Ignore it, nothing happens until the link is opened.\n` +
     textFooter(f)
   return { subject, preheader, html: shell(preheader, body, f), text }
 }

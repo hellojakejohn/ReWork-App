@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth"
 import { AFTER_SIGN_IN, safeRedirect } from "@/lib/auth-redirect"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
+import { emailSignInOn } from "@/lib/email/sign-in"
 import { SignInPanel } from "@/components/auth/sign-in-panel"
 
 export const metadata: Metadata = {
@@ -30,7 +31,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
       <SiteHeader links={false} />
       <main className="flex flex-1 items-start justify-center px-4 py-10 sm:items-center sm:py-16">
         <Suspense fallback={<div className="h-96 w-full max-w-md rounded-panel bg-surface" />}>
-          <SignInPanel googleOn={!!process.env.GOOGLE_CLIENT_ID?.trim() && !!process.env.GOOGLE_CLIENT_SECRET?.trim()} />
+          <SignInPanel googleOn={!!process.env.GOOGLE_CLIENT_ID?.trim() && !!process.env.GOOGLE_CLIENT_SECRET?.trim()} emailOn={emailSignInOn()} />
         </Suspense>
       </main>
       <SiteFooter />

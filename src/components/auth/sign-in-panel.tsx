@@ -2,7 +2,7 @@
 
 import { signIn } from "next-auth/react"
 import { useSearchParams } from "next/navigation"
-import { useState } from "react"
+import { useState, type FormEvent } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { FREE_FEED_MATCHES, FREE_TAILORS_PER_MONTH } from "@/lib/plans"
@@ -11,18 +11,41 @@ const ERRORS: Record<string, string> = {
   OAuthSignin: "Google sign-in didn't start. Please try again.",
   OAuthCallback: "Google sign-in didn't finish. Please try again.",
   OAuthCreateAccount: "We couldn't create your account. Please try again.",
+  EmailSignin: "We couldn't send that link. Check the address and try again in a minute.",
+  Verification: "That sign-in link expired or was already used. Send yourself a new one.",
   OAuthAccountNotLinked: "That email is already linked to a different sign-in method.",
   Callback: "Sign-in didn't finish. Please try again.",
   SessionRequired: "Sign in to see that page.",
 }
 
 /** `googleOn` comes from the server (is Google configured?), so the button shows at once. */
-export function SignInPanel({ googleOn }: { googleOn: boolean }) {
+export function SignInPanel({ googleOn, emailOn = false }: { googleOn: boolean; emailOn?: boolean }) {
   const searchParams = useSearchParams()
   const error = searchParams.get("error")
   // Deep link to come back to; the server's redirect callback keeps it same-origin.
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
   const [starting, setStarting] = useState(false)
+  const [email, setEmail] = useState("")
+  const [sending, setSending] = useState(false)
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [linkError, setLinkError] = useState<string | null>(null)
+
+  async function sendLink(e: FormEvent) {
+    e.preventDefault()
+    const address = email.trim()
+    if (!address || sending) return
+    setSending(true)
+    setLinkError(null)
+    try {
+      const res = await signIn("email", { email: address, callbackUrl, redirect: false })
+      if (res?.error) setLinkError(ERRORS.EmailSignin)
+      else setSentTo(address)
+    } catch {
+      setLinkError(ERRORS.EmailSignin)
+    } finally {
+      setSending(false)
+    }
+  }
 
   return (
     <div className="w-full max-w-md rounded-panel bg-surface p-8 shadow-float sm:p-10">
@@ -37,6 +60,18 @@ export function SignInPanel({ googleOn }: { googleOn: boolean }) {
         </p>
       )}
 
+      {sentTo ? (
+        <div role="status" className="mt-8 rounded-input bg-sage px-4 py-5 text-sm leading-relaxed text-text">
+          <p className="font-semibold">Check your inbox</p>
+          <p className="mt-1 text-text-secondary">
+            We sent a sign-in link to <span className="font-medium text-text">{sentTo}</span>. It works once and expires in 15 minutes. Nothing there? Look in spam, or{" "}
+            <button type="button" className="underline underline-offset-2 hover:text-text" onClick={() => setSentTo(null)}>
+              use a different email
+            </button>
+            .
+          </p>
+        </div>
+      ) : (
       <div className="mt-8">
         {googleOn ? (
           <Button
@@ -60,15 +95,44 @@ export function SignInPanel({ googleOn }: { googleOn: boolean }) {
             Continue with Google
           </Button>
         ) : (
-          <p className="text-sm text-text-muted">Sign-in isn&apos;t available right now. Please try again in a minute.</p>
+          !emailOn && <p className="text-sm text-text-muted">Sign-in isn&apos;t available right now. Please try again in a minute.</p>
+        )}
+
+        {emailOn && (
+          <form onSubmit={sendLink} className={googleOn ? "mt-6 border-t border-border pt-6" : ""}>
+            <label htmlFor="signin-email" className="text-sm font-semibold text-text">
+              {googleOn ? "Or get a sign-in link by email" : "Get a sign-in link by email"}
+            </label>
+            <input
+              id="signin-email"
+              type="email"
+              name="email"
+              autoComplete="email"
+              inputMode="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="mt-2 w-full rounded-input border border-border bg-bg px-4 py-3 text-base text-text placeholder:text-text-muted focus:border-text focus:outline-none"
+            />
+            {linkError && (
+              <p role="alert" className="mt-2 text-sm text-text">
+                {linkError}
+              </p>
+            )}
+            <Button type="submit" variant="secondary" size="lg" className="mt-3 w-full" loading={sending}>
+              Email me a link
+            </Button>
+          </form>
         )}
       </div>
+      )}
 
       <p className="mt-4 text-sm leading-relaxed text-text-muted">
-        Google only shares your name, email and photo. We never read your Gmail or post anything. Then: upload your resume, see your matches, tailor one.
+        {googleOn ? "Google only shares your name, email and photo. We never read your Gmail or post anything. " : ""}Then: upload your resume, see your matches, tailor one.
       </p>
 
-      <p className="mt-6 text-sm text-text-muted">New here? The same button creates your account. Your top {FREE_FEED_MATCHES} job matches and {FREE_TAILORS_PER_MONTH} tailors a month are free, no card.</p>
+      <p className="mt-6 text-sm text-text-muted">New here? Signing in creates your account. Your top {FREE_FEED_MATCHES} job matches and {FREE_TAILORS_PER_MONTH} tailors a month are free, no card.</p>
 
       <p className="mt-8 border-t border-border pt-6 text-xs leading-relaxed text-text-muted">
         By signing in, you agree to the{" "}

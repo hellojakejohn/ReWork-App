@@ -1,5 +1,8 @@
 import { sendWelcome } from '@/lib/email/welcome'
+import { SIGN_IN_LINK_MAX_AGE, emailSignInOn, sendSignInLink } from '@/lib/email/sign-in'
+import { emailFrom } from '@/lib/email/config'
 import { NextAuthOptions } from "next-auth"
+import type { EmailConfig } from "next-auth/providers/email"
 import GoogleProvider from "next-auth/providers/google"
 import { PrismaAdapter } from "@next-auth/prisma-adapter"
 import { prisma } from "@/lib/prisma"
@@ -13,6 +16,20 @@ import { INVITE_COOKIE } from "@/lib/referral-rules"
 import { linkReferral } from "@/lib/referrals"
 import { grantPartnerDays } from "@/lib/partners"
 
+// Email sign-in link. Built by hand, not next-auth/providers/email: that file imports
+// nodemailer (not installed) and we send through Resend (src/lib/email/sign-in.ts).
+// Only offered when mail can be sent, so a missing key never leaves a dead button.
+const emailProvider: EmailConfig = {
+  id: 'email',
+  type: 'email',
+  name: 'Email',
+  server: '',
+  from: emailFrom(),
+  maxAge: SIGN_IN_LINK_MAX_AGE,
+  options: {},
+  sendVerificationRequest: ({ identifier, url }) => sendSignInLink({ identifier, url }),
+}
+
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
@@ -20,6 +37,7 @@ export const authOptions: NextAuthOptions = {
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     }),
+    ...(emailSignInOn() ? [emailProvider] : []),
   ],
   pages: {
     signIn: '/auth/signin',
@@ -81,7 +99,8 @@ export const authOptions: NextAuthOptions = {
       } catch {
         // Outside a request (tests, scripts): no cookie to read.
       }
-      await track('signed_up', { provider: 'google', ...sourceProps(source) }, user.id)
+      // The email link sets emailVerified on the new row; Google's adapter path does not.
+      await track('signed_up', { provider: (user as { emailVerified?: Date | null }).emailVerified ? 'email' : 'google', ...sourceProps(source) }, user.id)
       await linkReferral(user.id, invite)
       await grantPartnerDays(user.id, source?.s)
       await sendWelcome(user)
