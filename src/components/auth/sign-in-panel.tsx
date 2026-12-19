@@ -113,7 +113,7 @@ export function SignInPanel({ googleOn, emailOn = false }: { googleOn: boolean; 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-2 w-full rounded-input border border-border bg-bg px-4 py-3 text-base text-text placeholder:text-text-muted focus:border-text focus:outline-none"
+              className="mt-2 w-full rounded-input border border-input bg-bg px-4 py-3 text-base text-text placeholder:text-text-muted focus:border-text focus:outline-none"
             />
             {linkError && (
               <p role="alert" className="mt-2 text-sm text-text">
