@@ -227,7 +227,8 @@ function Result({ result }: { result: FitResult }) {
     <section aria-labelledby="fit-result" className="rounded-panel bg-surface p-6 shadow-float sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-text-muted">Skill match</p>
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">Measurements taken</p>
+          <p className="mt-1 text-sm font-semibold text-text-muted">Skill match</p>
           <p id="fit-result" className="font-serif text-6xl font-medium tabular-nums text-text">
             {result.score}%
           </p>

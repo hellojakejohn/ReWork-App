@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma"
 import { publicSource } from "@/lib/feed/sources"
 import { fetchDescription } from "@/lib/feed/match"
 import { savedResumeText } from "@/lib/public-fit"
+import { FitScene } from "@/components/site/shop-art"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
 const TITLE = "Take your measurements: how well does your resume fit this job?"
@@ -100,6 +101,7 @@ export default async function FitPage({ searchParams }: { searchParams: Promise<
     <div className="min-h-screen bg-bg text-text">
       <SiteHeader />
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="max-w-2xl">
           <span className="rounded-full bg-sage px-3.5 py-2 text-sm font-semibold text-text">{saved ? "Free. Uses your saved resume. Nothing new is stored." : "Free. No sign-up. Nothing saved."}</span>
           <h1 className="mt-6 font-serif text-5xl font-medium leading-[1.05] tracking-tight text-text sm:text-6xl">Take your measurements</h1>
@@ -107,6 +109,8 @@ export default async function FitPage({ searchParams }: { searchParams: Promise<
             Before you apply, see how well your resume fits the job: what fits already, what you have in other words, and what needs
             alterations.
           </p>
+        </div>
+        <FitScene className="hidden lg:block" />
         </div>
         <FitCheck startingJob={start} savedResume={saved} />
         <section className="mt-16 max-w-3xl space-y-6" aria-label="Questions">
