@@ -30,6 +30,7 @@ vi.mock('@/lib/prisma', () => ({
       }),
     },
     entitlement: { findMany: vi.fn(async () => db.entitlements) },
+    user: { findUnique: vi.fn(async () => ({ email: null })) },
     aiCapOverride: { findUnique: vi.fn(async () => null) },
     // Per-user spend and global spend both come through here; the SQL text tells them apart.
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {

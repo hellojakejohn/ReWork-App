@@ -41,9 +41,9 @@ export const GUIDES: Guide[] = [
     ],
     example: {
       job: 'Operations Coordinator',
-      before: 'Did the schedule for all 28 FOH and BOH staff and covered call-outs.',
-      after: 'Managed scheduling for a 28-person team and filled same-day staffing gaps.',
-      why: 'Same facts: 28 people, schedules, call-outs. The posting says "manage schedules and coordinate coverage".',
+      before: 'Did the schedule for 28 FOH and BOH staff and covered call-outs. Overtime went down 12% after I changed the shift patterns.',
+      after: 'Coordinated weekly scheduling for 28 staff across front and back of house, covered same-day call-outs, and cut overtime 12% by redesigning shift patterns.',
+      why: 'The posting says "coordinate schedules and manage coverage". The 12% was buried in the second sentence; now it closes the line.',
     },
     faqs: [
       { q: 'How long should tailoring take?', a: 'By hand, 20 to 40 minutes a job is normal. ReWork does the matching and rewording in about a minute and shows each change so you can accept or revert it.' },
@@ -69,9 +69,9 @@ export const GUIDES: Guide[] = [
     ],
     example: {
       job: 'Customer Success Manager',
-      before: 'Handled client relations for 40 accounts and ran quarterly check-ins.',
-      after: 'Managed customer success for 40 accounts and ran quarterly business check-ins.',
-      why: '"Client relations" and "customer success" are the same work. 40 accounts and the quarterly cadence are unchanged.',
+      before: 'Main contact for 40 accounts. Held a check-in call every quarter and 36 of them renewed.',
+      after: 'Managed customer success for 40 accounts, ran quarterly business check-ins, and retained 36 at renewal.',
+      why: '"Main contact" and "check-in call" become the posting\'s words: customer success, business check-ins, retention. 40 and 36 are the original numbers.',
     },
     faqs: [
       { q: 'How many keywords should a resume have?', a: 'There is no magic number. Cover the 10 to 15 most important words from the posting, each backed by a real line in your experience.' },
@@ -96,9 +96,9 @@ export const GUIDES: Guide[] = [
     ],
     example: {
       job: 'Junior Data Analyst',
-      before: 'Did a class project analyzing campus dining survey data (400 responses) in Python and made charts for the dining office.',
-      after: 'Analyzed 400 campus dining survey responses in Python and built charts for the dining office.',
-      why: 'Leads with the analysis. 400 and Python were already there. No SQL was added because the resume does not show it.',
+      before: 'Treasurer of the business club, 60 members. Kept track of the budget in a spreadsheet, noticed we were overspending on events, made a chart for the board, and event costs dropped $1,200 a semester.',
+      after: 'Analyzed the budget of a 60-member club in spreadsheets, charted event spending for the board, and flagged overspending that cut event costs $1,200 a semester.',
+      why: 'Every number (60, $1,200) was already in the original. The posting also asks for SQL; the resume does not show it, so it was left out and listed instead.',
     },
     faqs: [
       { q: 'Is it safe to use AI on a resume?', a: 'It is safe if you verify the output. Unverified AI text is the risk, not AI itself.' },

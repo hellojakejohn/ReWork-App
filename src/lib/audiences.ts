@@ -40,9 +40,9 @@ export const AUDIENCES: Audience[] = [
     ],
     example: {
       job: "Junior Data Analyst",
-      before: "Did a class project analyzing campus dining survey data (400 responses) in Python and made charts for the dining office.",
-      after: "Analyzed 400 campus dining survey responses in Python and built charts for the dining office.",
-      why: "Leads with the analysis and the 400 responses, the two things an analyst posting screens for.",
+      before: "Treasurer of the business club, 60 members. Kept track of the budget in a spreadsheet, noticed we were overspending on events, made a chart for the board, and event costs dropped $1,200 a semester.",
+      after: "Analyzed the budget of a 60-member club in spreadsheets, charted event spending for the board, and flagged overspending that cut event costs $1,200 a semester.",
+      why: "\"Kept track of\" becomes analysis, and the $1,200 result moves up front. The proof an analyst posting looks for was already in the line.",
     },
     faqs: [
       { q: "My resume is basically empty. Is this even worth it?", a: "Yes. Thin resumes gain the most from saying things well. ReWork works with what's there: classes, projects, internships, clubs and part-time jobs. It won't invent experience to fill space." },
@@ -94,9 +94,9 @@ export const AUDIENCES: Audience[] = [
     ],
     example: {
       job: "Backend Engineer (Node.js, PostgreSQL)",
-      before: "Built the API for our scheduling app in Node and Postgres. Rewrote slow queries so the main page loaded in 300ms instead of 2s.",
-      after: "Built a Node.js and PostgreSQL API for a scheduling app; rewrote slow queries to cut main page load from 2s to 300ms.",
-      why: "Names the stack the way the posting does and keeps the before-and-after numbers.",
+      before: "Worked on the server side of our scheduling app (Node, Postgres). Fixed the slow queries and the main page went from 2s to 300ms.",
+      after: "Built the Node.js and PostgreSQL API for a scheduling app and rewrote slow queries, cutting main page load from 2s to 300ms.",
+      why: "Names the stack the way the posting does, says \"built\" and \"rewrote\" instead of \"worked on\" and \"fixed\", and puts the 2s to 300ms result in the sentence.",
     },
     faqs: [
       { q: "Will it add keywords I don't have to beat the filter?", a: "No. That's the one thing it won't do. Missing keywords are shown to you as missing. If you really have one, the skill check asks where you used it." },
@@ -119,9 +119,9 @@ export const AUDIENCES: Audience[] = [
     ],
     example: {
       job: "Customer Success Associate",
-      before: "Call center rep, about 60 calls a day. Handled escalations and trained 5 new hires on the system.",
-      after: "Handled about 60 customer calls a day, owned escalations, and trained 5 new hires on the system.",
-      why: "Puts volume, escalations and training first, the parts a customer success team hires for.",
+      before: "Call center rep. Took calls all day, about 60 a day, dealt with upset customers when they asked for a manager, and showed 5 new people the system.",
+      after: "Handled about 60 customer calls a day, owned escalations from upset customers, and trained 5 new hires on the system.",
+      why: "\"Dealt with upset customers\" becomes owning escalations, and \"showed new people\" becomes training: the parts a customer success team hires for. Same 60 and 5.",
     },
     faqs: [
       { q: "My jobs were just jobs. Is there anything to work with?", a: "Almost always. Volume, accuracy, training others, handling hard customers: the tailor finds those in what you wrote and the evidence interview asks for the rest." },
