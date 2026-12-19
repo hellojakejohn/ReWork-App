@@ -101,7 +101,7 @@ export default async function FitPage({ searchParams }: { searchParams: Promise<
       <SiteHeader />
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
         <div className="max-w-2xl">
-          <span className="rounded-full bg-sage px-3.5 py-2 text-sm font-semibold text-text">Free. No sign-up. Nothing saved.</span>
+          <span className="rounded-full bg-sage px-3.5 py-2 text-sm font-semibold text-text">{saved ? "Free. Uses your saved resume. Nothing new is stored." : "Free. No sign-up. Nothing saved."}</span>
           <h1 className="mt-6 font-serif text-5xl font-medium leading-[1.05] tracking-tight text-text sm:text-6xl">Take your measurements</h1>
           <p className="mt-5 text-lg leading-relaxed text-text-secondary">
             Before you apply, see how well your resume fits the job: what fits already, what you have in other words, and what needs
