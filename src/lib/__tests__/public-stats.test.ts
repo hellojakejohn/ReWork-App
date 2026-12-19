@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickTicker, tickerTitle } from '@/lib/feed/public-stats'
+import { pickTicker, tickerCase, tickerTitle } from '@/lib/feed/public-stats'
 
 describe('tickerTitle', () => {
   it('trims locations, parentheses and req numbers', () => {
@@ -28,5 +28,26 @@ describe('pickTicker', () => {
       { title: 'Cashier', company: 'Target' },
       { title: 'Nurse', company: 'Mayo' },
     ])
+  })
+})
+
+describe('ticker curation', () => {
+  it('title-cases ALL CAPS and leaves mixed case alone', () => {
+    expect(tickerCase('DIRECTOR OF COLLECTIONS')).toBe('Director of Collections')
+    expect(tickerCase('Line Cook')).toBe('Line Cook')
+    expect(tickerCase('QA Engineer')).toBe('QA Engineer')
+  })
+  it('skips public-sector employers', () => {
+    const rows = [
+      { title: 'Firefighter', company: 'Washington Headquarters Services' },
+      { title: 'Magistrate Judge', company: 'District of Columbia Courts' },
+      { title: 'Materials Handler', company: 'Bureau of Prisons/Federal Prison System' },
+      { title: 'Biologist', company: 'U.S. Fish and Wildlife Service' },
+      { title: 'Line Cook', company: 'Sweetgreen' },
+    ]
+    expect(pickTicker(rows, 5).map((j) => j.company)).toContain('Sweetgreen')
+    expect(pickTicker(rows, 5).map((j) => j.company)).not.toContain('District of Columbia Courts')
+    expect(pickTicker(rows, 5).map((j) => j.company)).not.toContain('U.S. Fish and Wildlife Service')
+    expect(pickTicker(rows, 5).map((j) => j.company)).toEqual(['Sweetgreen'])
   })
 })

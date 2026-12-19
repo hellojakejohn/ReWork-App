@@ -16,6 +16,7 @@ export function JobsTicker({ ticker }: { ticker: Ticker }) {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
           </span>
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">On the rack</span>
           <span>
             <strong className="font-semibold tabular-nums text-text">{nf.format(ticker.openJobs)}</strong> open jobs at{" "}
             <strong className="font-semibold tabular-nums text-text">{nf.format(ticker.employers)}</strong> employers, checked daily
@@ -32,10 +33,12 @@ export function JobsTicker({ ticker }: { ticker: Ticker }) {
               <li
                 key={i}
                 aria-hidden={i >= items.length || undefined}
-                className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full border border-border bg-bg px-3.5 py-1.5 text-sm"
+                className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md border border-[#2b2a25]/25 bg-[#f3ead0] py-1.5 pl-2.5 pr-3.5 text-sm text-[#1d1b16] shadow-sm"
               >
-                <span className="font-medium text-text">{job.title}</span>
-                <span className="text-text-muted">{job.company}</span>
+                <span aria-hidden className="h-2 w-2 shrink-0 rounded-full border border-[#6b3b1f] bg-bg" />
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-[#b3341f]">No. {String((i % items.length) + 1).padStart(4, "0")}</span>
+                <span className="font-semibold">{job.title}</span>
+                <span className="text-[#1d1b16]/70">{job.company}</span>
               </li>
             ))}
           </ul>
