@@ -179,7 +179,7 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
         <Button size="lg" onClick={() => void measure()} disabled={!ready || busy} loading={busy}>
           <Ruler className="h-5 w-5" /> {busy ? "Measuring..." : "Measure the fit"}
         </Button>
-        <p className="text-sm text-text-muted">Nothing you add here is saved on our servers.</p>
+        <p className="text-sm text-text-muted" aria-live="polite">{missingNote || "Nothing you add here is saved on our servers."}</p>
       </div>
       {busy && <Stitching label="Reading the job post..." className="mt-5" />}
       {error && <p className="mt-4 rounded-card bg-removed px-4 py-3 text-sm text-text">{error}</p>}

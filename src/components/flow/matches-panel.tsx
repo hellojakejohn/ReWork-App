@@ -17,7 +17,7 @@ import { Fitting, type FittingValues } from "./fitting"
 import { capture } from "@/lib/client-track"
 import type { Level } from "@/lib/feed/fitting-shared"
 import { ErrorNote, StageList, inputClass } from "./ui"
-import { TapeMeasure } from "@/components/ui/tailor"
+import { Stitching, TapeMeasure } from "@/components/ui/tailor"
 import { SkillDemandCard } from "./gap-plans"
 import { VISA_EVENT, VISA_KEY, VISA_ONLY_KEY, readFlag, writeFlag } from "@/lib/visa/visa-pref"
 
@@ -479,7 +479,8 @@ export function MatchesPanel({
         </div>
       )}
       {running && !compact && (
-        <div className="space-y-2" aria-live="polite">
+        <div className="space-y-3" aria-live="polite">
+          <Stitching label="Measuring your resume against open jobs..." />
           <StageList stages={SEARCH_STAGES} current={searchStage} />
           <p className="text-xs text-text-muted">Checking for new jobs. Usually under a minute, and your current matches stay usable below.</p>
         </div>
