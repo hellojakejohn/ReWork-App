@@ -37,6 +37,8 @@ export interface JobDraft {
   matchId?: string
   /** The match only has a short preview of the ad (Adzuna): ask for the full post first. */
   preview?: boolean
+  /** A post carried over from the /fit check: open in paste mode so title and company can be checked. */
+  pasted?: boolean
 }
 
 export type Failure = { ok: false; error: string; status: number; upgradeRequired?: boolean }

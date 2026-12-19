@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useDropzone } from "react-dropzone"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -43,6 +43,7 @@ export function ResumeCard({
   onConfirm,
   onLimit,
   request,
+  autoParse,
   isPro,
 }: {
   active: MasterResumeDTO | null
@@ -56,6 +57,8 @@ export function ResumeCard({
   onConfirm: () => void
   onLimit: (message: string) => void
   request?: ResumeCardRequest | null
+  /** A resume brought from the /fit check: read it once, as if they had just uploaded it. */
+  autoParse?: { input: File | string; nonce: number } | null
   isPro: boolean
 }) {
   const { data: session } = useSession()
@@ -128,6 +131,15 @@ export function ResumeCard({
     setReplacing(null)
     setMode("summary")
   }
+  const autoParsed = useRef<number | null>(null)
+  useEffect(() => {
+    if (!autoParse || autoParsed.current === autoParse.nonce || active) return
+    autoParsed.current = autoParse.nonce
+    void parse(autoParse.input)
+    // Once per handoff; parse is rebuilt every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoParse?.nonce])
+
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     accept: {

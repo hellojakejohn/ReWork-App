@@ -33,6 +33,8 @@ import { ResumeCard, type ResumeCardRequest } from "./resume-card"
 import { ManageResumesDialog } from "./manage-resumes"
 import { JobCard, jobIsValid } from "./job-card"
 import { TailorCard } from "./tailor-card"
+import { takeFitHandoff, base64ToFile } from "@/lib/fit-handoff"
+import { readPastedJob } from "@/lib/job-checks"
 import { previousTailor } from "@/lib/previous-tailor"
 import { FREE_FEED_MATCHES } from "@/lib/plans"
 import { ResultCard, type ResultTab } from "./result-card"
@@ -85,6 +87,8 @@ export function OneFlow() {
   const [upgrade, setUpgrade] = useState<{ open: boolean; reason?: string }>({ open: false })
   const [manageOpen, setManageOpen] = useState(false)
   const [resumeRequest, setResumeRequest] = useState<ResumeCardRequest | null>(null)
+  // From the /fit check: the resume they already gave us, parsed as soon as they land.
+  const [autoParse, setAutoParse] = useState<{ input: File | string; nonce: number } | null>(null)
 
   const active = masters.find((m) => m.id === activeId) ?? null
 
@@ -132,6 +136,20 @@ export function OneFlow() {
       setJob(saved)
       if (initial && hasContent(initial.resume)) setStep(1)
       toast.success(saved.title ? `Saved: ${saved.title}` : "Job saved")
+    }
+    // From the free /fit check (kept in this tab only): the job it measured, and the resume if
+    // they have none yet, so "Tailor my resume" doesn't mean pasting everything again.
+    const handoff = takeFitHandoff()
+    if (handoff && !saved && !applicationParam && !tailorParam && !matchParam && open !== "start") {
+      const read = readPastedJob(handoff.job)
+      if (read.kind === "post") setJob({ url: "", title: read.title, company: read.company, location: "", description: read.description, facts: read.facts, pasted: true })
+      const usable = !!initial && hasContent(initial.resume)
+      if (usable) {
+        if (read.kind === "post") setStep(1)
+      } else if (handoff.file || handoff.resumeText) {
+        setAutoParse({ input: handoff.file ? base64ToFile(handoff.file) : handoff.resumeText!, nonce: Date.now() })
+      }
+      toast.success(usable ? "Your job from the fit check is ready to tailor for." : "Picked up your fit check: reading your resume now.")
     }
     if (matchParam && !applicationParam && !tailorParam) {
       const opened = await openMatch(matchParam)
@@ -378,6 +396,7 @@ export function OneFlow() {
       }}
       onLimit={(reason) => setUpgrade({ open: true, reason })}
       request={resumeRequest}
+      autoParse={autoParse}
       isPro={!!quota?.isPro}
     />,
     <JobCard
