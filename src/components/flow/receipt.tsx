@@ -35,6 +35,7 @@ function tagNumber(id: string) {
 export function ReceiptCard({
   receipt,
   applicationId,
+  ticket,
   garment,
   company,
   shareExtras,
@@ -42,6 +43,8 @@ export function ReceiptCard({
 }: {
   receipt: Receipt
   applicationId: string
+  /** The running ticket digits Home shows for this resume (src/lib/shop-floor.ts); falls back to a stable hash. */
+  ticket?: string
   garment: string
   company?: string | null
   /** More ways to share, kept inside the tag's share area. */
@@ -56,7 +59,7 @@ export function ReceiptCard({
       <span aria-hidden className="alt-tag-hole" />
       <div className="px-5">
         <p className="font-serif text-[15px] font-bold">
-          No. <span className="alt-tag-no text-xl tracking-wider">{tagNumber(applicationId)}</span>
+          No. <span className="alt-tag-no text-xl tracking-wider">{ticket ?? tagNumber(applicationId)}</span>
         </p>
         <div className="mt-1 flex items-center gap-2">
           {/* The tag is paper in both themes, so it always takes the dark-on-light logo. */}

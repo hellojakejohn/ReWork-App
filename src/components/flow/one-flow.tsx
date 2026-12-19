@@ -37,6 +37,7 @@ import { TailorCard } from "./tailor-card"
 import { takeFitHandoff, base64ToFile } from "@/lib/fit-handoff"
 import { readPastedJob } from "@/lib/job-checks"
 import { previousTailor } from "@/lib/previous-tailor"
+import { ticketNumbers } from "@/lib/shop-floor"
 import { FREE_FEED_MATCHES } from "@/lib/plans"
 import { ResultCard, type ResultTab } from "./result-card"
 import { HomeCard } from "./home-card"
@@ -436,6 +437,7 @@ export function OneFlow() {
       key="result"
       requestedTab={resultTab}
       application={application}
+      ticket={application ? ticketNumbers(applications).get(application.id)?.replace(/^No\. /, "") : undefined}
       template={template}
       onTemplate={chooseTemplate}
       onChange={setApplication}
