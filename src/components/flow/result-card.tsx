@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { TEMPLATES, type TemplateId } from "@/lib/resume-templates"
 import { toast } from "sonner"
-import { decideChange, saveChangesToMaster, type ApplicationDetailDTO, type MasterResumeDTO, type Quota } from "./api"
+import { decideChange, runTailor, saveChangesToMaster, type ApplicationDetailDTO, type MasterResumeDTO, type Quota } from "./api"
 import { ResumeDocument } from "./resume-document"
 import { CoverLetterPanel } from "./cover-letter-panel"
 import { LinkedInPanel } from "./linkedin-panel"
@@ -48,6 +48,8 @@ export function ResultCard(props: {
   /** A left-out claim's real number was written to the master. */
   onMasterSaved?: (master: MasterResumeDTO) => void
   isPro: boolean
+  /** A tailor finished in place (the Result card's "update this resume"): same application, new result. */
+  onRetailored?: (application: ApplicationDetailDTO, remaining: number | null) => void
   /** The resume's running ticket digits (same number Home shows). */
   ticket?: string
   /** Open on this tab (a link from the tracker); the nonce re-applies the same tab. */
@@ -77,6 +79,7 @@ function Result({
   onUpgrade,
   renderChangeExtra,
   onMasterSaved,
+  onRetailored,
   isPro,
   requestedTab,
   ticket,
@@ -89,13 +92,17 @@ function Result({
   }
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState("")
-  const [checking, setChecking] = useState(false)
+  // The finishing-touches questions are open by default while keywords are missing; "Not now" tucks them away.
+  const [dismissed, setDismissed] = useState(false)
   const [added, setAdded] = useState(0)
+  const [retailoring, setRetailoring] = useState(false)
+  const [retailorError, setRetailorError] = useState("")
   const [syncedAppId, setSyncedAppId] = useState(application.id)
   if (application.id !== syncedAppId) {
     setSyncedAppId(application.id)
-    setChecking(false)
+    setDismissed(false)
     setAdded(0)
+    setRetailorError("")
   }
   const receipt = useReceipt(application)
   const pay = useMemo(() => payFromText(application.jobDescription)?.label ?? null, [application.jobDescription])
@@ -133,6 +140,38 @@ function Result({
   const fitAfter = (hasFit ? application.fitAfter : application.coverageAfter) ?? 0
   const fitBefore0 = (hasFit ? (application.fitStart ?? application.fitBefore) : (application.coverageStart ?? application.coverageBefore)) ?? 0
   const gains = biggestGains(keywords.target, keywords.presentAfter, keywords.missing)
+  const showCheck = !dismissed && keywords.missing.length > 0 && added === 0 && !retailoring
+  // The fit tops out at 97 (and its keyword part fills at a 55% match), so more keywords can't move it.
+  const atCeiling = fitAfter >= 97
+
+  // Put the answers just added to the master into this same application: same ticket, same page.
+  const retailor = async () => {
+    setRetailoring(true)
+    setRetailorError("")
+    const result = await runTailor(
+      application.resumeId,
+      {
+        url: application.jobUrl ?? "",
+        title: application.jobTitle,
+        company: application.company,
+        location: application.jobLocation,
+        description: application.jobDescription,
+        applicationId: application.id,
+      },
+      () => {},
+      keywords.target,
+      { score: application.coverageStart ?? application.coverageBefore ?? 0, present: keywords.presentStart ?? keywords.presentBefore }
+    )
+    setRetailoring(false)
+    if (!result.ok) {
+      if (result.status === 402 || result.upgradeRequired) onUpgrade(result.error)
+      setRetailorError(result.error)
+      return
+    }
+    setAdded(0)
+    onRetailored?.(result.result.application, result.result.tailorsRemaining)
+    toast.success("Updated. Your resume now includes what you added.")
+  }
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "preview", label: "Resume" },
@@ -257,39 +296,61 @@ function Result({
                 </span>
               ))}
             </div>
-            <p className="mt-2 text-xs text-text-muted">These aren&apos;t in your resume, so we didn&apos;t add them.</p>
-            {!checking && <GapPlans resumeId={application.resumeId} skills={keywords.missing} className="mt-3" />}
+            <p className="mt-2 text-xs text-text-muted">
+              These aren&apos;t in your resume, so we didn&apos;t add them.
+              {gains.length > 0 && (
+                <>
+                  {" "}
+                  Biggest keyword gains if true: {gains.map((g) => `${skillLabel(g.keyword)} +${g.gain}%`).join(", ")}.
+                </>
+              )}
+            </p>
+            {atCeiling && (
+              <p className="mt-1 text-xs text-text-muted">
+                Your fit is already at its top (97%), so these won&apos;t move that number. They help job sites that match exact words.
+              </p>
+            )}
+            {!showCheck && added === 0 && !retailoring && <GapPlans resumeId={application.resumeId} skills={keywords.missing} className="mt-3" />}
           </div>
         )}
-        {added > 0 ? (
+        {retailoring || added > 0 ? (
           <div className="flex flex-wrap items-center gap-3 rounded-card bg-success-tint p-3" role="status">
-            <p className="flex-1 text-text">Added {added} to your resume. Tailor again to put {added === 1 ? "it" : "them"} in this version (uses 1 tailor).</p>
-            <Button size="sm" onClick={onBack}>
-              Tailor again
-            </Button>
+            <p className="flex-1 text-text">
+              {retailoring
+                ? "Updating this resume with what you added. Same ticket, same page."
+                : `Added ${added} to your resume. Update this one to include ${added === 1 ? "it" : "them"} (uses 1 tailor).`}
+            </p>
+            {!retailoring && (
+              <Button size="sm" onClick={() => void retailor()}>
+                Update this resume
+              </Button>
+            )}
+            {retailoring && <span className="text-xs text-text-muted" aria-hidden>Working...</span>}
           </div>
-        ) : checking ? (
+        ) : showCheck ? (
           <SkillCheck
             resumeId={application.resumeId}
             fit={{
               keywords: keywords.target,
               coverage: { score: application.coverageBefore ?? 0, present: keywords.presentBefore, related: keywords.related, missing: keywords.missing },
             }}
-            onClose={() => setChecking(false)}
+            saveLabel={(n) => `Add ${n} and update this resume`}
+            onClose={() => setDismissed(true)}
             onSaved={(m, coverage, applied) => {
               onMasterSaved?.(m)
               rememberCoverage(application.resumeId, keywords.target, coverage)
               setAdded(applied)
-              setChecking(false)
+              if (applied > 0) void retailor()
             }}
           />
         ) : (
           keywords.missing.length > 0 && (
-            <Button variant="secondary" size="sm" onClick={() => setChecking(true)}>
+            <Button variant="secondary" size="sm" onClick={() => setDismissed(false)}>
               <ListChecks className="h-4 w-4" /> Finishing touches
             </Button>
           )
         )}
+        {retailorError && <ErrorNote>{retailorError}</ErrorNote>}
       </div>
     ),
     letter: (
@@ -372,29 +433,6 @@ function Result({
             )}
           </ReceiptCard>
           <ApplyBox key={application.id} application={application} />
-          {gains.length > 0 && (
-            <div className="space-y-2 rounded-card border border-border bg-surface-raised p-4 text-sm">
-              <p className="font-semibold text-text">Biggest gains, if they&apos;re true</p>
-              <ul className="space-y-1 text-text-secondary">
-                {gains.map((g) => (
-                  <li key={g.keyword} className="flex items-baseline justify-between gap-3">
-                    <span className="truncate">{skillLabel(g.keyword)}</span>
-                    <span className="shrink-0 font-semibold tabular-nums text-success">+{g.gain}%</span>
-                  </li>
-                ))}
-              </ul>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setTab("keywords")
-                  setChecking(true)
-                }}
-              >
-                <ListChecks className="h-4 w-4" /> Add what&apos;s true
-              </Button>
-            </div>
-          )}
           <div className="space-y-2">
             {!isPro && (application.fitAfter ?? 0) >= STRONG_MATCH && (
               <SprintNudge applicationId={application.id} score={application.fitAfter ?? 0} onUpgrade={onUpgrade} />

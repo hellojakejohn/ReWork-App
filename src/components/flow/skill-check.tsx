@@ -169,9 +169,12 @@ export function SkillCheck({
   fit,
   onClose,
   onSaved,
+  saveLabel,
 }: {
   resumeId: string
   fit: Fit
+  /** The save button's text for n chosen answers (default "Add n to my resume"). */
+  saveLabel?: (n: number) => string
   onClose: () => void
   onSaved: (master: MasterResumeDTO, coverage: FitCoverage, applied: number) => void
 }) {
@@ -309,7 +312,7 @@ export function SkillCheck({
               Back
             </Button>
             <Button loading={phase === "saving"} disabled={chosen === 0} onClick={() => void save()}>
-              <Check className="h-4 w-4" /> Add {chosen} to my resume
+              <Check className="h-4 w-4" /> {saveLabel ? saveLabel(chosen) : `Add ${chosen} to my resume`}
             </Button>
           </div>
         </>

@@ -441,6 +441,7 @@ export function OneFlow() {
       template={template}
       onTemplate={chooseTemplate}
       onChange={setApplication}
+      onRetailored={onTailored}
       onBack={() => go(2)}
       onAnotherJob={() => {
         setJob(null)

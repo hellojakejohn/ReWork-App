@@ -22,6 +22,7 @@
 //                          it), shared by every burn-Pro account. Card-paid Pro never hits it.
 // Every model call also takes an in-flight slot (src/lib/ai-inflight.ts), so parallel
 // requests can't all slip under the cap before their spend is written.
+import { isAdminEmail } from '@/lib/admin'
 import { prisma } from '@/lib/prisma'
 import { getAccess } from '@/lib/entitlements'
 import { acquireInflightSlot } from '@/lib/ai-inflight'
@@ -155,11 +156,17 @@ export async function capOverrideUsd(userId: string): Promise<number | null> {
 }
 
 export async function userCapPeriod(userId: string, now = new Date()): Promise<CapPeriod> {
-  const rows = await prisma.entitlement.findMany({
+  const rows = (await prisma.entitlement.findMany({
     where: { userId, status: { in: ['ACTIVE', 'PAST_DUE'] } },
     select: { source: true, status: true, startsAt: true, endsAt: true, cancelAtPeriodEnd: true, pastDueAt: true },
-  })
-  return capPeriod(rows as { source: EntitlementSource; status: EntitlementStatus; startsAt: Date; endsAt: Date | null; cancelAtPeriodEnd: boolean; pastDueAt: Date | null }[], now)
+  })) as { source: EntitlementSource; status: EntitlementStatus; startsAt: Date; endsAt: Date | null; cancelAtPeriodEnd: boolean; pastDueAt: Date | null }[]
+  const period = capPeriod(rows, now)
+  if (period.kind !== 'free') return period
+  // Admins are virtual Pro (getAccess has no row for them), so they get the comp cap, not the
+  // FREE allowance: otherwise tier says Pro while the cap says "free allowance used".
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } })
+  if (!isAdminEmail(user?.email)) return period
+  return capPeriod([{ source: 'COMP', status: 'ACTIVE', startsAt: period.start, endsAt: null, cancelAtPeriodEnd: false, pastDueAt: null }], now)
 }
 
 export async function getCapState(userId: string, now = new Date()): Promise<CapState> {
