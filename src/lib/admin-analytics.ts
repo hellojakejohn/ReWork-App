@@ -24,6 +24,8 @@ export interface AnalyticsReport {
   signupsBySource: SourceRow[]
   /** The same cohort grouped by the field of the first target title (src/lib/field-of-title.ts); "source" holds the field name. */
   signupsByField: SourceRow[]
+  /** Signups by the first page they landed on (home, /jobs pages by kind, guides, fit/check). */
+  signupsByLanding: SourceRow[]
   recentErrors: { at: string; name: string; feature: string; kind: string; ms: number | null }[]
   errorsByKind: { feature: string; kind: string; count: number }[]
   spendByDay: { day: string; calls: number; tokensIn: number; tokensOut: number; costUsd: number }[]
@@ -132,6 +134,19 @@ export function signupSourceRows(signups: { userId: string; props: unknown }[], 
     rows.set(source, row)
   }
   return [...rows.values()].sort((a, b) => b.paid - a.paid || b.signups - a.signups || a.source.localeCompare(b.source))
+}
+
+/** A landing path as a group: role pages, role x place pages and the hub are told apart so SEO pages can be judged. */
+export function landingGroup(path: unknown): string {
+  if (typeof path !== 'string' || !path) return 'unknown'
+  const p = path.split('?')[0].replace(/\/+$/, '') || '/'
+  if (p === '/') return 'home'
+  const parts = p.split('/').filter(Boolean)
+  if (parts[0] === 'jobs') return parts.length === 1 ? '/jobs hub' : parts.length === 2 ? '/jobs/[role]' : '/jobs/[role]/[place]'
+  if (parts[0] === 'companies') return '/companies'
+  if (parts[0] === 'guides') return '/guides'
+  if (['fit', 'check', 'pricing', 'proof', 'featured'].includes(parts[0])) return `/${parts[0]}`
+  return 'other'
 }
 
 export interface FeedStats {
@@ -250,6 +265,11 @@ export async function analyticsReport(days: WindowDays, now = new Date()): Promi
     tailoredUsers,
     paidUsers
   )
+  const signupsByLanding = signupSourceRows(
+    signups.map((s) => ({ userId: s.userId as string, props: { source: landingGroup((s.props as Record<string, unknown> | null)?.landing) } })),
+    tailoredUsers,
+    paidUsers
+  )
   // "2nd tailor": cohort users with 2+ tailored events (the repeat-use signal).
   const secondTailorUsers =
     cohort.length === 0
@@ -323,6 +343,7 @@ export async function analyticsReport(days: WindowDays, now = new Date()): Promi
     funnel,
     signupsBySource,
     signupsByField,
+    signupsByLanding,
     recentErrors: errors.slice(0, 25).map((e) => ({ at: e.createdAt.toISOString(), name: e.name, ...describe(e) })),
     errorsByKind: [...byKind.values()].sort((a, b) => b.count - a.count),
     spendByDay,
