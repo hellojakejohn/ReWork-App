@@ -286,6 +286,30 @@ export function AnalyticsPanel() {
 
             <div className="overflow-x-auto rounded-card bg-surface">
               <table className="w-full">
+                <caption className="px-3 pt-3 text-left text-sm font-semibold">Signups by landing page (first page seen)</caption>
+                <thead className="bg-surface-raised">
+                  <tr>
+                    <th className={th}>Landing</th>
+                    <th className={th}>Signups</th>
+                    <th className={th}>Tailored</th>
+                    <th className={th}>Paid</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {report.signupsByLanding.map((row) => (
+                    <tr key={row.source}>
+                      <td className={`${td} font-mono`}>{row.source}</td>
+                      <td className={td}>{row.signups}</td>
+                      <td className={td}>{row.tailored}</td>
+                      <td className={td}>{row.paid}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto rounded-card bg-surface">
+              <table className="w-full">
                 <caption className="px-3 pt-3 text-left text-sm font-semibold">Event counts</caption>
                 <thead className="bg-surface-raised">
                   <tr>

@@ -72,3 +72,16 @@ describe("listWithMore", () => {
     expect(more[0].jobs).toHaveLength(3)
   })
 })
+
+import { landingGroup } from "@/lib/admin-analytics"
+
+describe("landingGroup", () => {
+  it("tells the SEO page kinds apart", () => {
+    expect(landingGroup("/")).toBe("home")
+    expect(landingGroup("/jobs")).toBe("/jobs hub")
+    expect(landingGroup("/jobs/nurse")).toBe("/jobs/[role]")
+    expect(landingGroup("/jobs/nurse/canada")).toBe("/jobs/[role]/[place]")
+    expect(landingGroup("/fit")).toBe("/fit")
+    expect(landingGroup(undefined)).toBe("unknown")
+  })
+})
