@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { FREE_FEATURES, POWERED_BY, PRICING } from "@/lib/plans"
 import { NO_ACCESS } from "@/lib/entitlement-rules"
 import { AccessSummary, OfferCards } from "@/components/billing/offer-cards"
+import { PricingDetails } from "@/components/billing/pricing-details"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 
@@ -64,6 +65,7 @@ export function PricingView({ poweredBy }: { poweredBy: boolean }) {
 
           <OfferCards access={status === "loading" ? NO_ACCESS : access} returnTo="/pricing" from="pricing" />
         </div>
+        <PricingDetails />
         <p className="mt-10 text-sm text-text-muted">
           Cancel {PRICING.monthly.name} anytime from the billing portal. Refunds within 7 days on request, except a {PRICING.pass.name} you&apos;ve
           already used.{" "}
