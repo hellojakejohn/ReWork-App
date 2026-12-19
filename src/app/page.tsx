@@ -25,7 +25,7 @@ import { GarmentArt, type GarmentKind } from "@/components/site/garments"
 // The jobs ticker reads the database; rebuild the page at most once an hour.
 export const revalidate = 3600
 
-const TITLE = "ReWork: Find jobs that fit. Get a resume tailored to match."
+const TITLE = "ReWork · Jobs that fit"
 const DESCRIPTION = `Upload your resume and see open jobs that fit you, ranked by your real match. Then get a resume tailored to each one, plus a cover letter and answers, fact-checked against your real resume. Free to start, no card.`
 
 export const metadata: Metadata = {
@@ -228,8 +228,7 @@ export default async function HomePage() {
               Same you. Better fit.
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-text-secondary">
-              Upload your resume. ReWork finds open jobs that fit you, ranked by your real match, and when one is a strong fit it tailors
-              your first resume for it, free. Cut from your real experience, never padded with a guess.
+              Upload your resume. We find jobs that fit and tailor it to the best one, free. Only your real experience, nothing made up.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg">
