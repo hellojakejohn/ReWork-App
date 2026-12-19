@@ -168,8 +168,9 @@ export function HomeCard({
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">On the form</p>
               <p className="mt-1 truncate font-serif text-lg font-medium text-text">{summary.name || "Your resume"}{summary.headline ? ` \u00b7 ${summary.headline}` : ""}</p>
               <DressForm className="mx-auto mt-2 h-44 w-36 text-text-secondary" />
-              <dl className={cn("mt-3 space-y-1 rounded-md p-3 text-left text-xs", manila)}>
-                <dt className="font-mono text-[10px] font-semibold tracking-[0.14em] text-text-secondary">MEASUREMENTS</dt>
+              <div className={cn("mt-3 space-y-1 rounded-md p-3 text-left text-xs", manila)}>
+                <p className="font-mono text-[10px] font-semibold tracking-[0.14em] text-text-secondary">MEASUREMENTS</p>
+                <dl className="space-y-1">
                 {[
                   ["Role", meas?.role],
                   ["Level", meas?.level],
@@ -181,10 +182,11 @@ export function HomeCard({
                     <dd className="truncate text-right font-medium text-text">{v ?? "..."}</dd>
                   </div>
                 ))}
+                </dl>
                 <button onClick={onNewJob} className="mt-1 flex items-center gap-1 text-xs font-semibold text-text underline-offset-2 hover:underline">
                   <Ruler className="h-3 w-3" aria-hidden /> Re-measure
                 </button>
-              </dl>
+              </div>
               <button onClick={() => onOpenResume(active?.id ?? "")} disabled={!active} className="mt-3 text-xs font-semibold text-text-secondary underline-offset-2 hover:underline">
                 Open this resume
               </button>
