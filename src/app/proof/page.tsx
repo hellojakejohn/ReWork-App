@@ -5,15 +5,20 @@ import { SiteFooter } from "@/components/site/site-footer"
 import { Testimonials } from "@/components/site/testimonials"
 import { ShareExamples } from "@/components/site/share-examples"
 import { getProofStats, type ProofStats } from "@/lib/proof-stats"
+import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
 // /proof: running totals of every tailor's receipt (docs/token-plan.md idea 2). Counts only:
 // no user numbers, no revenue. Stats are recounted at most hourly (src/lib/proof-stats.ts).
 export const dynamic = "force-dynamic"
 
+const PROOF_DESC = "Every resume ReWork has tailored, counted: what it kept, what it added, what it left out, and what it invented (nothing)."
+
 export const metadata: Metadata = {
   title: "Proof",
-  description: "Every resume ReWork has tailored, counted: what it kept, what it added, what it left out, and what it invented (nothing).",
+  description: PROOF_DESC,
   alternates: { canonical: "/proof" },
+  openGraph: { ...OG_DEFAULTS, title: "Proof | ReWork", description: PROOF_DESC, url: "/proof" },
+  twitter: { ...TWITTER_DEFAULTS, title: "Proof | ReWork", description: PROOF_DESC },
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US")
