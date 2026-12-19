@@ -13,6 +13,7 @@ import { PILES, VERDICT_WORDS, type FitVerdict } from "@/lib/fit-words"
 import { Stitching, TapeMeasure, stitchedEdge } from "@/components/ui/tailor"
 import { ShareButtons } from "@/components/ui/share-button"
 import { LeadCard } from "@/components/site/lead-card"
+import { FIT_HANDOFF_MAX_FILE_BYTES, fileToBase64, stashFitHandoff } from "@/lib/fit-handoff"
 
 interface FitResult {
   score: number
@@ -43,6 +44,19 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
 
   const ready = job.trim().length >= 200 && (useSaved || !!file || resumeText.trim().length >= 200)
 
+  const stashForTailor = async () => {
+    if (useSaved) return stashFitHandoff({ job })
+    if (file) {
+      if (file.size > FIT_HANDOFF_MAX_FILE_BYTES) return stashFitHandoff({ job })
+      try {
+        return stashFitHandoff({ job, file: { name: file.name, type: file.type, b64: await fileToBase64(file) } })
+      } catch {
+        return stashFitHandoff({ job })
+      }
+    }
+    stashFitHandoff({ job, resumeText })
+  }
+
   const measure = async () => {
     setBusy(true)
     setError("")
@@ -60,6 +74,8 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
         return
       }
       setResult(data as FitResult)
+      // Kept in this tab only, so "Tailor my resume" after sign-in doesn't mean pasting it all again.
+      void stashForTailor()
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
     } catch {
       setError("Couldn't reach ReWork. Check your connection and try again.")
@@ -153,7 +169,7 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
         <Button size="lg" onClick={() => void measure()} disabled={!ready || busy} loading={busy}>
           <Ruler className="h-5 w-5" /> {busy ? "Measuring..." : "Measure the fit"}
         </Button>
-        <p className="text-sm text-text-muted">Nothing you add here is saved.</p>
+        <p className="text-sm text-text-muted">Nothing you add here is saved on our servers.</p>
       </div>
       {busy && <Stitching label="Reading the job post..." className="mt-5" />}
       {error && <p className="mt-4 rounded-card bg-removed px-4 py-3 text-sm text-text">{error}</p>}
@@ -224,7 +240,7 @@ function Result({ result }: { result: FitResult }) {
         <div>
           <p className="font-serif text-2xl font-semibold">Have it tailored.</p>
           <p className="mt-1 text-sm opacity-80">
-            Your resume, taken in to fit this job, from your real experience only. {FREE_TAILORS_PER_MONTH} free a month, no card.
+            Your resume, taken in to fit this job, from your real experience only. {FREE_TAILORS_PER_MONTH} free a month, no card. We&apos;ll carry this job and resume over, so there&apos;s nothing to paste twice.
           </p>
         </div>
         <Button asChild size="lg" variant="secondary" className="shrink-0">

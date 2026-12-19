@@ -1,0 +1,84 @@
+// "Check my fit" -> sign in -> tailor, without pasting everything twice. The free /fit check
+// keeps nothing on our servers; when someone taps "Tailor my resume" the job text and resume
+// stay in THIS tab's sessionStorage (gone when the tab closes), and the dashboard picks them
+// up once after sign-in. Safe for the client.
+import { INPUT_LIMITS } from '@/lib/plans'
+
+export const FIT_HANDOFF_KEY = 'rework.fitHandoff'
+/** An abandoned sign-in: ignore anything older than this. */
+export const FIT_HANDOFF_MAX_AGE_MS = 60 * 60 * 1000
+/** Files above this stay out of storage (base64 of 2 MB is ~2.7 MB; the quota is ~5 MB). */
+export const FIT_HANDOFF_MAX_FILE_BYTES = 2 * 1024 * 1024
+
+export interface FitHandoff {
+  job: string
+  /** Pasted resume text, when that is how they gave it. */
+  resumeText?: string
+  /** An uploaded resume, as base64. */
+  file?: { name: string; type: string; b64: string }
+  savedAt: number
+}
+
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\u0000/g, '').slice(0, max) : '')
+
+/** Storage is untrusted (any script on the origin could write it): strings only, capped. */
+export function cleanHandoff(value: unknown, now = Date.now()): FitHandoff | null {
+  if (!value || typeof value !== 'object') return null
+  const v = value as Record<string, unknown>
+  if (typeof v.savedAt !== 'number' || now - v.savedAt > FIT_HANDOFF_MAX_AGE_MS || v.savedAt > now + 60_000) return null
+  const job = str(v.job, INPUT_LIMITS.jobDescriptionChars + 1).trim()
+  if (!job) return null
+  const out: FitHandoff = { job, savedAt: v.savedAt }
+  const resumeText = str(v.resumeText, INPUT_LIMITS.resumeTextChars).trim()
+  if (resumeText) out.resumeText = resumeText
+  const f = v.file as Record<string, unknown> | undefined
+  if (f && typeof f === 'object') {
+    const name = str(f.name, 200)
+    const type = str(f.type, 120)
+    const b64 = str(f.b64, Math.ceil((FIT_HANDOFF_MAX_FILE_BYTES * 4) / 3) + 8)
+    if (name && /^[A-Za-z0-9+/=]+$/.test(b64) && b64.length > 0) out.file = { name, type, b64 }
+  }
+  return out
+}
+
+export function stashFitHandoff(h: Omit<FitHandoff, 'savedAt'>, now = Date.now()): void {
+  try {
+    window.sessionStorage.setItem(FIT_HANDOFF_KEY, JSON.stringify({ ...h, savedAt: now }))
+  } catch {
+    // private mode or full: the dashboard simply starts empty, as before
+  }
+}
+
+/** Reads and clears the handoff: it is used once. */
+export function takeFitHandoff(now = Date.now()): FitHandoff | null {
+  try {
+    const raw = window.sessionStorage.getItem(FIT_HANDOFF_KEY)
+    if (!raw) return null
+    window.sessionStorage.removeItem(FIT_HANDOFF_KEY)
+    return cleanHandoff(JSON.parse(raw), now)
+  } catch {
+    return null
+  }
+}
+
+export function clearFitHandoff(): void {
+  try {
+    window.sessionStorage.removeItem(FIT_HANDOFF_KEY)
+  } catch {
+    // nothing to clear
+  }
+}
+
+export async function fileToBase64(file: File): Promise<string> {
+  const buf = new Uint8Array(await file.arrayBuffer())
+  let bin = ''
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000))
+  return btoa(bin)
+}
+
+export function base64ToFile(h: NonNullable<FitHandoff['file']>): File {
+  const bin = atob(h.b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new File([bytes], h.name, { type: h.type || 'application/octet-stream' })
+}

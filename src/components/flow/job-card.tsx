@@ -76,6 +76,10 @@ export function JobCard({
     if (job === null) {
       setDraft(EMPTY)
       setMode("url")
+    } else if (job.pasted) {
+      setDraft({ ...job, pasted: false })
+      setPasteNote(job.title && job.company ? "" : "Got the post from your fit check. Add the job title and company if they're missing.")
+      setMode("paste")
     } else if (job.preview) {
       setDraft({ ...job, preview: false })
       setPasteNote(PREVIEW_NOTE)
