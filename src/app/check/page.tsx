@@ -1,5 +1,6 @@
 // Public "Is this job real?" check. No account, no AI, nothing saved.
 import type { Metadata } from "next"
+import { CheckScene } from "@/components/site/shop-art"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { JobCheck } from "@/components/site/job-check"
@@ -46,13 +47,19 @@ export default function CheckPage() {
   return (
     <div className="min-h-screen bg-bg text-text">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
+      <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div>
         <span className="rounded-full bg-sage px-3.5 py-2 text-sm font-semibold text-text">Free. No sign-up. Nothing saved.</span>
         <h1 className="mt-6 font-serif text-5xl font-medium leading-[1.05] tracking-tight text-text sm:text-6xl">Is this job real?</h1>
         <p className="mt-5 text-lg leading-relaxed text-text-secondary">
           Before you spend an evening on an application, check the posting for scam signs, ghost-job signs, and whether it&apos;s still open on the
           employer&apos;s own job board.
         </p>
+        </div>
+        <CheckScene className="hidden lg:block" />
+        </div>
+        <div className="max-w-3xl">
         <JobCheck />
         <section className="mt-16 space-y-6" aria-label="Questions">
           {FAQ.map((f) => (
@@ -62,6 +69,7 @@ export default function CheckPage() {
             </div>
           ))}
         </section>
+        </div>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       </main>
       <SiteFooter />
