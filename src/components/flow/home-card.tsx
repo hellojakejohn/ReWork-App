@@ -96,6 +96,8 @@ export function HomeCard({
   // Ticket numbers belong to tailored resumes; a saved job has none until it is fitted.
   const tickets = useMemo(() => ticketNumbers((tracked ?? applications).filter((a) => !("tailored" in a) || a.tailored)), [tracked, applications])
   const worn = useMemo(() => wornLog(tracked ?? []), [tracked])
+  // Nothing tailored, saved or worn yet: skip the all-zero stats and say hello, not "welcome back".
+  const brandNew = applications.length === 0 && tracked !== null && tracked.length === 0
   const [writing, setWriting] = useState<TrackerCardDTO | null>(null)
   const summary = active ? summarizeResume(active.resume) : { name: "", headline: "" }
   const shown = masters.filter((m) => !m.hidden || m.id === active?.id)
@@ -148,7 +150,7 @@ export function HomeCard({
           <div className="space-y-2">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">The shop floor</p>
             <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight text-text sm:text-4xl">
-              Welcome back{firstName ? `, ${firstName}` : ""}.
+              {brandNew ? "Welcome" : "Welcome back"}{firstName ? `, ${firstName}` : ""}.
             </h2>
             <p className="max-w-xl text-sm text-text-muted">
               Pick a job that fits you, or paste one you found, and get a tailored resume in about a minute.{tailorsLeft ? ` ${tailorsLeft}.` : ""}
@@ -227,7 +229,7 @@ export function HomeCard({
         <section className="space-y-3">
           <ShopLabel right={<span className="font-mono text-[11px] text-text-muted">{applications.length} TAILORED</span>}>The racks</ShopLabel>
           {applications.length === 0 ? (
-            <p className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">Your first tailored resume will hang here with its own ticket number. Pick a match above to start.</p>
+            <p className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">Your first tailored resume hangs here with its own ticket number, No. 0001. Pick a match above to start. Once you apply, this is where you will see where each one got worn.</p>
           ) : (
             <div className="grid gap-5 md:grid-cols-2">
               <div className="rounded-card border border-border p-4">
@@ -253,6 +255,7 @@ export function HomeCard({
           )}
         </section>
 
+        {!brandNew && (
         <section className="space-y-3">
           <ShopLabel
             right={
@@ -285,6 +288,7 @@ export function HomeCard({
             </ul>
           )}
         </section>
+        )}
 
         <section className="space-y-3">
           <ShopLabel>{shown.length > 1 ? "Your resumes" : "Your resume"}</ShopLabel>
