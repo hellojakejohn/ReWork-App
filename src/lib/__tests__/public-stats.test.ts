@@ -44,6 +44,9 @@ describe('ticker curation', () => {
       { title: 'Materials Handler', company: 'Bureau of Prisons/Federal Prison System' },
       { title: 'Biologist', company: 'U.S. Fish and Wildlife Service' },
       { title: 'Line Cook', company: 'Sweetgreen' },
+      { title: 'Scientist', company: 'Agricultural Research Service' },
+      { title: 'Examiner', company: 'Patent and Trademark Office' },
+      { title: 'Analyst', company: 'NASA' },
     ]
     expect(pickTicker(rows, 5).map((j) => j.company)).toContain('Sweetgreen')
     expect(pickTicker(rows, 5).map((j) => j.company)).not.toContain('District of Columbia Courts')

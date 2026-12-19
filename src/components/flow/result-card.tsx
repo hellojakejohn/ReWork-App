@@ -19,7 +19,7 @@ import { ShareSheet } from "./share-sheet"
 import { SprintNudge, STRONG_MATCH } from "./sprint-nudge"
 import { NextMatch } from "./next-match"
 import { ReceiptCard, useReceipt } from "./receipt"
-import { biggestGains } from "@/lib/receipt"
+import { biggestGains, fitGains } from "@/lib/receipt"
 import { GapPlans } from "./gap-plans"
 import { payFromText } from "@/lib/pay"
 import { Card, CardHeader, ErrorNote } from "./ui"
@@ -139,7 +139,10 @@ function Result({
   const hasFit = application.fitAfter !== null
   const fitAfter = (hasFit ? application.fitAfter : application.coverageAfter) ?? 0
   const fitBefore0 = (hasFit ? (application.fitStart ?? application.fitBefore) : (application.coverageStart ?? application.coverageBefore)) ?? 0
-  const gains = biggestGains(keywords.target, keywords.presentAfter, keywords.missing)
+  // One number: gains are in the same fit % as the tag. With no fit (no known job title), the keyword match is the number.
+  const gains = hasFit
+    ? fitGains(keywords.target, [...keywords.presentAfter, ...keywords.related], keywords.missing, fitAfter)
+    : biggestGains(keywords.target, keywords.presentAfter, keywords.missing)
   const showCheck = !dismissed && keywords.missing.length > 0 && added === 0 && !retailoring
   // The fit tops out at 97 (and its keyword part fills at a 55% match), so more keywords can't move it.
   const atCeiling = fitAfter >= 97
@@ -301,13 +304,13 @@ function Result({
               {gains.length > 0 && (
                 <>
                   {" "}
-                  Biggest keyword gains if true: {gains.map((g) => `${skillLabel(g.keyword)} +${g.gain}%`).join(", ")}.
+                  Biggest gains if true: {gains.map((g) => `${skillLabel(g.keyword)} +${g.gain}%${hasFit ? " fit" : ""}`).join(", ")}.
                 </>
               )}
             </p>
             {atCeiling && (
               <p className="mt-1 text-xs text-text-muted">
-                Your fit is already at its top (97%), so these won&apos;t move that number. They help job sites that match exact words.
+                Your fit is at its top (97%). These won&apos;t move it, but job sites that match exact words may still look for them.
               </p>
             )}
             {!showCheck && added === 0 && !retailoring && <GapPlans resumeId={application.resumeId} skills={keywords.missing} className="mt-3" />}
