@@ -3,6 +3,7 @@
 // client-safe. Nothing here is estimated: a count the report doesn't support is null.
 import type { BulletChange, FactGuardWarning } from '@/types/tailor'
 import { weightedScore } from '@/lib/keyword-coverage'
+import { fitFrom } from '@/lib/feed/match-reasons'
 
 export interface ReceiptInput {
   changes: Pick<BulletChange, 'status'>[]
@@ -166,6 +167,23 @@ export function biggestGains(target: string[], presentAfter: string[], missing: 
   return target
     .filter((k) => missing.includes(k))
     .map((keyword) => ({ keyword, gain: weightedScore(target, [...presentAfter, keyword]) - base }))
+    .filter((g) => g.gain > 0)
+    .sort((a, b) => b.gain - a.gain)
+    .slice(0, limit)
+}
+
+/**
+ * The same ranking on the fit % scale, the one number the user sees: what each missing keyword
+ * would add to the fit shown now (the title and level part is read back from it). Empty when the
+ * fit is already at its 97 top, or when a keyword adds less than a whole point.
+ */
+export function fitGains(target: string[], covered: string[], missing: string[], fitNow: number, limit = 3): { keyword: string; gain: number }[] {
+  if (fitNow >= 97) return []
+  const share = weightedScore(target, covered)
+  const base = fitNow - Math.round(50 * Math.min(1, share / 55))
+  return target
+    .filter((k) => missing.includes(k))
+    .map((keyword) => ({ keyword, gain: fitFrom(base, weightedScore(target, [...covered, keyword])) - fitNow }))
     .filter((g) => g.gain > 0)
     .sort((a, b) => b.gain - a.gain)
     .slice(0, limit)

@@ -43,9 +43,15 @@ export default async function JobsIndex({ searchParams }: { searchParams?: Promi
           </div>
         )}
         {countries.length > 0 && (
-          <section className="mt-14">
-            <h2 className="font-serif text-3xl font-medium tracking-tight text-text">Jobs open to people outside the US</h2>
-            <p className="mt-2 text-text-secondary">Roles from the same employer boards that name your country, plus remote ones open to your region or the whole world.</p>
+          <details className="group mt-10 rounded-card border border-border bg-surface p-4 sm:p-5">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-serif text-xl font-semibold text-text [&::-webkit-details-marker]:hidden">
+              <span>
+                Jobs open to people outside the US
+                <span className="ml-2 font-sans text-sm font-normal text-text-muted">{countries.length} countries</span>
+              </span>
+              <span aria-hidden className="text-text-muted transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="mt-3 text-text-secondary">Roles from the same employer boards that name your country, plus remote ones open to your region or the whole world.</p>
             <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {countries.map((c) => (
                 <div key={c.slug}>
@@ -63,7 +69,7 @@ export default async function JobsIndex({ searchParams }: { searchParams?: Promi
                 </div>
               ))}
             </div>
-          </section>
+          </details>
         )}
       </main>
       <SiteFooter />

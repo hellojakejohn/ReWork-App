@@ -22,7 +22,7 @@ const PLACEHOLDER = /^(internal|general|open|talent|future|interest|join|submit|
 // Public-sector employers (federal agencies, courts, military commands). The ticker is the
 // first thing a visitor reads, and a run of these made the site look like a government board.
 const PUBLIC_SECTOR =
-  /\b(u\.?s\.? |united states|department of|bureau of|federal|air force|navy|naval|army|marine corps|coast guard|national guard|command|district (of columbia )?court|courts?\b|county of|city of|state of|administration|agency|veterans|homeland|defense|intelligence|headquarters services|wildlife|prisons?)/i
+  /\b(u\.?s\.? |united states|department of|bureau of|federal|air force|navy|naval|army|marine corps|coast guard|national guard|command|district (of columbia )?court|courts?\b|county of|city of|state of|administration|agency|veterans|homeland|defense|intelligence|headquarters services|wildlife|prisons?|research service|forest service|park service|patent and trademark|office of |smithsonian|library of congress|postal|social security|internal revenue|geological survey|weather service|census|national (institutes|laboratory|science foundation|oceanic|archives)|\bnasa\b|\bfda\b|\bepa\b|\bdoj\b|\bdod\b|\bvha\b)/i
 
 const SMALL_WORDS = new Set(['a', 'an', 'and', 'at', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
 

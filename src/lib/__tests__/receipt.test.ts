@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReceipt, missingNudge, REAL_NUMBER_QUESTION, startingPoint } from '@/lib/receipt'
+import { buildReceipt, fitGains, missingNudge, REAL_NUMBER_QUESTION, startingPoint } from '@/lib/receipt'
 import type { FactGuardWarning } from '@/types/tailor'
 
 const base = {
@@ -123,5 +123,17 @@ describe('skill check starting point', () => {
     expect(startingPoint({ score: -1, present: [] }, master, target)).toBeNull()
     expect(startingPoint({ score: 10, present: 'Python' }, master, target)).toBeNull()
     expect(startingPoint(undefined, master, target)).toBeNull()
+  })
+})
+
+describe('fitGains', () => {
+  it('shows nothing at the 97 top', () => {
+    expect(fitGains(['aws', 'gcp'], [], ['aws', 'gcp'], 97)).toEqual([])
+  })
+  it('reads gains off the fit % and never reports a second scale', () => {
+    const target = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']
+    const gains = fitGains(target, ['a', 'b', 'c'], ['d', 'e'], 60)
+    expect(gains.length).toBeGreaterThan(0)
+    for (const g of gains) expect(g.gain).toBeGreaterThan(0)
   })
 })
