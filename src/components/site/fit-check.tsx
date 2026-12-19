@@ -4,6 +4,7 @@
 // stitched edges, a tape measure for the score, and three piles: fits, fits in other words,
 // needs alterations. Posts to /api/fit; nothing is stored.
 import { useRef, useState } from "react"
+import { FIT_SAMPLE_JOB, FIT_SAMPLE_RESUME } from "@/lib/fit-sample"
 import Link from "next/link"
 import { ArrowRight, FileText, Ruler, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -180,6 +181,18 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
           <Ruler className="h-5 w-5" /> {busy ? "Measuring..." : "Measure the fit"}
         </Button>
         <p className="text-sm text-text-muted" aria-live="polite">{missingNote || "Nothing you add here is saved on our servers."}</p>
+        {!useSaved && !file && !resumeText.trim() && !job.trim() && (
+          <button
+            type="button"
+            className="text-sm font-semibold text-text-secondary underline underline-offset-2 hover:text-text"
+            onClick={() => {
+              setResumeText(FIT_SAMPLE_RESUME)
+              setJob(FIT_SAMPLE_JOB)
+            }}
+          >
+            No resume handy? Try a sample
+          </button>
+        )}
       </div>
       {busy && <Stitching label="Reading the job post..." className="mt-5" />}
       {error && <p className="mt-4 rounded-card bg-removed px-4 py-3 text-sm text-text">{error}</p>}
