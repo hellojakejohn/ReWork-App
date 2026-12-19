@@ -93,7 +93,8 @@ export function HomeCard({
     [tracked]
   )
   const racks = useMemo(() => sortRacks(tracked ?? []), [tracked])
-  const tickets = useMemo(() => ticketNumbers(tracked ?? applications), [tracked, applications])
+  // Ticket numbers belong to tailored resumes; a saved job has none until it is fitted.
+  const tickets = useMemo(() => ticketNumbers((tracked ?? applications).filter((a) => !("tailored" in a) || a.tailored)), [tracked, applications])
   const worn = useMemo(() => wornLog(tracked ?? []), [tracked])
   const [writing, setWriting] = useState<TrackerCardDTO | null>(null)
   const summary = active ? summarizeResume(active.resume) : { name: "", headline: "" }
@@ -132,9 +133,13 @@ export function HomeCard({
       }
     : null
   const openTicket = (id: string) => void onOpenApplication(id)
-  const hangable = (a: TrackerCardDTO, note: string, bagged: boolean, pins = 0) => (
-    <Hung key={a.id} ticket={tickets.get(a.id) ?? ""} company={a.company} note={note} bagged={bagged} pins={pins} onClick={() => openTicket(a.id)} />
+  const hangable = (a: TrackerCardDTO, note: string, bagged: boolean) => (
+    <Hung key={a.id} ticket={tickets.get(a.id) ?? "SAVED"} company={a.company} note={note} bagged={bagged} onClick={() => openTicket(a.id)} />
   )
+  // A saved job has no resume yet: opening it starts the tailor (the same link the tracker uses).
+  const fitSaved = (a: TrackerCardDTO) => {
+    window.location.assign(`/dashboard?tailor=${encodeURIComponent(a.id)}`)
+  }
 
   return (
     <Card wide>
@@ -226,9 +231,11 @@ export function HomeCard({
           ) : (
             <div className="grid gap-5 md:grid-cols-2">
               <div className="rounded-card border border-border p-4">
-                <p className="font-serif text-lg font-medium text-text">Work rack <span className="ml-1 text-sm text-text-muted">being fitted &middot; {racks.work.length}</span></p>
-                <Rail empty="Nothing half-finished.">
-                  {racks.work.slice(0, 3).map((a) => hangable(a, "Not finished yet", false, 1))}
+                <p className="font-serif text-lg font-medium text-text">Work rack <span className="ml-1 text-sm text-text-muted">saved, not fitted yet &middot; {racks.work.length}</span></p>
+                <Rail empty="Save a job and it hangs here until you fit a resume to it.">
+                  {racks.work.slice(0, 3).map((a) => (
+                    <Hung key={a.id} ticket="SAVED" company={a.company} note="Tap to fit it" onClick={() => fitSaved(a)} />
+                  ))}
                 </Rail>
               </div>
               <div className="rounded-card border border-border p-4">
@@ -260,7 +267,7 @@ export function HomeCard({
             <Stat label="Tailored" value={applications.length} />
             <Stat label="Applied this week" value={stats?.appliedThisWeek} />
             <Stat label="Interviews" value={stats?.interviews} />
-            <Stat label="Waiting on you" value={tracked ? racks.pickup.length + racks.work.length : undefined} />
+            <Stat label="Ready to send" value={tracked ? racks.pickup.length : undefined} />
           </div>
           <WornLog rows={worn} tickets={tickets} onOpen={openTicket} />
           {racks.pickup.length > 0 && (
