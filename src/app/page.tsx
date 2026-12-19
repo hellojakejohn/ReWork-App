@@ -228,7 +228,7 @@ export default async function HomePage() {
               Same you. Better fit.
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-text-secondary">
-              Upload your resume. We find jobs that fit and tailor it to the best one, free. Only your real experience, nothing made up.
+              Upload your resume. We find jobs that fit and tailor it to the best one. Only your real experience, nothing made up.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg">
