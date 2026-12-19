@@ -115,6 +115,14 @@ describe('credit watch', () => {
     expect(creditConfig({ AI_CREDIT_USD: '20' })).toBeNull()
     expect(creditConfig(env)).toMatchObject({ creditUsd: 20, warnUsd: 5 })
   })
+  it('AI_AUTO_RELOAD turns the estimate off, even with the credit vars set', async () => {
+    expect(creditConfig({ ...env, AI_AUTO_RELOAD: 'true' })).toBeNull()
+    expect(creditConfig({ ...env, AI_AUTO_RELOAD: '1' })).toBeNull()
+    expect(creditConfig({ ...env, AI_AUTO_RELOAD: 'false' })).not.toBeNull()
+    const s = send()
+    expect(await runCreditWatch({ now: NOW, send: s, env: { ...env, AI_AUTO_RELOAD: 'true' } })).toEqual({ status: 'off' })
+    expect(s).not.toHaveBeenCalled()
+  })
   it('emails once when the estimate drops under the threshold, then stays quiet', async () => {
     const q = vi.fn(async () => [{ spent: 17 }])
     h.db.$queryRaw = q

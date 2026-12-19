@@ -112,7 +112,8 @@ export async function runAIAlert({
 // loaded (AI_CREDIT_USD) minus our own ai_call spend since AI_CREDIT_SINCE (ISO date of the
 // top-up). Off until both are set. Warns once per 3 days when the estimate drops under
 // AI_CREDIT_WARN_USD (default 5). The estimate can drift from the console, so it is a
-// heads-up; the hard-failure alert above is still the backstop.
+// heads-up; the hard-failure alert above is still the backstop. AI_AUTO_RELOAD=true turns
+// this estimate off (Console auto-reload keeps the balance topped up).
 const CREDIT_REPEAT_MS = 72 * 3_600_000
 
 export interface CreditConfig {
@@ -123,6 +124,9 @@ export interface CreditConfig {
 
 /** Reads the env vars, or null when the watch is off or misconfigured. Pure. */
 export function creditConfig(env: Record<string, string | undefined> = process.env): CreditConfig | null {
+  // Auto-reload on in the Anthropic Console: the balance refills itself, so our estimate only
+  // false-alarms. The hard-failure alert (runAIAlert) still catches a real auth/quota outage.
+  if (/^(1|true|yes|on)$/i.test(env.AI_AUTO_RELOAD?.trim() ?? '')) return null
   const creditUsd = Number(env.AI_CREDIT_USD)
   const since = new Date(env.AI_CREDIT_SINCE ?? '')
   const warn = Number(env.AI_CREDIT_WARN_USD)
