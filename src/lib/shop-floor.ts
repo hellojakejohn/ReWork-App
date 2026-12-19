@@ -12,9 +12,9 @@ export function ticketNumbers(apps: Pick<Card, 'id' | 'createdAt'>[]): Map<strin
 }
 
 export interface Racks<T extends Card = Card> {
-  /** Saved, still a draft: the tailor was started but not finished. */
+  /** A job saved to the tracker (or from the matches) that has no tailored resume yet. */
   work: T[]
-  /** Saved and finished: pressed, ready to download and wear. */
+  /** Tailored and not yet sent: pressed, ready to download and wear. */
   pickup: T[]
   /** Applied, interviewing or offered. */
   worn: T[]
