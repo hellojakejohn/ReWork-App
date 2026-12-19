@@ -96,6 +96,11 @@
     font-weight: 600;
   }
 
+  /* No one-word last lines on headings ("Same you. Better / fit." on phones). */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
   ::selection {
     background: rgb(var(--sage));
     color: rgb(var(--text));
