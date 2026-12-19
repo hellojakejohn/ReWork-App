@@ -5,6 +5,7 @@
 import { prisma } from '@/lib/prisma'
 
 export interface TickerJob {
+  id?: string
   title: string
   company: string
 }
@@ -49,7 +50,7 @@ export function tickerTitle(title: string): string | null {
 }
 
 /** One job per employer, newest first, titles that fit on one line. */
-export function pickTicker(rows: { title: string; company: string }[], limit: number): TickerJob[] {
+export function pickTicker(rows: { id?: string; title: string; company: string }[], limit: number): TickerJob[] {
   const seen = new Set<string>()
   const out: TickerJob[] = []
   for (const row of rows) {
@@ -61,7 +62,7 @@ export function pickTicker(rows: { title: string; company: string }[], limit: nu
     if (!raw) continue
     const title = tickerCase(raw)
     seen.add(key)
-    out.push({ title, company })
+    out.push({ ...(row.id ? { id: row.id } : null), title, company })
     if (out.length >= limit) break
   }
   return out
@@ -74,9 +75,9 @@ export async function jobsTicker(limit = 24): Promise<JobsTicker | null> {
         SELECT COUNT(*)::int AS jobs, COUNT(DISTINCT lower(company))::int AS employers
         FROM "jobs" WHERE "closedAt" IS NULL`,
       // The newest job at each employer, so one big board can't fill the ticker.
-      prisma.$queryRaw<{ title: string; company: string }[]>`
-        SELECT title, company FROM (
-          SELECT DISTINCT ON (lower(company)) title, company, "firstSeenAt"
+      prisma.$queryRaw<{ id: string; title: string; company: string }[]>`
+        SELECT id, title, company FROM (
+          SELECT DISTINCT ON (lower(company)) id, title, company, "firstSeenAt"
           FROM "jobs" WHERE "closedAt" IS NULL AND country = 'us' AND length(title) <= 80
             AND source NOT IN ('usajobs', 'adzuna', 'himalayas', 'jobicy')
           ORDER BY lower(company), "firstSeenAt" DESC
