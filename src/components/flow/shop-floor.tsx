@@ -122,7 +122,7 @@ export function WornLog({ rows, tickets, onOpen }: { rows: WornRow[]; tickets: M
             <span className="min-w-0 flex-1 truncate text-text">
               <span className="text-text-muted">{r.label}: </span>
               <b className="font-semibold">{r.company}</b>
-              <span className="ml-1.5 font-mono text-[10px] text-text-faint">{tickets.get(r.id)}</span>
+              <span className="ml-1.5 font-mono text-[10px] text-text-muted">{tickets.get(r.id)}</span>
             </span>
             <span className="shrink-0 text-xs text-text-muted">{agoShort(r.at)}</span>
           </button>
@@ -170,7 +170,7 @@ export function CustomerCard({ rows }: { rows: { label: string; value: string; a
       {rows.map((r) => (
         <div key={r.label} className={cn("flex items-baseline justify-between gap-4 border-b border-dotted border-text/20 py-1 last:border-0", r.active && "font-semibold")}>
           <dt className="shrink-0 text-xs text-text-muted">{r.label}</dt>
-          <dd className={cn("min-w-0 truncate text-right text-text", !r.value && "text-text-faint")}>
+          <dd className={cn("min-w-0 truncate text-right text-text", !r.value && "text-text-muted")}>
             {r.value || (r.active ? "writing..." : "...")}
           </dd>
         </div>
