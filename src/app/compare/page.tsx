@@ -8,7 +8,7 @@ import { PRICING } from "@/lib/plans"
 // competitors, so nothing here goes stale when someone changes a price.
 const TITLE = "ReWork vs resume builders, ATS scanners and job trackers"
 const DESCRIPTION =
-  "Most tools do one job: build a resume, scan it, or track applications. ReWork finds jobs that fit, tailors to each one with every claim fact-checked, and keeps the applications in one place."
+  "Resume builders, ATS scanners and job trackers each started with one job, and some now bundle more. Here is what ReWork does differently: every claim fact-checked against your real resume, one fit % you can trust, and passes that never renew."
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -17,11 +17,11 @@ export const metadata: Metadata = {
 }
 
 const ROWS: { what: string; builder: string; scanner: string; tracker: string; rework: string }[] = [
-  { what: "Finds jobs that fit your resume", builder: "No", scanner: "No", tracker: "Sometimes a saved list", rework: "Yes, ranked by one fit %" },
-  { what: "Tailors to each job", builder: "Mostly generic bullets", scanner: "Tells you what is missing", tracker: "Sometimes", rework: "Yes, in the job's words" },
-  { what: "Checks every claim against your real resume", builder: "Rarely", scanner: "No", tracker: "No", rework: "Yes, and shows what it left out" },
+  { what: "Finds jobs that fit your resume", builder: "Some now do", scanner: "Rarely", tracker: "Sometimes a saved list", rework: "Yes, ranked by one fit %" },
+  { what: "Tailors to each job", builder: "Mostly generic bullets", scanner: "Tells you what is missing", tracker: "Sometimes", rework: "Yes, in the job's words, never past your real experience" },
+  { what: "Checks every claim against your real resume", builder: "Rarely, and it rarely says so", scanner: "No", tracker: "No", rework: "Yes, and shows what it left out" },
   { what: "Fit score you can trust", builder: "Often a keyword count", scanner: "Keyword match", tracker: "Varies", rework: "One % for title, level and skills" },
-  { what: "Tracks applications", builder: "Rarely", scanner: "No", tracker: "Yes", rework: "Yes, built in" },
+  { what: "Tracks applications", builder: "Some now do", scanner: "No", tracker: "Yes", rework: "Yes, built in" },
   { what: "Fits non-tech jobs and non-US places", builder: "Varies", scanner: "Tech-heavy", tracker: "Varies", rework: "Yes, tested per field and country" },
   { what: "Billing", builder: "Usually auto-renews", scanner: "Usually auto-renews", tracker: "Usually auto-renews", rework: `Passes never renew (${PRICING.sprint.amount} for 2 weeks, ${PRICING.pass.amount} for 3 months)` },
 ]

@@ -42,7 +42,17 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
   const fileInput = useRef<HTMLInputElement>(null)
   const resultRef = useRef<HTMLDivElement>(null)
 
-  const ready = job.trim().length >= 200 && (useSaved || !!file || resumeText.trim().length >= 200)
+  const jobOk = job.trim().length >= 200
+  const resumeOk = useSaved || !!file || resumeText.trim().length >= 200
+  const ready = jobOk && resumeOk
+  // Say why the button is waiting instead of leaving it grey.
+  const missingNote = ready
+    ? ""
+    : !resumeOk && !jobOk
+      ? "Add your resume and the whole job post to measure."
+      : !resumeOk
+        ? "Add your resume: upload a file or paste at least a few lines."
+        : `Paste the whole job post (${Math.max(0, 200 - job.trim().length)} more characters).`
 
   const stashForTailor = async () => {
     if (useSaved) return stashFitHandoff({ job })
