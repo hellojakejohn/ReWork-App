@@ -48,6 +48,8 @@ export function ResultCard(props: {
   /** A left-out claim's real number was written to the master. */
   onMasterSaved?: (master: MasterResumeDTO) => void
   isPro: boolean
+  /** The resume's running ticket digits (same number Home shows). */
+  ticket?: string
   /** Open on this tab (a link from the tracker); the nonce re-applies the same tab. */
   requestedTab?: { tab: ResultTab; nonce: number } | null
 }) {
@@ -77,6 +79,7 @@ function Result({
   onMasterSaved,
   isPro,
   requestedTab,
+  ticket,
 }: React.ComponentProps<typeof ResultCard> & { application: ApplicationDetailDTO }) {
   const [tab, setTab] = useState<Tab>(requestedTab?.tab ?? "preview")
   const [syncedTab, setSyncedTab] = useState(requestedTab)
@@ -346,6 +349,7 @@ function Result({
           <ReceiptCard
             receipt={receipt}
             applicationId={application.id}
+            ticket={ticket}
             garment={application.jobTitle}
             company={application.company}
             shareExtras={
