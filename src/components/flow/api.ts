@@ -519,7 +519,19 @@ export interface FeedDTO {
   unavailable?: boolean
 }
 
-export async function loadFeed(resumeId: string): Promise<({ ok: true } & FeedDTO) | Failure> {
+type FeedResult = ({ ok: true } & FeedDTO) | Failure
+const feedInflight = new Map<string, Promise<FeedResult>>()
+
+/** Concurrent callers for one resume (Home and the matches panel mount together) share one request. */
+export function loadFeed(resumeId: string): Promise<FeedResult> {
+  const hit = feedInflight.get(resumeId)
+  if (hit) return hit
+  const p = loadFeedOnce(resumeId).finally(() => feedInflight.delete(resumeId))
+  feedInflight.set(resumeId, p)
+  return p
+}
+
+async function loadFeedOnce(resumeId: string): Promise<FeedResult> {
   try {
     const res = await fetch(`/api/feed?resumeId=${encodeURIComponent(resumeId)}`)
     if (!res.ok) return failure(res, "Couldn't load your job matches.")
