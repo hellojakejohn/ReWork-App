@@ -96,9 +96,20 @@ function Mark({ value }: { value: Cell }) {
   return <span>{value}</span>
 }
 
+const perDay = (usd: number, days: number) => `${Math.round((usd / days) * 100)}\u00a2 a day`
+
 export function PricingDetails() {
   return (
     <>
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Before you pay">
+        {["No card to start", "7-day refund on request", "Passes never renew", "Cancel Pro Monthly in one click"].map((t) => (
+          <li key={t} className="flex items-center gap-2 rounded-card border border-dashed border-text/20 bg-surface px-4 py-3 text-sm text-text">
+            <Check className="h-4 w-4 shrink-0 text-success" aria-hidden />
+            {t}
+          </li>
+        ))}
+      </ul>
+
       <section className="mt-16" aria-labelledby="compare-plans">
         <p className={label}>Side by side</p>
         <h2 id="compare-plans" className="mt-2 font-serif text-3xl font-medium tracking-tight text-text">What each plan includes</h2>
@@ -116,6 +127,20 @@ export function PricingDetails() {
                 </th>
               </tr>
             </thead>
+            <tbody>
+              <tr>
+                <th colSpan={3} scope="colgroup" className={`bg-surface-raised px-4 py-2 ${label}`}>Price</th>
+              </tr>
+              <tr className="border-t border-border">
+                <th scope="row" className="p-4 font-normal text-text">What it costs</th>
+                <td className="p-4 text-center text-text-secondary">$0, no card</td>
+                <td className="p-4 text-center font-medium text-text">
+                  {PRICING.pass.amount} for {PASS_DAYS} days <span className="block text-xs font-normal text-text-muted">{perDay(PRICING.pass.priceUsd, PASS_DAYS)}, paid once</span>
+                  <span className="mt-1.5 block">{PRICING.monthly.display}</span>
+                  <span className="block text-xs font-normal text-text-muted">{perDay(PRICING.monthly.priceUsd, 30)}, renews</span>
+                </td>
+              </tr>
+            </tbody>
             {ROWS.map((g) => (
               <tbody key={g.group}>
                 <tr>
@@ -163,6 +188,15 @@ export function PricingDetails() {
               <p className="mt-3 text-sm leading-relaxed text-text-secondary">{item.a}</p>
             </details>
           ))}
+        </div>
+        <div className="mt-10 flex flex-col items-start gap-4 rounded-panel border-2 border-dashed border-text/20 bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-serif text-2xl font-medium text-text">Take your measurements first</p>
+            <p className="mt-1 text-sm text-text-secondary">The fit check is free, needs no account, and saves nothing.</p>
+          </div>
+          <Link href="/fit" className="inline-flex h-11 shrink-0 items-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-fg hover:bg-accent-hover">
+            Check my fit
+          </Link>
         </div>
         <p className="mt-6 text-sm text-text-muted">
           More in the <Link href="/terms" className="underline underline-offset-4 hover:text-text">terms</Link>, or email {CONTACT_EMAIL}.
