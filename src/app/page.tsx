@@ -215,8 +215,8 @@ export default async function HomePage() {
               Same you. Better fit.
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-text-secondary">
-              Job hunting is hard enough. ReWork finds open jobs that fit you, ranked by your real match, then tailors your resume to each
-              one. Cut from your real experience, never padded with a guess.
+              Upload your resume. ReWork finds open jobs that fit you, ranked by your real match, and when one is a strong fit it tailors
+              your first resume for it, free. Cut from your real experience, never padded with a guess.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg">
