@@ -15,8 +15,9 @@ import { matchAgeNote } from "@/lib/job-checks"
 import { findMatches, loadFeed, logFitting, markMatch, openMatch, saveExcludeWords, type FeedDTO, type FeedMatchDTO, type FittingAnswers, type JobDraft, type Workplace } from "./api"
 import { Fitting, type FittingValues } from "./fitting"
 import { capture } from "@/lib/client-track"
-import type { Level } from "@/lib/feed/fitting-shared"
-import { ErrorNote, StageList, inputClass } from "./ui"
+import { LEVEL_LABEL, type Level } from "@/lib/feed/fitting-shared"
+import { ErrorNote, inputClass } from "./ui"
+import { MeasuringMoment } from "./shop-floor"
 import { Stitching, TapeMeasure } from "@/components/ui/tailor"
 import { SkillDemandCard } from "./gap-plans"
 import { VISA_EVENT, VISA_KEY, VISA_ONLY_KEY, readFlag, writeFlag } from "@/lib/visa/visa-pref"
@@ -266,6 +267,8 @@ export function MatchesPanel({
   const [titles, setTitles] = useState<string[]>([])
   const [workplace, setWorkplace] = useState<Workplace>("both")
   const [running, setRunning] = useState(false)
+  // Just searched: the best match drops onto the board like a tag (the same fit-tag motion as the receipt).
+  const [fresh, setFresh] = useState(false)
   const searchStage = useSearchStage(running)
   const [error, setError] = useState("")
   const [opening, setOpening] = useState<string | null>(null)
@@ -295,6 +298,7 @@ export function MatchesPanel({
       setRunning(false)
       if (r.ok) {
         setFeed(r)
+        setFresh(true)
         setAsking(false)
       } else {
         if (r.matches) setFeed((f) => ({ ...(f as FeedDTO), ...(r as Partial<FeedDTO>) }) as FeedDTO)
@@ -480,8 +484,16 @@ export function MatchesPanel({
       )}
       {running && !compact && (
         <div className="space-y-3" aria-live="polite">
-          <Stitching label="Measuring your resume against open jobs..." />
-          <StageList stages={SEARCH_STAGES} current={searchStage} />
+          <MeasuringMoment
+            facts={[
+              { label: "Role", value: (feed.prefs?.targetTitles ?? titles).slice(0, 2).join(", ") },
+              { label: "Level", value: (feed.fitting?.levels ?? []).map((l) => LEVEL_LABEL[l as Level] ?? l).join(", ") },
+              { label: "Where", value: placeLabel(feed.prefs?.workplace ?? workplace, home) },
+            ]}
+            stages={SEARCH_STAGES}
+            stage={searchStage}
+          />
+          <Stitching label="Checking jobs against your resume..." />
           <p className="text-xs text-text-muted">Checking for new jobs. Usually under a minute, and your current matches stay usable below.</p>
         </div>
       )}
@@ -585,8 +597,8 @@ export function MatchesPanel({
           {shown.map((m, i) => (
             <li
               key={m.id}
-              className="rounded-card border border-border p-3 transition-colors hover:border-text/25 motion-safe:animate-rise-in"
-              style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}
+              className={cn("rounded-card border border-border p-3 transition-colors hover:border-text/25", fresh && i === 0 ? "fit-tag border-accent/50" : "motion-safe:animate-rise-in")}
+              style={fresh && i === 0 ? undefined : { animationDelay: `${Math.min(i, 10) * 45}ms` }}
             >
               <div className="flex items-start gap-3">
                 <span className="mt-0.5 flex shrink-0 flex-col items-center gap-0.5">
