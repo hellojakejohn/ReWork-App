@@ -241,7 +241,7 @@ export function HomeCard({
               <div className="rounded-card border border-border p-4">
                 <p className="font-serif text-lg font-medium text-text">Pickup rack <span className="ml-1 text-sm text-text-muted">pressed &amp; ready &middot; {racks.pickup.length}</span></p>
                 <Rail empty="Tailor one and it hangs here, ready to download.">
-                  {racks.pickup.slice(0, 3).map((a) => hangable(a, a.fitAfter !== null ? `${a.fitAfter}% fit \u00b7 ready` : "Ready", true))}
+                  {racks.pickup.slice(0, 3).map((a) => hangable(a, a.fitAfter !== null ? `${a.fitAfter}% fit \u00b7 ${a.downloaded ? "downloaded" : "ready"}` : a.downloaded ? "Downloaded" : "Ready", true))}
                 </Rail>
               </div>
             </div>
