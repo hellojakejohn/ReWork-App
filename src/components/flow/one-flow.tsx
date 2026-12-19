@@ -149,7 +149,11 @@ export function OneFlow() {
       } else if (handoff.file || handoff.resumeText) {
         setAutoParse({ input: handoff.file ? base64ToFile(handoff.file) : handoff.resumeText!, nonce: Date.now() })
       }
-      toast.success(usable ? "Your job from the fit check is ready to tailor for." : "Picked up your fit check: reading your resume now.")
+      // A big file (over the handoff cap) arrives without its resume: say so instead of promising a read.
+      const reading = !usable && !!(handoff.file || handoff.resumeText)
+      toast.success(
+        usable ? "Your job from the fit check is ready to tailor for." : reading ? "Picked up your fit check: reading your resume now." : "Your job from the fit check is saved. Upload your resume once and we'll tailor it for that job."
+      )
     }
     if (matchParam && !applicationParam && !tailorParam) {
       const opened = await openMatch(matchParam)
