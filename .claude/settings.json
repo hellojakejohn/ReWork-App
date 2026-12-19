@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *.ts|*.tsx) npx eslint --quiet \"$f\" 2>&1 | tail -15 ;; esac; exit 0"
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *.ts|*.tsx) npx eslint --quiet \"$f\" 2>&1 | tail -15 ;; esac; case \"$f\" in *.ts|*.tsx|*.md|*.mdx|*.json|*.css) d=$(printf '\\342\\200\\224'); [ -f \"$f\" ] && grep -n \"$d\" \"$f\" | head -3 | sed 's/^/EM-DASH (house rule, none allowed): /' ;; esac; exit 0"
           }
         ]
       }
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx tsc --noEmit 2>&1 | tail -15; exit 0"
+            "command": "if [ -n \"$(git status --porcelain -- '*.ts' '*.tsx' 2>/dev/null)\" ]; then npx tsc --noEmit 2>&1 | tail -15; fi; exit 0"
           }
         ]
       }

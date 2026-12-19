@@ -1,10 +1,10 @@
 # ReWork - Claude Code Instructions
 
 ## First Steps for Any New Session
-1. Read docs/PROJECT.md (scope, monetization, roadmap, settled decisions, how we work), then
-   STATE.md (current technical truth and its "Next session" list)
-2. Run `npm run dev` to verify the app boots
-3. Ask what we're working on today
+1. Read docs/PROJECT.md (scope, monetization, roadmap, settled decisions, how we work). That is enough to start.
+2. STATE.md is a Nov 14 snapshot (24KB) and its "Next session" list is old. Read only the section for the area you are touching. For anything newer, `git log` and the code are the truth. Fix STATE.md lines you find wrong.
+3. Run `npm run dev` only when the task touches UI. Scheduled or overnight runs: skip the "what are we working on" question and follow the task prompt.
+4. Priorities and live numbers (signups, funnel, the Mar 1 gate) live in Jake OS docs (docs/rework, docs/rework-trajectory), not here.
 
 ## Project Structure
 - `src/app/` - Next.js app router pages + API routes (`(app)/` route group = pages that need a session)
@@ -31,6 +31,9 @@
 - `src/lib/skill-check.ts` + `src/components/flow/skill-check.tsx` - free fit check and skill check (job keywords, answers placed from the user's note only, `guardAddition`, apply to master)
 - `src/lib/keyword-coverage.ts` + `src/lib/job-keywords.ts` - the Job match (exact words, "in other words", missing; weighted; one list per job post). `npm run eval:match` checks it with the real model (billed: ask for a budget)
 - `src/lib/feed/` + `docs/job-feed-plan.md` - matches on upload: company boards (`board-list.ts`), prefilter, `sync.ts` (daily pull at `/api/cron/pull-jobs`, closes jobs gone from a board); Workday is searched by title, not pulled
+- `src/lib/fit.ts` + `fit-server.ts` + `fit-words.ts` + `public-fit.ts` - the single blended fit % shown everywhere (Good 60+, Strong 80+), recomputed on read
+- `src/app/jobs/[role]/` - public SEO pages (role x state/country) + `/jobs` search; one employer per role page
+- `src/lib/admin-queue*.ts` + `src/app/(app)/admin/` - admin queue and `/admin` analytics; `src/components/posthog-init.tsx` - PostHog
 - `src/lib/job-checks.ts` - job title cleanup, "this ad is about another company" and job-scam warnings (`scamSignals`, no AI)
 - `src/lib/tracker.ts` + `src/components/tracker/` - application tracker at `/dashboard/tracker`
 - `src/lib/plans.ts` - every plan limit and all pricing copy; `src/lib/tailor-quota.ts` meters tailors and cover letters
@@ -65,7 +68,9 @@
 - A local guard hook blocks shell commands whose text mentions the Vercel CLI, the env file or
   recursive deletes (commit messages included). Don't work around it: hand Jake the command
 - `npm run eval:models` makes real billed calls: ask for a budget first
-- Always test changes after making them
+- Distribution over features (settled Dec 12): the gate is 10 paying customers by Mar 1 2027. Prefer SEO, onboarding/activation, email nudges, share loops and bug fixes. UX fixes are fine; no big new features without Jake's yes
+- PR body says which metric the change targets and why. Overnight runs: one small PR per run
+- Always test changes after making them (run `npx vitest run <path>` for what you touched; CI runs the whole suite)
 - Don't upgrade Prisma without explicit permission
 - Don't run `npm audit fix --force` without explicit permission
 - Make changes in small, testable chunks
