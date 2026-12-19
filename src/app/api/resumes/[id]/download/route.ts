@@ -65,7 +65,7 @@ export async function GET(
   if (format === 'docx') {
     try {
       const buffer = await resumeDocxBuffer(parsed)
-      await track(event, { format, doc: 'resume', tailored: !!applicationId }, session.user.id)
+      await track(event, { format, doc: 'resume', tailored: !!applicationId, applicationId }, session.user.id)
       return new NextResponse(new Uint8Array(buffer), {
         headers: {
           'Content-Type': DOCX_MIME,
@@ -82,7 +82,7 @@ export async function GET(
     // Free PDFs carry the small "Tailored with ReWork" line; the extension's apply attach too.
     const buffer = await renderToBuffer(React.createElement(ResumePdf, { resume: parsed, template, seam: !isPro }) as never)
     const filename = `${baseName}.pdf`
-    await track(event, { format, doc: 'resume', template, tailored: !!applicationId }, session.user.id)
+    await track(event, { format, doc: 'resume', template, tailored: !!applicationId, applicationId }, session.user.id)
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'application/pdf',

@@ -37,6 +37,8 @@ export interface TrackerCardDTO extends ApplicationSummaryDTO {
   notes: string
   followUpAt: string | null // YYYY-MM-DD
   tailored: boolean
+  /** A tailored resume the person has downloaded (Pickup rack tag). Known only for downloads since Dec 19: older events carry no application id. */
+  downloaded?: boolean
   hasCoverLetter: boolean
   /** Pay the job post names ("$120k to $150k a year"), null when it names none. */
   pay: string | null
