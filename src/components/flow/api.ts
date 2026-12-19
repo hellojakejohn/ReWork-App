@@ -226,9 +226,19 @@ export async function loadApplication(id: string): Promise<{ ok: true; applicati
   try {
     const res = await fetch(`/api/resumes/applications/${id}`, { cache: "no-store" })
     if (!res.ok) return failure(res, "Couldn't open that tailored resume.")
+    void markReviewed(id)
     return { ok: true, application: (await res.json()).application }
   } catch {
     return NETWORK
+  }
+}
+
+/** The person has seen this result: Home stops pinning its changes. Best effort. */
+export async function markReviewed(id: string): Promise<void> {
+  try {
+    await fetch(`/api/resumes/applications/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reviewed: true }) })
+  } catch {
+    // Not worth surfacing: the pins just stay a little longer.
   }
 }
 

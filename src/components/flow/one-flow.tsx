@@ -18,6 +18,7 @@ import { takeSavedJob } from "@/lib/saved-job"
 import { isTemplateId, type TemplateId } from "@/lib/resume-templates"
 import {
   loadApplication,
+  markReviewed,
   openMatch,
   loadDashboard,
   markMatch,
@@ -334,6 +335,7 @@ export function OneFlow() {
   const onTailored = (app: ApplicationDetailDTO, remaining: number | null) => {
     setApplication(app)
     if (job?.matchId) void markMatch(job.matchId, "tailored", app.id)
+    void markReviewed(app.id) // they are looking at it right now
     setApplications((list) => [
       {
         id: app.id,

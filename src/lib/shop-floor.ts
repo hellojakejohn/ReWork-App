@@ -61,3 +61,9 @@ export function agoShort(iso: string, now = new Date()): string {
   if (days < 14) return `${days} days ago`
   return `${Math.floor(days / 7)} weeks ago`
 }
+
+/** The Pickup rack tag line. Pins (edited bullets not opened yet) win over fit %, then downloaded, then ready. */
+export function pickupNote(a: { fitAfter: number | null; downloaded?: boolean; toReview?: number }): string {
+  const state = a.toReview ? `${a.toReview} ${a.toReview === 1 ? 'change' : 'changes'} to review` : a.downloaded ? 'downloaded' : 'ready'
+  return a.fitAfter !== null && !a.toReview ? `${a.fitAfter}% fit \u00b7 ${state}` : state
+}

@@ -30,3 +30,14 @@ describe('shop floor', () => {
     expect(agoShort('2026-11-19T01:00:00Z', now)).toBe('4 weeks ago')
   })
 })
+
+describe('pickupNote', () => {
+  it('pins win, then downloaded, then ready', async () => {
+    const { pickupNote } = await import('@/lib/shop-floor')
+    expect(pickupNote({ fitAfter: 82, toReview: 3 })).toBe('3 changes to review')
+    expect(pickupNote({ fitAfter: 82, toReview: 1 })).toBe('1 change to review')
+    expect(pickupNote({ fitAfter: 82, downloaded: true })).toBe('82% fit \u00b7 downloaded')
+    expect(pickupNote({ fitAfter: 82 })).toBe('82% fit \u00b7 ready')
+    expect(pickupNote({ fitAfter: null })).toBe('ready')
+  })
+})

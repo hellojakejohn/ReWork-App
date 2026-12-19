@@ -165,4 +165,6 @@ export interface TailorReport {
   /** Shown in other words after tailoring (Nov 2026+). */
   relatedAfter?: string[]
   jobLocation?: string
+  /** When the person first saw this result; the Home racks pin changes until then. */
+  reviewedAt?: string
 }

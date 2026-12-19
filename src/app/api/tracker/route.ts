@@ -34,6 +34,23 @@ async function downloadedApplicationIds(userId: string): Promise<Set<string>> {
   }
 }
 
+/** Tailored resumes with edited bullets nobody has opened yet: id -> count. Fails soft (no pins). */
+async function unreviewedChanges(userId: string): Promise<Map<string, number>> {
+  try {
+    const rows = await prisma.$queryRaw<{ id: string; n: number }[]>`
+      SELECT "id", jsonb_array_length("suggestions"->'changes')::int AS n
+      FROM "job_applications"
+      WHERE "userId" = ${userId}
+        AND "optimizedStructured" IS NOT NULL
+        AND jsonb_typeof("suggestions"->'changes') = 'array'
+        AND "suggestions"->>'reviewedAt' IS NULL`
+    return new Map(rows.filter((r) => r.n > 0).map((r) => [r.id, r.n]))
+  } catch (error) {
+    console.error('[tracker] unreviewed changes failed:', (error as Error)?.message)
+    return new Map()
+  }
+}
+
 export async function GET() {
   const session = await getServerSession(authOptions)
   if (!session?.user?.id) {
@@ -68,7 +85,7 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
     }),
   ])
-  const downloaded = await downloadedApplicationIds(userId)
+  const [downloaded, toReview] = await Promise.all([downloadedApplicationIds(userId), unreviewedChanges(userId)])
   const limit = trackerLimitFor(access.isPro)
   const rows = Number.isFinite(limit) ? allRows.slice(0, limit) : allRows
 
@@ -77,7 +94,7 @@ export async function GET() {
     isPro: access.isPro,
     total,
     limit: Number.isFinite(limit) ? limit : null,
-    applications: (await withFitBase(rows, userId)).map((r) => ({ ...toTrackerCard(r), downloaded: downloaded.has(r.id) })),
+    applications: (await withFitBase(rows, userId)).map((r) => ({ ...toTrackerCard(r), downloaded: downloaded.has(r.id), toReview: toReview.get(r.id) ?? 0 })),
   })
 }
 
