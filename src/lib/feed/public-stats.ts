@@ -78,10 +78,11 @@ export async function jobsTicker(limit = 24): Promise<JobsTicker | null> {
         SELECT title, company FROM (
           SELECT DISTINCT ON (lower(company)) title, company, "firstSeenAt"
           FROM "jobs" WHERE "closedAt" IS NULL AND country = 'us' AND length(title) <= 80
+            AND source NOT IN ('usajobs', 'adzuna', 'himalayas', 'jobicy')
           ORDER BY lower(company), "firstSeenAt" DESC
         ) newest
         ORDER BY "firstSeenAt" DESC
-        LIMIT 120`,
+        LIMIT 200`,
     ])
     const openJobs = counts[0]?.jobs ?? 0
     if (openJobs < 100) return null
