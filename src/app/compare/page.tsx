@@ -3,6 +3,7 @@ import Link from "next/link"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { PRICING } from "@/lib/plans"
+import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
 // /compare: ReWork next to the three kinds of tool people use today. Categories, not named
 // competitors, so nothing here goes stale when someone changes a price.
@@ -14,6 +15,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/compare" },
+  openGraph: { ...OG_DEFAULTS, title: TITLE, description: DESCRIPTION, url: "/compare" },
+  twitter: { ...TWITTER_DEFAULTS, title: TITLE, description: DESCRIPTION },
 }
 
 const ROWS: { what: string; builder: string; scanner: string; tracker: string; rework: string }[] = [
