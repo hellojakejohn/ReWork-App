@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { AlterationExample } from "@/components/site/alteration-example"
 import { InfoPage, Section } from "@/components/site/info-page"
 import { Button } from "@/components/ui/button"
 import { GUIDES, guideBySlug } from "@/lib/guides"
@@ -42,17 +43,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
       </Section>
 
       <Section title={`Example: ${g.example.job}`}>
-        <div className="overflow-hidden rounded-card bg-surface text-sm">
-          <div className="border-b border-border p-4">
-            <p className="text-xs font-semibold text-text-muted">Before</p>
-            <p className="mt-1">{g.example.before}</p>
-          </div>
-          <div className="p-4">
-            <p className="text-xs font-semibold text-success">After</p>
-            <p className="mt-1 text-text">{g.example.after}</p>
-            <p className="mt-3 text-xs text-text-muted">{g.example.why}</p>
-          </div>
-        </div>
+        <AlterationExample job={g.example.job} before={g.example.before} after={g.example.after} why={g.example.why} />
       </Section>
 
       <div className="rounded-card border border-border bg-surface p-5">

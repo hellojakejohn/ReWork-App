@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import type { ReactNode } from "react"
+import { DressForm } from "@/components/flow/shop-floor"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 
@@ -21,8 +22,16 @@ export function InfoPage({ eyebrow, title, intro, faqs, children, note }: { eyeb
     <div className="min-h-screen bg-bg text-text">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
-        <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{eyebrow}</p>
-        <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-text sm:text-5xl">{title}</h1>
+        <div className="flex items-start justify-between gap-6">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-md border border-[#2b2a25]/25 bg-[#f3ead0] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#1d1b16]">
+              <span aria-hidden className="h-2 w-2 rounded-full border border-[#6b3b1f] bg-bg" />
+              {eyebrow}
+            </p>
+            <h1 className="mt-4 font-serif text-4xl font-medium tracking-tight text-text sm:text-5xl">{title}</h1>
+          </div>
+          <DressForm className="hidden h-28 w-20 shrink-0 text-text-secondary sm:block" />
+        </div>
         <p className="mt-4 text-lg text-text-secondary">{intro}</p>
         <div className="mt-10 space-y-10">{children}</div>
         <section className="mt-12">

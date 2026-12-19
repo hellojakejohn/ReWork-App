@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowRight } from "lucide-react"
+import { AlterationExample } from "@/components/site/alteration-example"
 import { InfoPage, Section } from "@/components/site/info-page"
 import { Button } from "@/components/ui/button"
 import { AUDIENCES, audienceBySlug } from "@/lib/audiences"
@@ -41,17 +42,7 @@ export default async function AudiencePage({ params }: { params: Promise<{ slug:
       </Section>
 
       <Section title={`Example: tailored for a ${a.example.job}`}>
-        <div className="overflow-hidden rounded-card bg-surface text-sm">
-          <div className="border-b border-border p-4">
-            <p className="text-xs font-semibold text-text-muted">Your resume</p>
-            <p className="mt-1">{a.example.before}</p>
-          </div>
-          <div className="p-4">
-            <p className="text-xs font-semibold text-text-muted">Tailored</p>
-            <p className="mt-1 text-text">{a.example.after}</p>
-            <p className="mt-1 text-xs text-success">Why: {a.example.why}</p>
-          </div>
-        </div>
+        <AlterationExample job={a.example.job} before={a.example.before} after={a.example.after} why={a.example.why} />
       </Section>
 
       <div className="rounded-card border border-border bg-surface p-5">

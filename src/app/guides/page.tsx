@@ -17,10 +17,11 @@ export default function GuidesIndex() {
       <main className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
         <h1 className="font-serif text-4xl font-medium tracking-tight text-text sm:text-5xl">Resume guides</h1>
         <ul className="mt-8 space-y-3">
-          {GUIDES.map((g) => (
+          {GUIDES.map((g, i) => (
             <li key={g.slug}>
-              <Link href={`/guides/${g.slug}`} className="block rounded-card bg-surface p-5 hover:bg-surface-raised">
-                <span className="font-semibold text-text">{g.title}</span>
+              <Link href={`/guides/${g.slug}`} className="block rounded-card border border-dashed border-text/20 bg-surface p-5 hover:bg-surface-raised">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">Guide {String(i + 1).padStart(2, "0")}</span>
+                <span className="mt-1 block font-semibold text-text">{g.title}</span>
                 <span className="mt-1 block text-sm text-text-secondary">{g.description}</span>
               </Link>
             </li>
