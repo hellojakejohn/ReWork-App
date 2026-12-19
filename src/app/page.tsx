@@ -19,6 +19,7 @@ import { jobsTicker } from "@/lib/feed/public-stats"
 import { JobsTicker } from "@/components/site/jobs-ticker"
 import { TapeMeasure } from "@/components/ui/tailor"
 import { AUDIENCES } from "@/lib/audiences"
+import { DressForm, Garment } from "@/components/flow/shop-floor"
 
 // The jobs ticker reads the database; rebuild the page at most once an hour.
 export const revalidate = 3600
@@ -210,7 +211,11 @@ export default async function HomePage() {
         {/* Hero */}
         <section className={`${container} grid items-center gap-12 pb-16 pt-8 sm:pb-24 sm:pt-16 lg:grid-cols-2 lg:gap-14`}>
           <div className="flex flex-col items-start gap-6">
-            <span className="rounded-full bg-sage px-3.5 py-2 text-sm font-semibold text-text">Nothing made up. Ever.</span>
+            <span className="flex items-center gap-2.5 rounded-full bg-sage px-3.5 py-2 text-sm font-semibold text-text">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-secondary">Alterations</span>
+              <span aria-hidden className="h-3 w-px bg-text/30" />
+              Nothing made up. Ever.
+            </span>
             <h1 className="font-serif text-5xl font-medium leading-[1.02] tracking-tight text-text sm:text-6xl lg:text-7xl">
               Same you. Better fit.
             </h1>
@@ -243,8 +248,11 @@ export default async function HomePage() {
           <h2 className={h2}>Find the fit. Tailor the resume. Honest all the way.</h2>
           <ol className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, i) => (
-              <li key={step.title} className={`${card} flex flex-col gap-2.5`}>
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sage font-bold text-text">{i + 1}</span>
+              <li key={step.title} className={`${card} flex flex-col gap-2.5 border border-dashed border-text/20`}>
+                <div className="flex items-end justify-between">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">Step {String(i + 1).padStart(2, "0")}</span>
+                  <StepArt step={i} />
+                </div>
                 <h3 className="text-xl font-bold text-text">{step.title}</h3>
                 <p className="leading-relaxed text-text-secondary">{step.body}</p>
               </li>
@@ -425,14 +433,38 @@ function JobWords({ text, words }: { text: string; words: string[] }) {
 
 // One bullet from the example below (src/components/site/landing-example.ts), shown the way
 // a tailor reads: before, after, why, the facts it kept and the skill it refused to add.
+function StepArt({ step }: { step: number }) {
+  const cls = "h-20 w-16 text-text-secondary"
+  if (step === 0) return <DressForm className={cls} />
+  if (step === 1) return <MiniTape />
+  return <Garment bagged={step === 3} className={cls} />
+}
+
+// A short tape measure with the match marker on it: "how well you fit".
+function MiniTape() {
+  return (
+    <svg viewBox="0 0 84 104" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-20 w-16 text-text-secondary" aria-hidden>
+      <rect x="6" y="38" width="72" height="28" rx="3" fill="rgb(var(--sage))" />
+      <path d="M14 38v10M22 38v6M30 38v10M38 38v6M46 38v10M54 38v6M62 38v10M70 38v6" />
+      <path d="M52 30l4 8h-8z" fill="rgb(var(--accent))" stroke="rgb(var(--accent))" />
+    </svg>
+  )
+}
+
 function HeroReceipt() {
   const b = EX.bullets[0]
   return (
     // The border is `stitchedEdge` from ui/tailor, written out: that file is a client module,
     // so a server page can't read its constants.
-    <figure className="flex flex-col gap-5 rounded-panel border-2 border-dashed border-text/20 bg-surface p-6 shadow-float sm:p-8">
+    <div className="relative">
+      <div className="absolute -top-3.5 left-6 z-10 flex items-center gap-2 rounded-md border border-[#2b2a25]/25 bg-[#f3ead0] px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#1d1b16] shadow-sm">
+        <span aria-hidden className="h-2 w-2 rounded-full border border-[#6b3b1f] bg-bg" />
+        TICKET <span className="text-[#b3341f]">No. 0142</span>
+      </div>
+    <figure className="flex flex-col gap-5 rounded-panel border-2 border-dashed border-text/20 bg-surface p-6 pt-8 shadow-float sm:p-8 sm:pt-10">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <DressForm className="hidden h-16 w-12 shrink-0 text-text-secondary sm:block" />
+        <div className="mr-auto">
           <p className="font-serif text-2xl font-semibold text-text">Operations Coordinator</p>
           <p className="mt-1 text-sm text-text-muted">Tailoring a restaurant manager&apos;s resume</p>
         </div>
@@ -484,7 +516,8 @@ function HeroReceipt() {
           The job wants <strong className="font-semibold">{EX.notAdded[0]}</strong>. It isn&apos;t in the resume, so we didn&apos;t add it.
         </span>
       </p>
-      <figcaption className="text-xs text-text-muted">Example</figcaption>
+      <figcaption className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">Example</figcaption>
     </figure>
+    </div>
   )
 }

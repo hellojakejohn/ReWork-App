@@ -19,6 +19,23 @@ const MAX_TITLE = 48
 // Postings that aren't one real job: talent pools, internal-only, "general application".
 const PLACEHOLDER = /^(internal|general|open|talent|future|interest|join|submit|apply)\b|talent (pool|community|network)|general application|open application|expression of interest/i
 
+// Public-sector employers (federal agencies, courts, military commands). The ticker is the
+// first thing a visitor reads, and a run of these made the site look like a government board.
+const PUBLIC_SECTOR =
+  /\b(u\.?s\.? |united states|department of|bureau of|federal|air force|navy|naval|army|marine corps|coast guard|national guard|command|district (of columbia )?court|courts?\b|county of|city of|state of|administration|agency|veterans|homeland|defense|intelligence|headquarters services|wildlife|prisons?)/i
+
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'at', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
+
+/** ALL CAPS postings become Title Case; anything already mixed case is left alone. */
+export function tickerCase(text: string): string {
+  if (!/[A-Z]/.test(text) || /[a-z]/.test(text)) return text
+  return text
+    .toLowerCase()
+    .split(' ')
+    .map((w, i) => (i > 0 && SMALL_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ')
+}
+
 /** Short, single-line titles: drops req numbers and trailing location bits. */
 export function tickerTitle(title: string): string | null {
   const clean = title
@@ -36,11 +53,13 @@ export function pickTicker(rows: { title: string; company: string }[], limit: nu
   const seen = new Set<string>()
   const out: TickerJob[] = []
   for (const row of rows) {
-    const company = row.company.trim()
+    const company = tickerCase(row.company.trim())
+    if (PUBLIC_SECTOR.test(company)) continue
     const key = company.toLowerCase()
     if (!company || seen.has(key)) continue
-    const title = tickerTitle(row.title)
-    if (!title) continue
+    const raw = tickerTitle(row.title)
+    if (!raw) continue
+    const title = tickerCase(raw)
     seen.add(key)
     out.push({ title, company })
     if (out.length >= limit) break
