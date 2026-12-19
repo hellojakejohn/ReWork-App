@@ -26,6 +26,31 @@ export async function GET(
   return NextResponse.json({ success: true, application: toApplicationDetail(application) })
 }
 
+// POST { reviewed: true }: the person has seen this result (stamps TailorReport.reviewedAt once;
+// the Home racks stop pinning its changes). Lives in the suggestions JSON, so no migration.
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getServerSession(authOptions)
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  const { id } = await params
+  const body = await request.json().catch(() => null)
+  if (body?.reviewed !== true) return NextResponse.json({ error: 'reviewed: true is required' }, { status: 400 })
+  const application = await prisma.jobApplication.findFirst({ where: { id, userId: session.user.id }, select: { id: true, suggestions: true } })
+  if (!application) return NextResponse.json({ error: 'Application not found' }, { status: 404 })
+  const report = (application.suggestions ?? {}) as unknown as TailorReport
+  if (!report.reviewedAt) {
+    await prisma.jobApplication.update({
+      where: { id: application.id },
+      data: { suggestions: { ...report, reviewedAt: new Date().toISOString() } as unknown as Prisma.InputJsonValue },
+    })
+  }
+  return NextResponse.json({ success: true })
+}
+
 // PATCH { changeId, status: 'accepted' | 'reverted' }: Accept/Revert one bullet change.
 // Updates the saved tailored resume so the PDF download matches what the user chose, and
 // re-scores keyword coverage for it.

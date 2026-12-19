@@ -16,7 +16,7 @@ import { dueLine, followUpDue } from "@/lib/follow-up"
 import { FollowUpDialog } from "@/components/tracker/follow-up-dialog"
 import { loadFeed, loadTracker, renameMaster, updateTracked, type FeedDTO, type ApplicationSummaryDTO, type JobDraft, type MasterResumeDTO, type Quota, type TrackerCardDTO } from "./api"
 import { LEVEL_LABEL, isLevel } from "@/lib/feed/fitting-shared"
-import { sortRacks, ticketNumbers, wornLog } from "@/lib/shop-floor"
+import { pickupNote, sortRacks, ticketNumbers, wornLog } from "@/lib/shop-floor"
 import { Card } from "./ui"
 import { MatchesPanel } from "./matches-panel"
 import { DressForm, Hung, Rail, ShopLabel, WornLog, manila, pegboard } from "./shop-floor"
@@ -134,7 +134,7 @@ export function HomeCard({
     : null
   const openTicket = (id: string) => void onOpenApplication(id)
   const hangable = (a: TrackerCardDTO, note: string, bagged: boolean) => (
-    <Hung key={a.id} ticket={tickets.get(a.id) ?? "SAVED"} company={a.company} note={note} bagged={bagged} onClick={() => openTicket(a.id)} />
+    <Hung key={a.id} ticket={tickets.get(a.id) ?? "SAVED"} company={a.company} note={note} bagged={bagged} pins={Math.min(a.toReview ?? 0, 3)} onClick={() => openTicket(a.id)} />
   )
   // A saved job has no resume yet: opening it starts the tailor (the same link the tracker uses).
   const fitSaved = (a: TrackerCardDTO) => {
@@ -241,7 +241,7 @@ export function HomeCard({
               <div className="rounded-card border border-border p-4">
                 <p className="font-serif text-lg font-medium text-text">Pickup rack <span className="ml-1 text-sm text-text-muted">pressed &amp; ready &middot; {racks.pickup.length}</span></p>
                 <Rail empty="Tailor one and it hangs here, ready to download.">
-                  {racks.pickup.slice(0, 3).map((a) => hangable(a, a.fitAfter !== null ? `${a.fitAfter}% fit \u00b7 ${a.downloaded ? "downloaded" : "ready"}` : a.downloaded ? "Downloaded" : "Ready", true))}
+                  {racks.pickup.slice(0, 3).map((a) => hangable(a, pickupNote(a), true))}
                 </Rail>
               </div>
             </div>
