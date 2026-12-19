@@ -20,6 +20,7 @@ import { JobsTicker } from "@/components/site/jobs-ticker"
 import { TapeMeasure } from "@/components/ui/tailor"
 import { AUDIENCES } from "@/lib/audiences"
 import { DressForm, Garment } from "@/components/flow/shop-floor"
+import { GarmentArt, type GarmentKind } from "@/components/site/garments"
 
 // The jobs ticker reads the database; rebuild the page at most once an hour.
 export const revalidate = 3600
@@ -33,6 +34,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { ...OG_DEFAULTS, title: TITLE, description: DESCRIPTION, url: "/" },
   twitter: { ...TWITTER_DEFAULTS, title: TITLE, description: DESCRIPTION },
+}
+
+const AUDIENCE_PIECE: Record<string, GarmentKind> = {
+  "new-grads": "gown",
+  "career-changers": "halfway",
+  tech: "hoodie",
+  "hourly-to-salaried": "apronshirt",
 }
 
 const STEPS = [
@@ -267,8 +275,9 @@ export default async function HomePage() {
           <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {AUDIENCES.map((a) => (
               <li key={a.slug}>
-                <Link href={`/for/${a.slug}`} className={`${card} group flex h-full flex-col gap-2 border border-transparent hover:border-border`}>
-                  <h3 className="text-lg font-bold text-text">{a.label}</h3>
+                <Link href={`/for/${a.slug}`} className={`${card} group relative flex h-full flex-col gap-2 border border-transparent hover:border-border`}>
+                  {AUDIENCE_PIECE[a.slug] && <GarmentArt kind={AUDIENCE_PIECE[a.slug]} hanger={false} className="pointer-events-none absolute right-3 top-3 h-[84px] w-[68px] text-text-muted/70" />}
+                  <h3 className="pr-20 text-lg font-bold text-text">{a.label}</h3>
                   <p className="text-sm leading-relaxed text-text-secondary">{a.hook}</p>
                   <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-accent-strong group-hover:underline">
                     See how <ArrowRight className="h-4 w-4" />
