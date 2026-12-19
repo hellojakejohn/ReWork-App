@@ -165,16 +165,18 @@ export function MeasuringMoment({ facts, stages, stage }: { facts: { label: stri
 /** The customer card the fitting writes on, one measurement per step, the current one "being written". */
 export function CustomerCard({ rows }: { rows: { label: string; value: string; active: boolean }[] }) {
   return (
-    <dl className={cn("rounded-md px-3.5 py-3 text-sm", manila)} aria-label="Your measurements so far">
-      <dt className="mb-1 font-mono text-[10px] font-semibold tracking-[0.16em] text-text-secondary">CUSTOMER CARD</dt>
-      {rows.map((r) => (
-        <div key={r.label} className={cn("flex items-baseline justify-between gap-4 border-b border-dotted border-text/20 py-1 last:border-0", r.active && "font-semibold")}>
-          <dt className="shrink-0 text-xs text-text-muted">{r.label}</dt>
-          <dd className={cn("min-w-0 truncate text-right text-text", !r.value && "text-text-muted")}>
-            {r.value || (r.active ? "writing..." : "...")}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className={cn("rounded-md px-3.5 py-3 text-sm", manila)} role="group" aria-label="Your measurements so far">
+      <p className="mb-1 font-mono text-[10px] font-semibold tracking-[0.16em] text-text-secondary">CUSTOMER CARD</p>
+      <dl>
+        {rows.map((r) => (
+          <div key={r.label} className={cn("flex items-baseline justify-between gap-4 border-b border-dotted border-text/20 py-1 last:border-0", r.active && "font-semibold")}>
+            <dt className="shrink-0 text-xs text-text-muted">{r.label}</dt>
+            <dd className={cn("min-w-0 truncate text-right text-text", !r.value && "text-text-muted")}>
+              {r.value || (r.active ? "writing..." : "...")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
