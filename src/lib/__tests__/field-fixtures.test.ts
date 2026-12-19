@@ -54,3 +54,12 @@ describe.each(CASES)('field fixture: $field', (c) => {
     for (const k of c.missing ?? []) expect(cov.missing, k).toContain(k)
   })
 })
+
+import { savedResumeText } from '@/lib/public-fit'
+describe('savedResumeText', () => {
+  it('reads the uploaded text kept on the resume row', () => {
+    expect(savedResumeText({ rawText: 'Jane Doe\nRN', parse: {}, metadata: {} })).toBe('Jane Doe\nRN')
+    expect(savedResumeText(null)).toBe('')
+    expect(savedResumeText({ parse: {} })).toBe('')
+  })
+})
