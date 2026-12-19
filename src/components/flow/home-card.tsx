@@ -225,7 +225,7 @@ export function HomeCard({
         )}
 
         <section className="space-y-3">
-          <ShopLabel right={<span className="font-mono text-[11px] text-text-faint">{applications.length} TAILORED</span>}>The racks</ShopLabel>
+          <ShopLabel right={<span className="font-mono text-[11px] text-text-muted">{applications.length} TAILORED</span>}>The racks</ShopLabel>
           {applications.length === 0 ? (
             <p className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">Your first tailored resume will hang here with its own ticket number. Pick a match above to start.</p>
           ) : (
@@ -392,7 +392,7 @@ function ResumeTile({
       <button onClick={onOpen} className="mt-3 flex flex-1 flex-col items-start text-left after:absolute after:inset-0 after:rounded-card after:content-['']">
         <span className="line-clamp-2 text-sm font-medium text-text">{s.headline || s.name || "Resume"}</span>
         {s.topSkills.length > 0 && <span className="mt-1 line-clamp-2 text-xs text-text-muted">{s.topSkills.slice(0, 3).join(" · ")}</span>}
-        <span className="mt-auto pt-2 text-xs text-text-faint">{active ? "In use · tap to open" : `Tap to use · updated ${new Date(master.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}</span>
+        <span className="mt-auto pt-2 text-xs text-text-muted">{active ? "In use · tap to open" : `Tap to use · updated ${new Date(master.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}</span>
       </button>
     </div>
   )
