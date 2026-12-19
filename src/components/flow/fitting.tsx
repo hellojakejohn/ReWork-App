@@ -14,7 +14,7 @@ import { LEVELS, LEVEL_LABEL, levelChoices, type Level } from "@/lib/feed/fittin
 import { capture } from "@/lib/client-track"
 import { logFitting, type Workplace } from "./api"
 import { ErrorNote, inputClass } from "./ui"
-import { MeasuringMoment } from "./shop-floor"
+import { CustomerCard, MeasuringMoment } from "./shop-floor"
 
 export const WORKPLACE_OPTIONS: { id: Workplace; label: string }[] = [
   { id: "both", label: "Remote or near me" },
@@ -175,6 +175,15 @@ export function Fitting({
           </li>
         ))}
       </ol>
+
+      <CustomerCard
+        rows={[
+          { label: "Role", value: titles.slice(0, 2).join(", "), active: id === "titles" },
+          { label: "Level", value: step > 0 || existing ? levels.map((l) => LEVEL_LABEL[l]).join(", ") : "", active: id === "level" },
+          { label: "Where", value: step > 1 || existing ? (workplace === "remote" || !home ? "Remote" : workplace === "near" ? `Near ${home}` : `Remote + near ${home}`) : "", active: id === "place" },
+          { label: "Skip", value: step > 2 || existing ? exclude.slice(0, 3).join(", ") || "nothing" : "", active: id === "skip" },
+        ]}
+      />
 
       {id === "titles" && (
         <div className="space-y-2">
