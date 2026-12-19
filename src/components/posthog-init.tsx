@@ -29,6 +29,9 @@ export function PostHogInit() {
       person_profiles: "identified_only",
       capture_pageview: "history_change",
       autocapture: true,
+      // Click events would otherwise carry the clicked element's text, and bullets and summaries on
+      // screen are resume text. Funnels keep the click, the element type and the page.
+      mask_all_text: true,
       disable_session_recording: false,
       session_recording: { maskAllInputs: true, maskTextSelector: "*" },
     })
