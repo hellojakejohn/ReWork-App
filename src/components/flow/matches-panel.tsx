@@ -182,6 +182,67 @@ const FIT_TITLE = {
   Stretch: "Stretch: a different role or level, or a lot of skills your resume doesn't show yet",
 } as const
 
+/** One match as a pinned "occasion" on the Home board: the job, a tape for the fit, one button. */
+function OccasionCard({ m, i, opening, gift, giftPending, onTailor }: { m: FeedMatchDTO; i: number; opening: string | null; gift: boolean; giftPending: boolean; onTailor: () => void }) {
+  const strong = m.fit ? m.fit === "Strong" : m.score >= 80
+  const posted = matchAgeNote(m.job.postedAt)
+  return (
+    <li
+      className="relative flex flex-col rounded-sm border border-border bg-surface px-3.5 pb-3 pt-5 shadow-[0_6px_10px_-6px_rgb(var(--shadow)/0.3)] motion-safe:animate-rise-in"
+      style={{ animationDelay: `${Math.min(i, 10) * 70}ms`, transform: `rotate(${[-0.7, 0.6, -0.3][i % 3]}deg)` }}
+    >
+      <span className={cn("absolute -top-1.5 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full shadow", strong ? "bg-accent" : "bg-warn")} aria-hidden />
+      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+        {m.isNew ? "New today" : posted ? posted : "Open now"}
+      </p>
+      <p className="mt-1 line-clamp-2 font-semibold leading-snug text-text">
+        {/^https:\/\//.test(m.job.url) ? (
+          <a href={m.job.url} target="_blank" rel="noopener noreferrer" title="Open the original posting" className="underline-offset-2 hover:underline">
+            {m.job.title}
+          </a>
+        ) : (
+          m.job.title
+        )}
+      </p>
+      <p className="mt-0.5 truncate text-xs text-text-muted">
+        <span className="font-medium text-text-secondary">{m.job.company}</span>
+        {m.job.location ? ` \u00b7 ${m.job.location.length > 28 ? `${m.job.location.slice(0, 25)}...` : m.job.location}` : ""}
+      </p>
+      {m.job.payLabel && <p className="mt-0.5 truncate text-xs text-text-muted">{m.job.payLabel}</p>}
+      <TapeMeasure value={m.score} reach={m.reach >= m.score + FIT_LIFT_MIN ? m.reach : undefined} size="sm" className="mt-3" />
+      <p className="mt-1 text-[11px] text-text-muted">
+        {m.reach >= m.score + FIT_LIFT_MIN ? `Fits now. Tailored takes it to ${m.reach}%.` : "How it fits now."}
+      </p>
+      <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+        <span title={m.fit ? FIT_TITLE[m.fit] : undefined}>
+          <span className={cn("font-serif text-3xl font-semibold tabular-nums leading-none", strong ? "text-success" : "text-text")}>
+            <CountUp to={m.score} />
+            <span className="text-base">%</span>
+          </span>
+          {m.fit && <span className="ml-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">{m.fit}</span>}
+        </span>
+        <Button size="sm" variant="inverse" onClick={onTailor} loading={opening === m.id} disabled={!!opening}>
+          {m.applicationId ? "Fit again" : "Fit it"}
+        </Button>
+      </div>
+      {gift && m.applicationId && (
+        <a
+          href={`/dashboard?application=${encodeURIComponent(m.applicationId)}`}
+          onClick={() => void fetch(`/api/feed/matches/${m.id}`, { method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "auto_tailor_opened" }) })}
+          className="mt-3 flex items-center gap-2 rounded-card bg-success-tint px-2.5 py-2 text-xs font-medium text-text hover:underline"
+        >
+          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden /> We tailored your resume for this one, see it
+        </a>
+      )}
+      {giftPending && (
+        <p className="mt-3 flex items-center gap-2 text-xs text-text-muted" role="status">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Tailoring your resume for this one...
+        </p>
+      )}
+    </li>
+  )
+}
+
 export function MatchesPanel({
   resumeId,
   home,
@@ -379,7 +440,7 @@ export function MatchesPanel({
     <section className="space-y-3" aria-label="Top matches for you">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-text">Top matches for you</h3>
+          <h3 className={compact ? "font-serif text-xl font-medium text-text" : "font-semibold text-text"}>{compact ? "Occasions board" : "Top matches for you"}</h3>
           <p className="truncate text-xs text-text-muted">{looking}{!compact && feed.matchedAt ? ` · checked ${ago(feed.matchedAt)}` : ""}</p>
         </div>
         {!compact && (
@@ -504,6 +565,21 @@ export function MatchesPanel({
               </Button>
             </div>
           )}
+        {compact ? (
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {shown.map((m, i) => (
+              <OccasionCard
+                key={m.id}
+                m={m}
+                i={i}
+                opening={opening}
+                gift={giftMatchId === m.id && !!m.applicationId}
+                giftPending={giftPending && feed.autoTailor?.matchId === m.id}
+                onTailor={() => void pick(m)}
+              />
+            ))}
+          </ul>
+        ) : (
         <ul className="space-y-2">
           {shown.map((m, i) => (
             <li
@@ -612,6 +688,7 @@ export function MatchesPanel({
             </li>
           ))}
         </ul>
+        )}
         </>
       )}
 
