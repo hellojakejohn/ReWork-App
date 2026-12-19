@@ -171,6 +171,11 @@
   background-repeat: no-repeat;
   background-position: top left, top left;
 }
+/* The measuring tape sweeping down the dress form while matches are searched. */
+@keyframes shop-scan { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(150px); opacity: 0; } }
+.shop-scan { animation: shop-scan 2.6s ease-in-out infinite; }
+@keyframes shop-chip { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.shop-chip { animation: shop-chip 0.4s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes fit-stitch { to { stroke-dashoffset: -28; } }
 .fit-stitch { animation: fit-stitch 0.8s linear infinite; }
 /* Tailoring: the needle runs along the seam and thread is left behind it. */

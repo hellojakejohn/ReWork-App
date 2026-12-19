@@ -131,3 +131,33 @@ export function WornLog({ rows, tickets, onOpen }: { rows: WornRow[]; tickets: M
     </ul>
   )
 }
+
+/**
+ * The first-search wait: the dress form is measured while the boards are searched. Chips
+ * appear as the search moves through its stages, so the minute shows real progress, not a
+ * spinner. `facts` are what we are measuring (role, level, place); `stage` is the search stage id.
+ */
+export function MeasuringMoment({ facts, stages, stage }: { facts: { label: string; value: string }[]; stages: { id: string; label: string }[]; stage: string | null }) {
+  const at = Math.max(0, stages.findIndex((s) => s.id === stage))
+  const shown = facts.filter((f) => f.value).slice(0, Math.min(facts.length, at + 2))
+  return (
+    <div className="flex items-center gap-5 rounded-card border border-border bg-surface-raised p-4" role="status" aria-live="polite">
+      <div className="relative shrink-0 overflow-hidden">
+        <DressForm className="h-40 w-32 text-text-secondary" />
+        <span className="shop-scan pointer-events-none absolute left-2 right-2 top-8 h-2.5 rounded-sm border border-text/20 bg-[rgb(var(--tape))]" aria-hidden />
+      </div>
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">Taking your measurements</p>
+        <ul className="space-y-1.5">
+          {shown.map((f) => (
+            <li key={f.label} className="shop-chip flex items-baseline gap-2 text-sm">
+              <span className="w-12 shrink-0 text-xs text-text-muted">{f.label}</span>
+              <span className="truncate font-medium text-text">{f.value}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-text-secondary">{stages[at]?.label ?? "Looking for jobs that fit"}</p>
+      </div>
+    </div>
+  )
+}

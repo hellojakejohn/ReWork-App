@@ -13,7 +13,8 @@ import { usState } from "@/lib/feed/prefilter"
 import { LEVELS, LEVEL_LABEL, levelChoices, type Level } from "@/lib/feed/fitting-shared"
 import { capture } from "@/lib/client-track"
 import { logFitting, type Workplace } from "./api"
-import { ErrorNote, StageList, inputClass } from "./ui"
+import { ErrorNote, inputClass } from "./ui"
+import { MeasuringMoment } from "./shop-floor"
 
 export const WORKPLACE_OPTIONS: { id: Workplace; label: string }[] = [
   { id: "both", label: "Remote or near me" },
@@ -256,7 +257,15 @@ export function Fitting({
       </div>
       {running && (
         <div className="space-y-2">
-          <StageList stages={stages} current={stage} />
+          <MeasuringMoment
+            facts={[
+              { label: "Role", value: titles.slice(0, 2).join(", ") },
+              { label: "Level", value: levels.map((l) => LEVEL_LABEL[l]).join(", ") },
+              { label: "Where", value: workplace === "remote" || !home ? "Remote" : workplace === "near" ? `Near ${home}` : `Remote + near ${home}` },
+            ]}
+            stages={stages}
+            stage={stage}
+          />
           <p className="text-xs text-text-muted">Thousands of open jobs. This takes under a minute.</p>
         </div>
       )}
