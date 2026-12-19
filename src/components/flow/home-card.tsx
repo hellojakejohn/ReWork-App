@@ -1,21 +1,25 @@
 "use client"
 
 // Home: where returning users land and where "Done" on the Result card goes. One look at
-// the resume in use, the recent jobs (with their tracker status) and the next action.
+// the resume on the dress form, matches as occasions, tailored resumes on racks, and a
+// "Worn to" log of where they went (src/components/flow/shop-floor.tsx, src/lib/shop-floor.ts).
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { ArrowRight, Check, KanbanSquare, Mail, Pencil, Plus } from "lucide-react"
+import { ArrowRight, Check, KanbanSquare, Mail, Pencil, Plus, Ruler } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { TRACKER_COLUMNS, columnOf, trackerStats, type TrackerColumn } from "@/lib/tracker"
+import { trackerStats } from "@/lib/tracker"
 import { summarizeResume } from "@/lib/master-resume"
 import { dueLine, followUpDue } from "@/lib/follow-up"
 import { FollowUpDialog } from "@/components/tracker/follow-up-dialog"
-import { loadTracker, renameMaster, updateTracked, type ApplicationSummaryDTO, type JobDraft, type MasterResumeDTO, type Quota, type TrackerCardDTO } from "./api"
+import { loadFeed, loadTracker, renameMaster, updateTracked, type FeedDTO, type ApplicationSummaryDTO, type JobDraft, type MasterResumeDTO, type Quota, type TrackerCardDTO } from "./api"
+import { LEVEL_LABEL, isLevel } from "@/lib/feed/fitting-shared"
+import { sortRacks, ticketNumbers, wornLog } from "@/lib/shop-floor"
 import { Card } from "./ui"
 import { MatchesPanel } from "./matches-panel"
+import { DressForm, Hung, Rail, ShopLabel, WornLog, manila, pegboard } from "./shop-floor"
 
 const RECENT = 5
 
@@ -52,6 +56,7 @@ export function HomeCard({
   const firstName = session?.user?.name?.trim().split(/\s+/)[0] ?? ""
   const [tracked, setTracked] = useState<TrackerCardDTO[] | null>(null)
   const [marking, setMarking] = useState<string | null>(null)
+  const [feed, setFeed] = useState<FeedDTO | null>(null)
 
   // Fresh tracker numbers every time Home is shown (a tailor or a tracker move may have happened).
   useEffect(() => {
@@ -65,8 +70,19 @@ export function HomeCard({
     }
   }, [isActiveStep])
 
+  // The measurements card on the dress form: the answers from the fitting step.
+  useEffect(() => {
+    if (!active || !isActiveStep) return
+    let live = true
+    void loadFeed(active.id).then((r) => {
+      if (live) setFeed(r.ok ? r : null)
+    })
+    return () => {
+      live = false
+    }
+  }, [active, isActiveStep])
+
   const stats = useMemo(() => (tracked ? trackerStats(tracked) : null), [tracked])
-  const byId = useMemo(() => new Map((tracked ?? []).map((t) => [t.id, t])), [tracked])
   // Jobs due a check-in email, longest-waiting first.
   const followUps = useMemo(
     () =>
@@ -76,8 +92,11 @@ export function HomeCard({
         .sort((a, b) => b.due.days - a.due.days),
     [tracked]
   )
+  const racks = useMemo(() => sortRacks(tracked ?? []), [tracked])
+  const tickets = useMemo(() => ticketNumbers(tracked ?? applications), [tracked, applications])
+  const worn = useMemo(() => wornLog(tracked ?? []), [tracked])
   const [writing, setWriting] = useState<TrackerCardDTO | null>(null)
-  const recent = applications.slice(0, RECENT)
+  const summary = active ? summarizeResume(active.resume) : { name: "", headline: "" }
   const shown = masters.filter((m) => !m.hidden || m.id === active?.id)
 
   const snooze = async (id: string, followUpAt: string) => {
@@ -104,45 +123,88 @@ export function HomeCard({
 
   const tailorsLeft = quota && quota.limit !== null ? `${quota.remaining} of ${quota.limit} free tailors left this month` : null
 
+  const meas = feed?.prefs
+    ? {
+        role: feed.prefs.targetTitles.slice(0, 2).join(", ") || summary.headline || "-",
+        level: (feed.fitting?.levels ?? []).filter(isLevel).map((l) => LEVEL_LABEL[l]).join(", ") || "-",
+        where: feed.prefs.workplace === "remote" ? "Remote" : feed.prefs.workplace === "near" ? "Near home" : "Remote + near home",
+        skip: feed.filters?.exclude.slice(0, 3).join(", ") || "-",
+      }
+    : null
+  const openTicket = (id: string) => void onOpenApplication(id)
+  const hangable = (a: TrackerCardDTO, note: string, bagged: boolean, pins = 0) => (
+    <Hung key={a.id} ticket={tickets.get(a.id) ?? ""} company={a.company} note={note} bagged={bagged} pins={pins} onClick={() => openTicket(a.id)} />
+  )
+
   return (
-    <Card>
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 sm:p-8">
-        <div className="space-y-2">
-          <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight text-text sm:text-4xl">
-            Welcome back{firstName ? `, ${firstName}` : ""}.
-          </h2>
-          <p className="text-sm text-text-muted">
-            Pick a job that fits you, or paste one you found, and get a tailored resume in about a minute.{tailorsLeft ? ` ${tailorsLeft}.` : ""}
-          </p>
+    <Card wide>
+      <div className="min-h-0 flex-1 space-y-8 overflow-y-auto p-5 sm:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">The shop floor</p>
+            <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight text-text sm:text-4xl">
+              Welcome back{firstName ? `, ${firstName}` : ""}.
+            </h2>
+            <p className="max-w-xl text-sm text-text-muted">
+              Pick a job that fits you, or paste one you found, and get a tailored resume in about a minute.{tailorsLeft ? ` ${tailorsLeft}.` : ""}
+            </p>
+          </div>
+          <Button className="h-12 text-base" onClick={onNewJob}>
+            Find a job to tailor for <ArrowRight className="h-4 w-4" />
+          </Button>
         </div>
 
-        <Button className="h-12 w-full text-base" onClick={onNewJob}>
-          Find a job to tailor for <ArrowRight className="h-4 w-4" />
-        </Button>
-
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <Stat label="Tailored" value={applications.length} />
-          <Stat label="Applied this week" value={stats?.appliedThisWeek} />
-          <Stat label="Interviews" value={stats?.interviews} />
-        </div>
-
-        {active && isActiveStep && <MatchesPanel compact resumeId={active.id} home={active.resume.contact.location} onPick={onPickMatch} onUpgrade={onUpgrade} onSeeAll={onNewJob} />}
+        <section className="space-y-3">
+          <ShopLabel>Your fit &amp; what&apos;s coming up</ShopLabel>
+          <div className="grid gap-5 lg:grid-cols-[17rem_1fr]">
+            <div className="rounded-card border border-border bg-surface-raised p-4 text-center">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">On the form</p>
+              <p className="mt-1 truncate font-serif text-lg font-medium text-text">{summary.name || "Your resume"}{summary.headline ? ` \u00b7 ${summary.headline}` : ""}</p>
+              <DressForm className="mx-auto mt-2 h-44 w-36 text-text-secondary" />
+              <dl className={cn("mt-3 space-y-1 rounded-md p-3 text-left text-xs", manila)}>
+                <dt className="font-mono text-[10px] font-semibold tracking-[0.14em] text-text-secondary">MEASUREMENTS</dt>
+                {[
+                  ["Role", meas?.role],
+                  ["Level", meas?.level],
+                  ["Where", meas?.where],
+                  ["Skip", meas?.skip],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3 border-b border-dotted border-text/20 py-0.5 last:border-0">
+                    <dt className="text-text-muted">{k}</dt>
+                    <dd className="truncate text-right font-medium text-text">{v ?? "..."}</dd>
+                  </div>
+                ))}
+                <button onClick={onNewJob} className="mt-1 flex items-center gap-1 text-xs font-semibold text-text underline-offset-2 hover:underline">
+                  <Ruler className="h-3 w-3" aria-hidden /> Re-measure
+                </button>
+              </dl>
+              <button onClick={() => onOpenResume(active?.id ?? "")} disabled={!active} className="mt-3 text-xs font-semibold text-text-secondary underline-offset-2 hover:underline">
+                Open this resume
+              </button>
+            </div>
+            <div className={cn(pegboard, "p-4 sm:p-5")}>
+              {active && isActiveStep ? (
+                <MatchesPanel compact resumeId={active.id} home={active.resume.contact.location} onPick={onPickMatch} onUpgrade={onUpgrade} onSeeAll={onNewJob} />
+              ) : null}
+            </div>
+          </div>
+        </section>
 
         {followUps.length > 0 && (
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold text-text">
-              Follow up <span className="ml-1 rounded-full bg-warn-tint px-1.5 text-xs text-text">{followUps.length}</span>
-            </h3>
-            <ul className="divide-y divide-border rounded-card border border-border">
-              {followUps.slice(0, 3).map(({ app, due }) => (
-                <li key={app.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-text">
-                      {app.company} <span className="font-normal text-text-muted">· {app.jobTitle}</span>
-                    </p>
-                    <p className="truncate text-xs text-text-muted">{dueLine(due)}</p>
-                  </div>
-                  <Button size="sm" onClick={() => setWriting(app)}>
+          <section className="space-y-3">
+            <ShopLabel right={<span className="rounded-full bg-warn-tint px-2 text-xs font-semibold text-text">{followUps.length}</span>}>Pinned notes</ShopLabel>
+            <ul className={cn(pegboard, "grid gap-4 p-4 sm:grid-cols-3")}>
+              {followUps.slice(0, 3).map(({ app, due }, i) => (
+                <li
+                  key={app.id}
+                  className={cn("relative rounded-sm bg-warn-tint px-3 pb-3 pt-4 text-sm text-text shadow-[0_5px_8px_-4px_rgb(var(--shadow)/0.3)] motion-safe:rotate-[var(--tilt)]")}
+                  style={{ ["--tilt" as string]: `${[-1, 1.2, -0.6][i % 3]}deg` }}
+                >
+                  <span className={cn("absolute -top-1.5 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full shadow", due.days >= 5 ? "bg-accent" : "bg-warn")} aria-hidden />
+                  <p className="truncate font-semibold">{app.company}</p>
+                  <p className="truncate text-xs text-text-secondary">{app.jobTitle}</p>
+                  <p className="mt-1 text-xs text-text-muted">{dueLine(due)}</p>
+                  <Button size="sm" className="mt-2" onClick={() => setWriting(app)}>
                     <Mail className="h-3 w-3" /> Write it
                   </Button>
                 </li>
@@ -157,9 +219,69 @@ export function HomeCard({
           </section>
         )}
 
-        <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-text">{shown.length > 1 ? "Your resumes" : "Your resume"}</h3>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <section className="space-y-3">
+          <ShopLabel right={<span className="font-mono text-[11px] text-text-faint">{applications.length} TAILORED</span>}>The racks</ShopLabel>
+          {applications.length === 0 ? (
+            <p className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">Your first tailored resume will hang here with its own ticket number. Pick a match above to start.</p>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="rounded-card border border-border p-4">
+                <p className="font-serif text-lg font-medium text-text">Work rack <span className="ml-1 text-sm text-text-muted">being fitted &middot; {racks.work.length}</span></p>
+                <Rail empty="Nothing half-finished.">
+                  {racks.work.slice(0, 3).map((a) => hangable(a, "Not finished yet", false, 1))}
+                </Rail>
+              </div>
+              <div className="rounded-card border border-border p-4">
+                <p className="font-serif text-lg font-medium text-text">Pickup rack <span className="ml-1 text-sm text-text-muted">pressed &amp; ready &middot; {racks.pickup.length}</span></p>
+                <Rail empty="Tailor one and it hangs here, ready to download.">
+                  {racks.pickup.slice(0, 3).map((a) => hangable(a, a.fitAfter !== null ? `${a.fitAfter}% fit \u00b7 ready` : "Ready", true))}
+                </Rail>
+              </div>
+            </div>
+          )}
+          {(racks.work.length > 3 || racks.pickup.length > 3 || applications.length > RECENT) && (
+            <Button variant="text" size="sm" onClick={onOpenRecent}>
+              See all {applications.length}
+            </Button>
+          )}
+        </section>
+
+        <section className="space-y-3">
+          <ShopLabel
+            right={
+              <Link href="/dashboard/tracker" className="flex items-center gap-1.5 text-xs font-semibold text-text-muted hover:text-text">
+                <KanbanSquare className="h-3.5 w-3.5" /> Open tracker
+              </Link>
+            }
+          >
+            Worn to&hellip;
+          </ShopLabel>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            <Stat label="Tailored" value={applications.length} />
+            <Stat label="Applied this week" value={stats?.appliedThisWeek} />
+            <Stat label="Interviews" value={stats?.interviews} />
+            <Stat label="Waiting on you" value={tracked ? racks.pickup.length + racks.work.length : undefined} />
+          </div>
+          <WornLog rows={worn} tickets={tickets} onOpen={openTicket} />
+          {racks.pickup.length > 0 && (
+            <ul className="divide-y divide-border rounded-card border border-border">
+              {racks.pickup.slice(0, 3).map((a) => (
+                <li key={a.id} className="flex items-center gap-2 px-4 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1 truncate text-text">
+                    <b className="font-semibold">{a.company}</b> <span className="text-text-muted">{a.jobTitle}</span>
+                  </span>
+                  <Button variant="secondary" size="sm" loading={marking === a.id} onClick={() => void markApplied(a.id)} title="Move to Applied in your tracker">
+                    {marking !== a.id && <Check className="h-3 w-3" />} I applied
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="space-y-3">
+          <ShopLabel>{shown.length > 1 ? "Your resumes" : "Your resume"}</ShopLabel>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
             {shown.map((m) => (
               <ResumeTile key={m.id} master={m} active={m.id === active?.id} onOpen={() => onOpenResume(m.id)} onRenamed={onRenamed} />
             ))}
@@ -173,54 +295,6 @@ export function HomeCard({
             </button>
           </div>
         </section>
-
-        <section className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-text">Recent jobs</h3>
-            <Link href="/dashboard/tracker" className="flex items-center gap-1.5 text-xs font-semibold text-text-muted hover:text-text">
-              <KanbanSquare className="h-3.5 w-3.5" /> Open tracker
-            </Link>
-          </div>
-          {recent.length === 0 ? (
-            <p className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">Your tailored jobs will show up here.</p>
-          ) : (
-            <ul className="divide-y divide-border rounded-card border border-border">
-              {recent.map((a) => {
-                const card = byId.get(a.id)
-                const column = card ? columnOf(card.status) : undefined
-                return (
-                  <li key={a.id} className="flex items-center gap-2 pr-3">
-                    <button onClick={() => onOpenApplication(a.id)} className="min-w-0 flex-1 rounded-card px-4 py-3 text-left hover:bg-surface-raised">
-                      <p className="truncate text-sm font-medium text-text">{a.jobTitle}</p>
-                      <p className="truncate text-xs text-text-muted">
-                        {a.company}
-                        {a.fitAfter !== null && (
-                          <>
-                            {" · "}
-                            <span className="text-success">{a.fitAfter}%</span> fit
-                          </>
-                        )}
-                        {card?.pay && ` · ${card.pay}`}
-                      </p>
-                    </button>
-                    {column === "saved" ? (
-                      <Button variant="secondary" size="sm" loading={marking === a.id} onClick={() => void markApplied(a.id)} title="Move to Applied in your tracker">
-                        {marking !== a.id && <Check className="h-3 w-3" />} Applied
-                      </Button>
-                    ) : column ? (
-                      <StatusChip column={column} />
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-          {applications.length > RECENT && (
-            <Button variant="text" size="sm" onClick={onOpenRecent}>
-              See all {applications.length}
-            </Button>
-          )}
-        </section>
       </div>
     </Card>
   )
@@ -232,20 +306,6 @@ function Stat({ label, value }: { label: string; value: number | undefined }) {
       <p className="font-serif text-2xl text-text sm:text-3xl">{value ?? "-"}</p>
       <p className="text-xs text-text-muted">{label}</p>
     </div>
-  )
-}
-
-function StatusChip({ column }: { column: TrackerColumn }) {
-  const label = TRACKER_COLUMNS.find((c) => c.id === column)?.label ?? ""
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        column === "interview" || column === "offer" ? "bg-success-tint text-text" : column === "rejected" ? "bg-removed text-text" : "bg-surface-raised text-text-secondary"
-      )}
-    >
-      {label}
-    </span>
   )
 }
 

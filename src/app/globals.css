@@ -29,7 +29,10 @@
     --accent-fg: 255 255 255;
     --accent-strong: 156 47 24;     /* accent text on tints */
     --removed: 251 234 229;         /* left-out claims */
-    --tape: 247 236 196;            /* cloth tape measure (/fit) */
+    --tape: 247 236 196;            /* cloth tape measure (/fit), manila tags */
+    --wood: 201 168 119;            /* garment rail */
+    --wood-deep: 169 134 82;
+    --peg: 239 233 219;             /* pegboard */
     --success: 46 125 79;           /* kept, verified */
     --success-tint: 226 240 230;
     --warn: 135 90 0;               /* needs review (not in BRAND.md: derived ochre) */
@@ -60,6 +63,9 @@
     --accent-strong: 246 184 168;
     --removed: 58 31 24;            /* #3A1F18 */
     --tape: 66 60 38;               /* tape measure, dark */
+    --wood: 107 86 56;
+    --wood-deep: 79 62 39;
+    --peg: 27 44 33;
     --success: 127 209 155;
     --success-tint: 29 54 38;
     --warn: 229 192 123;
