@@ -7,6 +7,7 @@ import { masterToParsed, parsedToMaster } from '@/lib/master-resume'
 import { toMasterDTO } from '@/lib/master-dto'
 import { recruiterText } from '@/lib/recruiter-text'
 import { INPUT_LIMITS } from '@/lib/plans'
+import { scrubDeletedResume } from '@/lib/resume-scrub'
 
 async function findOwned(resumeId: string, userId: string) {
   return prisma.resume.findFirst({ where: { id: resumeId, userId, isActive: true } })
@@ -118,7 +119,9 @@ export async function DELETE(
   if (!existing) {
     return NextResponse.json({ error: 'Resume not found' }, { status: 404 })
   }
-  // Soft delete: tailored resumes made from it stay readable.
+  // Soft delete: tailored resumes made from it stay readable. The uploaded file and raw
+  // extracted text are removed now (src/lib/resume-scrub.ts).
   await prisma.resume.update({ where: { id: existing.id }, data: { isActive: false } })
+  await scrubDeletedResume(existing).catch((e) => console.error('[resume-scrub] failed:', (e as Error)?.message))
   return NextResponse.json({ success: true })
 }
