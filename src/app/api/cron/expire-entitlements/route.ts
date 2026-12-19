@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cronAuthorized } from '@/lib/cron-auth'
 import { expireEntitlements } from '@/lib/entitlements'
+import { purgeExpiredAuthRows } from '@/lib/housekeeping'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,9 @@ export async function GET(req: Request) {
   }
   try {
     const result = await expireEntitlements()
-    return NextResponse.json({ ok: true, ...result, at: new Date().toISOString() })
+    // Bookkeeping that must not fail the entitlement run.
+    const purged = await purgeExpiredAuthRows().catch((e) => ({ error: String(e) }))
+    return NextResponse.json({ ok: true, ...result, purged, at: new Date().toISOString() })
   } catch (e) {
     return NextResponse.json({ ok: false, error: String(e) }, { status: 500 })
   }
