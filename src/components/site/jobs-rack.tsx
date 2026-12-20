@@ -193,7 +193,7 @@ export function JobsRack({ jobs }: { jobs: TickerJob[] }) {
   if (still) {
     return (
       <div className="relative pb-2">
-        <ul className="flex gap-[22px] overflow-x-auto px-4 pb-3" aria-label="Open jobs right now">
+        <ul className="-mt-[5px] flex gap-[22px] overflow-x-auto px-4 pb-3" aria-label="Open jobs right now">
           {jobs.map((job, i) => (
             <li key={i} className="relative h-[194px] shrink-0" style={{ width: ITEM_W }}>
               <Hang job={job} i={i} n={i + 1} />
@@ -207,9 +207,9 @@ export function JobsRack({ jobs }: { jobs: TickerJob[] }) {
 
   return (
     <div>
-    <div ref={root} className="relative h-[194px] cursor-grab touch-pan-y select-none overflow-hidden [perspective:900px] [transform-style:preserve-3d] active:cursor-grabbing" aria-label="Open jobs right now" role="group">
+    <div ref={root} className="relative h-[190px] cursor-grab touch-pan-y select-none overflow-hidden [perspective:900px] [transform-style:preserve-3d] active:cursor-grabbing" aria-label="Open jobs right now" role="group">
       <Rail />
-      <ul className="absolute inset-x-0 top-[1px] h-[194px]" style={{ transformStyle: "preserve-3d" }}>
+      <ul className="absolute inset-x-0 top-[-5px] h-[194px]" style={{ transformStyle: "preserve-3d" }}>
         {items.map((job, i) => {
           const dupe = i >= jobs.length
           return (
@@ -265,7 +265,7 @@ function Pedal({ onHold }: { onHold: (on: boolean) => void }) {
 /** The rail the garments hang from: a bar with a drive wheel at each end where the line turns. */
 function Rail() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-3 top-0 z-10 h-[14px]">
+    <div aria-hidden className="pointer-events-none absolute inset-x-3 top-0 h-[14px]">
       <div className="absolute inset-x-3 top-[3px] h-[6px] rounded-full shadow-[0_2px_3px_rgb(var(--shadow)/0.35)]" style={{ background: "linear-gradient(rgb(var(--wood)), rgb(var(--wood-deep)))" }} />
       <span className="absolute left-0 top-0 h-[14px] w-[14px] rounded-full border-2 border-text/40 bg-bg" />
       <span className="absolute right-0 top-0 h-[14px] w-[14px] rounded-full border-2 border-text/40 bg-bg" />
