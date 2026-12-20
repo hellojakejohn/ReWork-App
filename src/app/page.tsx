@@ -256,8 +256,8 @@ export default async function HomePage() {
           <ol className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, i) => (
               <li key={step.title} className={`${card} flex flex-col gap-2.5 border border-dashed border-text/20`}>
-                <div className="flex items-end justify-between">
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">Step {String(i + 1).padStart(2, "0")}</span>
+                <div className="flex items-start justify-between">
+                  <span aria-hidden className="font-serif text-7xl font-medium leading-none tracking-tight text-accent-strong">{i + 1}</span>
                   <StepArt step={i} />
                 </div>
                 <h3 className="text-xl font-bold text-text">{step.title}</h3>
@@ -445,7 +445,19 @@ function StepArt({ step }: { step: number }) {
   const cls = "h-20 w-16 text-text-secondary"
   if (step === 0) return <DressForm className={cls} />
   if (step === 1) return <MiniTape />
-  return <Garment bagged={step === 3} className={cls} />
+  if (step === 2) return <Garment className={cls} />
+  // Apply ready: pressed and bagged, with the pickup ticket pinned on.
+  return (
+    <span className="relative inline-block">
+      <GarmentArt kind="shirt" className="h-20 w-16 text-text-secondary" />
+      <svg viewBox="0 0 64 80" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" className="pointer-events-none absolute inset-0 h-20 w-16 text-text-secondary" aria-hidden>
+        <path d="M13 22h38l2 4v50H11V26z" fill="rgb(var(--text)/0.06)" strokeDasharray="3 2.5" />
+      </svg>
+      <span aria-hidden className="absolute -bottom-1 -right-2 rotate-6 rounded-[3px] border border-[#2b2a25]/30 bg-[#f3ead0] px-1 py-0.5 font-mono text-[8px] font-semibold text-[#b3341f] shadow-sm">
+        No. 0142
+      </span>
+    </span>
+  )
 }
 
 // A short tape measure with the match marker on it: "how well you fit".
