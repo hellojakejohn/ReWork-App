@@ -192,8 +192,8 @@ export function JobsRack({ jobs }: { jobs: TickerJob[] }) {
 
   if (still) {
     return (
-      <div className="relative pb-2 pt-3">
-        <ul className="flex gap-[22px] overflow-x-auto px-4 pb-3 pt-1" aria-label="Open jobs right now">
+      <div className="relative pb-2">
+        <ul className="flex gap-[22px] overflow-x-auto px-4 pb-3" aria-label="Open jobs right now">
           {jobs.map((job, i) => (
             <li key={i} className="relative h-[194px] shrink-0" style={{ width: ITEM_W }}>
               <Hang job={job} i={i} n={i + 1} />
@@ -207,9 +207,9 @@ export function JobsRack({ jobs }: { jobs: TickerJob[] }) {
 
   return (
     <div>
-    <div ref={root} className="relative h-[206px] cursor-grab touch-pan-y select-none overflow-hidden [perspective:900px] [transform-style:preserve-3d] active:cursor-grabbing" aria-label="Open jobs right now" role="group">
+    <div ref={root} className="relative h-[194px] cursor-grab touch-pan-y select-none overflow-hidden [perspective:900px] [transform-style:preserve-3d] active:cursor-grabbing" aria-label="Open jobs right now" role="group">
       <Rail />
-      <ul className="absolute inset-x-0 top-[12px] h-[194px]" style={{ transformStyle: "preserve-3d" }}>
+      <ul className="absolute inset-x-0 top-[1px] h-[194px]" style={{ transformStyle: "preserve-3d" }}>
         {items.map((job, i) => {
           const dupe = i >= jobs.length
           return (
