@@ -157,7 +157,7 @@ export function GarmentArt({ kind, hanger = true, className }: { kind: GarmentKi
     <svg viewBox="0 0 120 150" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" className={className} aria-hidden>
       {hanger && (
         <>
-          <path d="M60 20v-6a5 5 0 1 0-5-5" />
+          <path d="M60 20v-2.5A6.5 6.5 0 1 0 54.2 8" />
           <path d="M60 20L20 40h80z" />
         </>
       )}
