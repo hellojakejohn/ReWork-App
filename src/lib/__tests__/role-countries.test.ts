@@ -85,3 +85,13 @@ describe("landingGroup", () => {
     expect(landingGroup(undefined)).toBe("unknown")
   })
 })
+
+import { breadcrumbLd } from "@/lib/role-pages"
+
+describe("breadcrumbLd", () => {
+  it("lists hub, role and place in order", () => {
+    const ld = breadcrumbLd("https://x.test", { title: "Nurse", slug: "nurse" }, { name: "Canada", slug: "canada" })
+    expect(ld.itemListElement.map((i) => i.item)).toEqual(["https://x.test/jobs", "https://x.test/jobs/nurse", "https://x.test/jobs/nurse/canada"])
+    expect(breadcrumbLd("https://x.test", { title: "Nurse", slug: "nurse" }).itemListElement).toHaveLength(2)
+  })
+})
