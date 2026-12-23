@@ -350,3 +350,17 @@ export interface RoleCountry {
   name: string
   count: number
 }
+
+/** schema.org BreadcrumbList for a role page, role x state page or role x country page. Pure, so it is tested. */
+export function breadcrumbLd(siteUrl: string, role: { title: string; slug: string }, place?: { name: string; slug: string }) {
+  const items = [
+    { name: 'Jobs', url: `${siteUrl}/jobs` },
+    { name: role.title, url: `${siteUrl}/jobs/${role.slug}` },
+    ...(place ? [{ name: place.name, url: `${siteUrl}/jobs/${role.slug}/${place.slug}` }] : []),
+  ]
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: it.url })),
+  }
+}

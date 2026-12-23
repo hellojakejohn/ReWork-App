@@ -6,7 +6,8 @@ import { ArrowRight, Search } from "lucide-react"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
-import { money } from "@/lib/role-pages"
+import { breadcrumbLd, money } from "@/lib/role-pages"
+import { SITE_URL } from "@/lib/site"
 import type { RolePageData } from "@/lib/role-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
 
@@ -235,6 +236,7 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
             <Link href={`/jobs/${role.slug}`} className="underline">All {role.title} jobs</Link>, including remote ones.
           </p>
         )}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd(SITE_URL, role, state ?? country ?? undefined)) }} />
       </main>
       <SiteFooter />
     </div>
