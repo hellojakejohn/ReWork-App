@@ -1,9 +1,11 @@
 // Job feed spike (docs/job-feed-plan.md). Three steps:
+//   npm run feed:spike -- sample             free: rank the daily US sample in memory
 //   npm run feed:spike -- pull               free: every open job on the boards below
 //   npm run feed:spike -- rank               free: prefilter each resume against them
 //   npm run feed:spike -- score --max-usd 2  BILLED: keywords for each resume's top jobs, then
 //                                            the real Job match (ask Jake for a budget)
 // Data in eval-results/feed/ (gitignored). No database reads or writes.
+import { sampleJobs, type RankJob } from './feed-sample'
 import { loadEnvConfig } from '@next/env'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -95,8 +97,14 @@ function median(xs: number[]): number {
   return s[Math.floor(s.length / 2)]
 }
 
-function rank() {
-  const jobs = readJson<FeedJob[]>(JOBS, [])
+async function sample() {
+  const { size, jobs } = await sampleJobs()
+  console.log(`Daily US sample: ${jobs.length} usable jobs after dedupe out of ${size}`)
+  if (jobs.length) rank(jobs)
+}
+
+function rank(sampleRows?: RankJob[]) {
+  const jobs = sampleRows ?? readJson<FeedJob[]>(JOBS, [])
   if (!jobs.length) throw new Error('Run pull first')
   const top = Number(arg('top') ?? 25)
   const out: Record<string, { key: string; title: string; company: string; location: string; pre: number; hits: string[] }[]> = {}
@@ -106,7 +114,7 @@ function rank() {
       .map((j) => ({ j, s: prescore(j, profile, p.prefs) }))
       .filter((x) => !x.s.dropped && scamSignals(x.j.description).length === 0)
       .sort((a, b) => b.s.score - a.s.score)
-      .filter(((seen) => (x: { j: FeedJob }) => !seen.has(roleKey(x.j)) && !!seen.add(roleKey(x.j)))(new Set<string>()))
+      .filter(((seen) => (x: { j: RankJob }) => !seen.has(roleKey(x.j)) && !!seen.add(roleKey(x.j)))(new Set<string>()))
     const dropped = jobs.length - scored.length
     const passing = scored.filter((x) => x.s.score >= 40).length
     out[p.name] = scored.slice(0, top).map(({ j, s }) => ({ key: j.key, title: j.title, company: j.company, location: j.location, pre: s.score, hits: s.skillHits }))
@@ -114,7 +122,7 @@ function rank() {
     console.log(`kept ${scored.length} of ${jobs.length} (${dropped} outside the US, on-site elsewhere, scam or same role in another city); prefilter >= 40: ${passing}`)
     out[p.name].slice(0, 12).forEach((r, i) => console.log(`${String(i + 1).padStart(2)}. ${r.pre}  ${r.title} @ ${r.company} (${r.location})  [${r.hits.slice(0, 5).join(', ')}]`))
   }
-  write(RANK, out)
+  if (!sampleRows) write(RANK, out)
 }
 
 async function score() {
@@ -167,9 +175,9 @@ async function score() {
 }
 
 const step = argv[0]
-const run = step === 'pull' ? pull : step === 'rank' ? async () => rank() : step === 'score' ? score : null
+const run = step === 'sample' ? sample : step === 'pull' ? pull : step === 'rank' ? async () => rank() : step === 'score' ? score : null
 if (!run) {
-  console.log('Usage: npm run feed:spike -- pull | rank [--top 25] | score --max-usd 1 [--per 15]')
+  console.log('Usage: npm run feed:spike -- sample | pull | rank [--top 25] | score --max-usd 1 [--per 15]')
   process.exit(1)
 }
 void run().catch((e) => {

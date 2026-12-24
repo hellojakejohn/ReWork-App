@@ -157,6 +157,11 @@ me". Spent $1.06 of the $2 budget over four runs.
 
 ## Spike results (Nov 8)
 
+For a quick test, run `npm run feed:spike -- sample`. It ranks the shared sample of
+500 US jobs from The [Jobs API](https://thejobsapi.com/) against the fixture resumes.
+The sample refreshes daily at midnight UTC. No login, API key or model calls are needed.
+The results stay in memory, so your saved board pull and rankings are unchanged.
+
 Run it again: `npm run feed:spike -- pull`, `-- rank` (both free), `-- score --max-usd 2`
 (billed). Code: `src/lib/feed/` (board lists, prefilter), `scripts/feed-spike.ts`. Test people
 are the 3 public fixtures, all in Saint Paul, remote or on-site in MN only.
