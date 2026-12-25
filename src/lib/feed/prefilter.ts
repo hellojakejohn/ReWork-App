@@ -49,6 +49,9 @@ const SAME: Record<string, string> = {
   'back-end': 'back',
   fullstack: 'full',
   'full-stack': 'full',
+  visual: 'graphic',
+  administrative: 'executive',
+  people: 'hr',
   rn: 'nurse',
   rns: 'nurse',
   nurses: 'nurse',
@@ -65,9 +68,12 @@ const ROLE_WORDS = new Set([
 // of "Software Engineer", which shares only "engineer" with it. Designer is: a Product
 // Designer job is no match for "Instructional Designer".
 // Senior titles a person with fewer years is unlikely to land (they still see them lower).
-export const SENIOR_RE = /\b(senior|sr\.?|staff|principal|lead|head of|director|vp|vice president|chief)\b/i
+// "Staff" is a level for engineers and designers ("Staff Engineer"), but "Staff Accountant" or
+// "Staff Nurse" is an ordinary job: the word names the employee, not a rung above senior.
+export const PLAIN_STAFF = String.raw`staff(?!\s+(?:accountant|nurse|rn|pharmacist|auditor|attorney|counsel|physician|therapist|assistant|writer|reporter|psychologist|social worker|dentist|veterinarian|associate|member|officer|sergeant|augmentation)\b)`
+export const SENIOR_RE = new RegExp(String.raw`\b(senior|sr\.?|${PLAIN_STAFF}|principal|lead|head of|director|vp|vice president|chief)\b`, 'i')
 export const JUNIOR_RE = /\b(intern|internship|new grad|junior|jr\.?|entry[- ]level|apprentice)\b/i
-const VERY_SENIOR_RE = /\b(staff|principal|distinguished|director|head of|vp|vice president|chief)\b/i
+const VERY_SENIOR_RE = new RegExp(String.raw`\b(${PLAIN_STAFF}|principal|distinguished|director|head of|vp|vice president|chief)\b`, 'i')
 
 /** Someone looking for a first job: under 2 years, or a target title that says intern or junior. */
 export function wantsEntry(targetTitles: string[], years: number): boolean {
@@ -96,6 +102,9 @@ export function titleWords(title: string): string[] {
     // Specialists stay apart on purpose: "Staff Security Engineer" has a word between.
     .replace(/\b(?:(?:founding|staff|principal|distinguished|senior|sr\.?|lead)\s+)+(?:engineer|developer|swe|programmer)\b/g, 'software engineer')
     .replace(/\bmember of (?:the )?technical staff\b/g, 'software engineer')
+    // Acronyms: "SDR" is the whole title, and it is the same job as the spelled-out one.
+    .replace(/\bsdr\b/g, 'sales development representative')
+    .replace(/\bbdr\b/g, 'business development representative')
     // One field, three names.
     .replace(/\b(?:product|ui\/ux|ux\/ui|ux|ui) designer\b/g, 'ux designer')
     .replace(/[()[\],/|:&+]/g, ' ')
@@ -256,7 +265,7 @@ export function titleRelevant(jobTitle: string, profile: ResumeProfile): boolean
     if (!(field.length ? field : t).some((w) => job.has(w))) return false
     // Both name a role and they differ: "Product Designer" is not in the field of "Product Manager".
     const want = profile.roles?.[i] ?? []
-    return !want.length || !jobRoles.length || want.some((r) => jobRoles.includes(r))
+    return !want.length || !jobRoles.length || want.some((r) => jobRoles.includes(r) || (r === 'coordinator' && jobRoles.includes('specialist')) || (r === 'specialist' && jobRoles.includes('coordinator')))
   })
 }
 
