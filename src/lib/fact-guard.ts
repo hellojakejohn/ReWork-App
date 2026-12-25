@@ -27,7 +27,7 @@ import type {
   TailorOutputProject,
   TailorOutputRole,
 } from '@/types/tailor'
-import { containsTerm, extractNumbers, extractNumberTokens, normalizeSpace, tailorInputText, tailorOutputText } from '@/lib/resume-text'
+import { containsTerm, extractNumbers, extractNumberTokens, normalizeSpace, tailorInputText, tailorOutputText, wordToken } from '@/lib/resume-text'
 import { hasExactKeyword, hasKeyword, masterKeywordText } from '@/lib/keyword-coverage'
 
 const MAX_KEYWORDS = 20
@@ -48,16 +48,17 @@ const QUANTITY_RE =
   /\b(?:doubl(?:ed|ing)|tripl(?:ed|ing)|quadrupl(?:ed|ing)|halv(?:ed|ing)|twice|thrice|dozens?|(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)(?:s|fold)?)\b/gi
 
 /** Quantity words in `text` that `source` doesn't use. */
-function newQuantityWords(text: string, source: string): string[] {
+function newQuantityWords(text: string, source: string, sourceNumbers: Set<string> = new Set()): string[] {
   // "1.2 million" is a number (extractNumbers reads it); only bare words count here.
   const prose = text.replace(/\d\s?(?:thousand|million|billion)s?\b/gi, ' ')
   const found = new Set((prose.match(QUANTITY_RE) || []).map((w) => w.toLowerCase()))
-  return [...found].filter((w) => !containsTerm(source, w))
+  // "twelve" is fine when the source says 12 (and the other way round is handled by the allowed tokens).
+  return [...found].filter((w) => !containsTerm(source, w) && !(wordToken(w) && sourceNumbers.has(wordToken(w)!)))
 }
 
 /** Numbers and quantity words a passage introduces, against its own scope. */
 function introducedClaims(text: string, scope: { numbers: Set<string>; text: string }): string[] {
-  return [...newNumbers(text, scope.numbers), ...newQuantityWords(text, scope.text)]
+  return [...newNumbers(text, scope.numbers), ...newQuantityWords(text, scope.text, scope.numbers)]
 }
 
 /** Is `term` (or its singular/plural) anywhere in the master? */
