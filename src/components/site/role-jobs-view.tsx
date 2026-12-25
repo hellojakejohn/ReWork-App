@@ -8,11 +8,14 @@ import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
 import { breadcrumbLd, money } from "@/lib/role-pages"
 import { SITE_URL } from "@/lib/site"
+import { companySlug } from "@/lib/company-pages"
+import { getCompanyIndex } from "@/lib/company-pages-server"
 import type { RolePageData } from "@/lib/role-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
-export function RoleJobsView({ data }: { data: RolePageData }) {
+export async function RoleJobsView({ data }: { data: RolePageData }) {
+  const companyPages = new Set((await getCompanyIndex()).map((c) => c.slug))
   const { role, summary: s, state, states, countries, country, related } = data
   const basePath = state ? `/jobs/${role.slug}/${state.slug}` : country ? `/jobs/${role.slug}/${country.slug}` : `/jobs/${role.slug}`
   const where = state ? ` in ${state.name}` : country ? ` open to ${country.phrase}` : ""
@@ -74,7 +77,11 @@ export function RoleJobsView({ data }: { data: RolePageData }) {
               <ul className="mt-2 space-y-1 text-sm text-text-secondary">
                 {s.topCompanies.slice(0, 6).map((c) => (
                   <li key={c.company} className="flex justify-between gap-4">
-                    <span className="truncate">{c.company}</span>
+                    {companyPages.has(companySlug(c.company)) ? (
+                      <Link href={`/companies/${companySlug(c.company)}`} prefetch={false} className="truncate underline-offset-2 hover:text-text hover:underline">{c.company}</Link>
+                    ) : (
+                      <span className="truncate">{c.company}</span>
+                    )}
                     <span className="text-text-muted">{c.n}</span>
                   </li>
                 ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { companyH1b, companyIndex, companyName, companySlug, rolesFromTitles, spellYears, sponsorsHiring } from '@/lib/company-pages'
+import { companyH1b, companyIndex, companyName, companySlug, rolesFromTitles, spellYears, sponsorsCsv, sponsorsHiring } from '@/lib/company-pages'
 
 describe('company names and slugs', () => {
   it('drops the words a job board adds', () => {
@@ -72,5 +72,13 @@ describe('H-1B record on company pages', () => {
   })
   it('spells out the years', () => {
     expect(spellYears('FY2021-FY2023')).toBe('fiscal years 2021 to 2023')
+  })
+})
+
+describe('sponsorsCsv', () => {
+  it('quotes commas and defuses names a spreadsheet would run', () => {
+    const row = { board: 'greenhouse:x', open: 9, openUs: 5, approvals: 12 }
+    const csv = sponsorsCsv([{ ...row, slug: 'a-b', company: 'A, "B"' }, { ...row, slug: 'sum', company: '=SUM(A1)' }], 'https://x.test')
+    expect(csv).toBe('company,open_us_jobs,h1b_approvals,jobs_url\n"A, ""B""",5,12,https://x.test/companies/a-b\n\'=SUM(A1),5,12,https://x.test/companies/sum\n')
   })
 })

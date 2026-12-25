@@ -144,3 +144,15 @@ export function sponsorsHiring(index: CompanyEntry[]): SponsorEntry[] {
     .filter((c) => c.approvals >= MIN_SPONSOR_APPROVALS)
     .sort((a, b) => b.approvals - a.approvals || a.company.localeCompare(b.company))
 }
+
+/** Quotes a value when it needs it, and stops a spreadsheet from running a name as a formula. */
+function csvCell(value: string | number): string {
+  if (typeof value === 'number') return String(value)
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+}
+
+export function sponsorsCsv(list: SponsorEntry[], siteUrl: string): string {
+  const rows = list.map((c) => [c.company, c.openUs, c.approvals, `${siteUrl}/companies/${c.slug}`])
+  return [['company', 'open_us_jobs', 'h1b_approvals', 'jobs_url'], ...rows].map((r) => r.map(csvCell).join(',')).join('\n') + '\n'
+}

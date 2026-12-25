@@ -73,7 +73,7 @@ export default async function H1bSponsorsHiring() {
           </div>
         )}
         <p className="text-sm">
-          Approvals are for {YEARS}, from the <Src href={HUB}>USCIS H-1B Employer Data Hub</Src>.
+          Approvals are for {YEARS}, from the <Src href={HUB}>USCIS H-1B Employer Data Hub</Src>. Want it as a spreadsheet? <a href="/h1b-sponsors-hiring/list.csv" className="text-text underline underline-offset-4">Get the CSV</a>. Free to share with a link back.
         </p>
       </Section>
       <Section title="How to use it">
