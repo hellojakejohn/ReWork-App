@@ -7,6 +7,7 @@ import { JobRow } from "@/components/site/job-row"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
+import { companyH1b, spellYears } from "@/lib/company-pages"
 import { getCompanyIndex, getCompanyPage, type CompanyPageData } from "@/lib/company-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
 import { OG_DEFAULTS, SITE_URL, TWITTER_DEFAULTS } from "@/lib/site"
@@ -50,6 +51,16 @@ function answers(d: CompanyPageData): { q: string; a: string }[] {
     out.push({
       q: `How old are ${d.company}'s job posts?`,
       a: `Half have been up for more than ${num(d.medianAge)} ${d.medianAge === 1 ? "day" : "days"}. ${num(d.openOver90)} (${pct(d.openOver90, d.open)}) have been open longer than 90 days. An old post can still be real: some roles hire all year. The newest ones are the safer bet.`,
+    })
+  }
+  const h1b = d.openUs > 0 ? companyH1b(d) : null
+  if (h1b) {
+    out.push({
+      q: `Does ${d.company} sponsor H-1B visas?`,
+      a:
+        h1b.approvals > 0
+          ? `It has before. USCIS approved H-1B petitions for ${num(h1b.approvals)} ${h1b.approvals === 1 ? "worker" : "workers"} under this name in ${spellYears(h1b.years)}. That is a record, not a promise: each post decides, so look for the sponsorship line near the bottom.`
+          : `USCIS shows no approved H-1B petitions under this name in ${spellYears(h1b.years)}. Companies often file under a different legal name, so ask the recruiter before you rule it out.`,
     })
   }
   return out
@@ -158,6 +169,9 @@ export default async function CompanyPage({ params }: Params) {
               <p className="mt-1 text-text-secondary">{f.a}</p>
             </div>
           ))}
+          <p className="text-text-secondary">
+            Need a visa? <Link href="/h1b-sponsors-hiring" className="font-semibold underline underline-offset-2">See every company hiring now with an H-1B record</Link>.
+          </p>
           <p className="text-text-secondary">
             Not sure a post is real? <Link href="/check" className="font-semibold underline underline-offset-2">Run the free ghost job and scam check</Link>.
           </p>

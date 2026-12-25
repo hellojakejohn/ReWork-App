@@ -5,8 +5,8 @@ const db = vi.hoisted(() => ({ $queryRaw: vi.fn(), job: { findMany: vi.fn() } })
 vi.mock('@/lib/prisma', () => ({ prisma: db }))
 import { getCompanyIndex, getCompanyPage } from '@/lib/company-pages-server'
 
-const INDEX = [{ board: 'greenhouse:airbnb', company: 'Airbnb', open: 198 }]
-const TOTALS = { open: 198, remote: 40, withPay: 120, postedLast30: 86, openOver90: 34, medianAge: 37.4, closedLast30: 17, trackedSince: new Date('2026-11-14') }
+const INDEX = [{ board: 'greenhouse:airbnb', company: 'Airbnb', open: 198, openUs: 150 }]
+const TOTALS = { open: 198, openUs: 150, remote: 40, withPay: 120, postedLast30: 86, openOver90: 34, medianAge: 37.4, closedLast30: 17, trackedSince: new Date('2026-11-14') }
 
 beforeEach(() => {
   db.$queryRaw.mockReset()

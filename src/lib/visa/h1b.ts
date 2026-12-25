@@ -44,6 +44,25 @@ export function employerKeys(name: string): string[] {
   return [...new Set([legal, dba].filter((s): s is string => !!s?.trim()).map(employerKey).filter(Boolean))]
 }
 
+// Companies that file under a legal name their job board never shows, by employerKey. Each one was
+// looked up in h1b-employers.json by hand (Dec 25 2026).
+const FILES_AS: Record<string, string> = {
+  'attentive': 'attentive mobile',
+  'cresta': 'cresta intelligence',
+  'cvs health': 'cvs pharmacy',
+  'faire': 'faire wholesale',
+  'motional': 'motional ad',
+  'navan': 'tripactions',
+  'nbcuniversal': 'nbcuniversal media',
+  'oscar health': 'oscar management',
+  'ramp': 'ramp business',
+  'robinhood': 'robinhood markets',
+  'target': 'target enterprise',
+  'twitch': 'twitch interactive',
+  'upstart': 'upstart network',
+  'yipitdata': 'yipit',
+}
+
 export interface H1bRecord {
   /** Approved H-1B workers over `years`; 0 = none on record under this name. */
   approvals: number
@@ -68,7 +87,7 @@ function compactIndex(d: H1bData): Map<string, number> {
 /** This company's H-1B record, or null when the data isn't built (nothing to say). */
 export function h1bRecord(company: string, d: H1bData = H1B): H1bRecord | null {
   if (!d.years || !company.trim()) return null
-  const keys = employerKeys(company)
+  const keys = employerKeys(company).flatMap((k) => (Object.hasOwn(FILES_AS, k) ? [k, FILES_AS[k]] : [k]))
   // "Wal Mart" on file, "Walmart" on the board: fall back to the name without spaces.
   const approvals = Math.max(0, ...keys.map((k) => d.employers[k] ?? compactIndex(d).get(k.replace(/ /g, '')) ?? 0))
   return { approvals, years: d.years }
