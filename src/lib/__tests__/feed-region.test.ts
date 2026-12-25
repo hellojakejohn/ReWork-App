@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abroadFit, countryName, openTo, personCountry } from '@/lib/feed/region'
+import { abroadFit, COUNTRY_CODES, countryName, locationTerms, openTo, openToPerson, personCountry } from '@/lib/feed/region'
 import { levelAdjust, skillTerms, usState, wantsEntry } from '@/lib/feed/prefilter'
 
 describe('personCountry', () => {
@@ -116,5 +116,22 @@ describe('ISO country suffixes that look like US states', () => {
   })
   it('keeps the real US ones', () => {
     for (const [loc, st] of [['Warsaw, IN', 'IN'], ['Paris, IL', 'IL'], ['Bear, DE', 'DE'], ['Albany, CA', 'CA']]) expect(usState(loc), loc).toBe(st)
+  })
+})
+
+describe('locationTerms', () => {
+  it('covers every location openToPerson says yes to', () => {
+    const places = [
+      'Remote - Worldwide', 'Anywhere', 'Global', 'International', 'Any location', 'EMEA', 'Africa', 'Middle East', 'MENA', 'GCC',
+      'Europe', 'Remote, EU', 'European Union', 'CET', 'Nordics', 'Nordic', 'DACH', 'APAC', 'APJ', 'Asia-Pacific', 'Asia Pacific', 'Asia', 'ANZ',
+      'ASEAN', 'Southeast Asia', 'LATAM', 'Latin America', 'South America', 'AMER', 'Americas', 'North America',
+      'Lagos, Nigeria', 'München', 'São Paulo', 'Bengaluru, Karnataka', 'London, UK', 'Toronto, ON',
+    ]
+    for (const code of COUNTRY_CODES) {
+      const terms = locationTerms(code)
+      for (const place of places) {
+        if (openToPerson(openTo(place), code)) expect(terms.some((t) => place.toLowerCase().includes(t)), `${code}: ${place}`).toBe(true)
+      }
+    }
   })
 })
