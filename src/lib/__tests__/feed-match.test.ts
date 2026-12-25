@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { MAYBE_PLACE, PRUNE_MIN, matchRank, placeFilter, runMatch, searchTitles, searchWorkday, workdayFailureLabel, workdayQueries } from '@/lib/feed/match'
 import type { ParsedResume } from '@/types/parsed-resume'
 
-import { fakeDb } from './fixtures/fake-feed-db'
+import { fakeDb, type Row } from './fixtures/fake-feed-db'
 
 const resume: ParsedResume = {
   contact: { fullName: 'Marcus Hill', headline: '', email: '', phone: '', location: 'Saint Paul, MN', links: [] },

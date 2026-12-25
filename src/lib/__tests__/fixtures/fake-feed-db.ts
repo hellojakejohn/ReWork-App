@@ -1,6 +1,6 @@
 // In-memory prisma for the job matcher: only the queries runMatch makes.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Row = Record<string, any>
+export type Row = Record<string, any>
 
 export function fakeDb(jobs: Row[] = []) {
   const job = new Map<string, Row>(jobs.map((j) => [j.id, { closedAt: null, keywords: [], description: '', remote: false, usState: null, country: 'us', ...j }]))
