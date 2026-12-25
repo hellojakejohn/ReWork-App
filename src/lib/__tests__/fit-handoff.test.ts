@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { cleanHandoff, FIT_HANDOFF_MAX_AGE_MS } from '../fit-handoff'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanHandoff, FIT_HANDOFF_KEY, FIT_HANDOFF_MAX_AGE_MS, stashFitHandoff, sweepFitHandoff, takeFitHandoff } from '../fit-handoff'
 
 const now = 1_800_000_000_000
 describe('fit handoff', () => {
@@ -26,5 +26,38 @@ describe('fit handoff', () => {
     expect(cleanHandoff({ job: '', resumeText: 'my resume text', savedAt: now }, now)).toMatchObject({ job: '', resumeText: 'my resume text' })
     expect(cleanHandoff({ job: '', file: { name: 'a.pdf', type: 'application/pdf', b64: 'QUJD' }, savedAt: now }, now)?.file?.name).toBe('a.pdf')
     expect(cleanHandoff({ job: '', savedAt: now }, now)).toBeNull()
+  })
+
+  describe('storage', () => {
+    const mk = () => {
+      const m = new Map<string, string>()
+      return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
+    }
+    const setup = () => {
+      const w = { sessionStorage: mk(), localStorage: mk() }
+      vi.stubGlobal('window', w)
+      return w
+    }
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('/start copies to localStorage so a new tab finds it, and taking clears both', () => {
+      const w = setup()
+      stashFitHandoff({ job: '', resumeText: 'my resume' }, now, { crossTab: true })
+      w.sessionStorage.removeItem(FIT_HANDOFF_KEY) // the new tab has no sessionStorage
+      expect(takeFitHandoff(now + 1000)?.resumeText).toBe('my resume')
+      expect(w.localStorage.getItem(FIT_HANDOFF_KEY)).toBeNull()
+      expect(takeFitHandoff(now + 2000)).toBeNull()
+    })
+    it('/fit stays tab-only', () => {
+      const w = setup()
+      stashFitHandoff({ job: 'a job post' }, now)
+      expect(w.localStorage.getItem(FIT_HANDOFF_KEY)).toBeNull()
+    })
+    it('sweeps a stale cross-tab copy', () => {
+      const w = setup()
+      stashFitHandoff({ job: '', resumeText: 'old' }, now, { crossTab: true })
+      sweepFitHandoff(now + FIT_HANDOFF_MAX_AGE_MS + 1)
+      expect(w.localStorage.getItem(FIT_HANDOFF_KEY)).toBeNull()
+    })
   })
 })
