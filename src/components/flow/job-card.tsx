@@ -129,7 +129,7 @@ export function JobCard({
     request.current++
     setError("")
     setOfferSaveButton(false)
-    setDraft({ ...EMPTY, url, title: post.title, company: post.company, description: post.description, facts: post.facts })
+    setDraft({ ...EMPTY, url, title: post.title, company: post.company, location: post.location ?? "", description: post.description, facts: post.facts })
     setPasteNote(post.title && post.company ? "" : "Got the post. Add the job title and company if they're missing.")
     setMode("paste")
   }
@@ -248,7 +248,7 @@ export function JobCard({
             if (draft.description.trim()) return
             const read = readPastedJob(e.clipboardData.getData("text"))
             if (read.kind !== "post") return
-            setDraft((d) => ({ ...d, title: d.title || read.title, company: d.company || read.company, facts: d.facts ?? read.facts }))
+            setDraft((d) => ({ ...d, title: d.title || read.title, company: d.company || read.company, location: d.location || read.location || "", facts: d.facts ?? read.facts }))
           }}
         />
       </label>
@@ -431,9 +431,12 @@ export function JobCard({
           </Button>
         )}
         {mode === "url" || mode === "fetching" ? (
-          <Button loading={mode === "fetching"} disabled={!draft.url.trim()} onClick={() => takeInput(draft.url)}>
-            Fetch
-          </Button>
+          // No greyed-out Fetch while the box is empty: on a phone it competes with the measurements card above.
+          (draft.url.trim() || mode === "fetching") && (
+            <Button loading={mode === "fetching"} onClick={() => takeInput(draft.url)}>
+              Fetch
+            </Button>
+          )
         ) : (
           <Button disabled={!valid} onClick={() => onConfirm(draft)}>
             Looks good

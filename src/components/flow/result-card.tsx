@@ -202,7 +202,7 @@ function Result({
         {changes.length === 0 && <p className="text-sm text-text-muted">No bullet changes for this job.</p>}
         {changes.some((c) => c.status === "accepted") && (
           <div className="flex flex-wrap items-center gap-3 rounded-card bg-surface-raised p-3 text-sm">
-            <p className="flex-1 text-text-secondary">Changes you keep stay on this job only. Save the ones you like to your master resume to use that wording for every job.</p>
+            <p className="min-w-[14rem] flex-1 text-text-secondary">Changes you keep stay on this job only. Save the ones you like to your master resume to use that wording for every job.</p>
             <Button size="sm" variant="secondary" loading={pending === "master:all"} disabled={pending !== null} onClick={() => void saveToMaster()}>
               Save all kept to my resume
             </Button>

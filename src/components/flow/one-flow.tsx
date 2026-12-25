@@ -145,7 +145,7 @@ export function OneFlow() {
     const handoff = takeFitHandoff()
     if (handoff && !saved && !applicationParam && !tailorParam && !matchParam && open !== "start") {
       const read = handoff.job ? readPastedJob(handoff.job) : null
-      if (read && read.kind === "post") setJob({ url: "", title: read.title, company: read.company, location: "", description: read.description, facts: read.facts, pasted: true })
+      if (read && read.kind === "post") setJob({ url: "", title: read.title, company: read.company, location: read.location ?? "", description: read.description, facts: read.facts, pasted: true })
       const usable = !!initial && hasContent(initial.resume)
       if (usable) {
         if (read && read.kind === "post") setStep(1)
