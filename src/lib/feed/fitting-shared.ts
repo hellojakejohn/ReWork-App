@@ -3,7 +3,7 @@
 // (target roles, level, where, words to skip). Roles and place live in FeedPrefs, the skip
 // words in feed_filters (src/lib/feed/filters.ts); levels and the fitting's own status are one
 // `feed_fitting` event row per user (no migration; the latest save wins). Server + pure helpers.
-import { JUNIOR_RE, PLAIN_STAFF } from './prefilter'
+import { JUNIOR_RE, LEAD, PLAIN_STAFF } from './prefilter'
 
 export const LEVELS = ['junior', 'mid', 'senior', 'manager', 'staff', 'director', 'founding'] as const
 export type Level = (typeof LEVELS)[number]
@@ -33,7 +33,7 @@ export function levelOfTitle(title: string): Level | null {
   // "Junior Social Media Manager" is a junior job; "Senior Engineering Manager" is a manager one.
   if (JUNIOR_RE.test(title)) return 'junior'
   if (managerial && /\b(senior|sr\.?)\b/i.test(title)) return 'manager'
-  if (/\b(senior|sr\.?|lead|iii|level 3|l3)\b/i.test(title)) return 'senior'
+  if (new RegExp(String.raw`\b(senior|sr\.?|${LEAD}|master (?:electrician|plumber|carpenter|mechanic|technician|barber)|iii|level 3|l3)\b`, 'i').test(title)) return 'senior'
   if (managerial) return 'manager'
   if (/\b(mid|mid-level|intermediate|ii|level 2|l2)\b/i.test(title)) return 'mid'
   return null
