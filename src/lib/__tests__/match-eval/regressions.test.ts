@@ -79,3 +79,30 @@ describe('first supervisory rungs are not senior', () => {
     expect(levelAdjust('Lead Software Engineer', 3, false)).toBe(-15)
   })
 })
+
+import { fallbackTitles } from '@/lib/feed/prefilter'
+import { matchWhy } from '@/lib/feed/match-reasons'
+import { searchTitles } from '@/lib/feed/match'
+
+describe('thin resumes still get a search', () => {
+  const thin = (headline: string, field = '') =>
+    ({ contact: { headline, location: '' }, education: [{ field }], experience: [], skills: [], projects: [] }) as unknown as ParsedResume
+  it('headline, else a degree that points at a job, else nothing', () => {
+    expect(fallbackTitles(thin('Aspiring Marketing Coordinator'))).toEqual(['Aspiring Marketing Coordinator'])
+    expect(fallbackTitles(thin('', 'Computer Science'))).toEqual(['Software Engineer'])
+    expect(fallbackTitles(thin('Passionate, driven | Open to work', 'Business'))).toEqual([])
+    expect(searchTitles(thin('', 'Nursing'), { targetTitles: [], workplace: 'both' })).toEqual(['Registered Nurse'])
+  })
+  it('their own targets and experience still win', () => {
+    expect(searchTitles(thin('Student', 'Nursing'), { targetTitles: ['Barista'], workplace: 'both' })).toEqual(['Barista'])
+  })
+})
+
+describe('match explanation uses the families', () => {
+  it('a same-job title reads as close, not different', () => {
+    const m = { present: [], related: [], missing: [] }
+    expect(matchWhy('Curriculum Developer', m, ['Instructional Designer'], 5).title.fit).toBe('close')
+    expect(matchWhy('Legal Case Manager', m, ['Case Manager'], 5).title.fit).toBe('close') // words; the gate vetoes it earlier
+    expect(matchWhy('Pastry Chef', m, ['Instructional Designer'], 5).title.fit).toBe('different')
+  })
+})

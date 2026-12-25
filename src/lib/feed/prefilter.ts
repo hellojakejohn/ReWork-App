@@ -232,8 +232,36 @@ export function skillTerms(item: string): string[] {
     .filter((p) => p.length > 1 && p.split(/\s+/).length <= 3)
 }
 
+// A degree that points at one kind of job. Only the ones that do: "Business" or "Arts" do not.
+const FIELD_TITLES: [RegExp, string][] = [
+  [/computer science|software|informatics|information technology/i, 'Software Engineer'],
+  [/^marketing$|^communications?$/i, 'Marketing Coordinator'],
+  [/^accounting$|^finance$/i, 'Accountant'],
+  [/^nursing$/i, 'Registered Nurse'],
+  [/^(?:human resources|hr)$/i, 'HR Coordinator'],
+  [/data science|statistics|analytics/i, 'Data Analyst'],
+  [/graphic design|visual (?:arts|communication)/i, 'Graphic Designer'],
+]
+
+/**
+ * What to search for when the resume has no job titles (a student, a first resume) and the
+ * person gave none: their headline when it reads as a title, else what their degree points at.
+ * Better than an empty list, and the fitting still lets them correct it.
+ */
+export function fallbackTitles(resume: Pick<ParsedResume, 'contact' | 'education'>): string[] {
+  const headline = (resume.contact?.headline ?? '').replace(/\s+/g, ' ').trim()
+  if (headline && headline.length <= 60 && /[a-z]/i.test(headline) && !/[|@,.]/.test(headline) && headline.split(' ').length <= 6) return [headline]
+  for (const e of resume.education ?? []) {
+    const field = (e.field ?? '').replace(/\s+/g, ' ').trim()
+    const hit = FIELD_TITLES.find(([re]) => re.test(field))
+    if (hit) return [hit[1]]
+  }
+  return []
+}
+
 export function resumeProfile(resume: ParsedResume, prefs: FeedPrefs = {}): ResumeProfile {
-  const titles = prefs.targetTitles?.length ? prefs.targetTitles : resume.experience.slice(0, 2).map((e) => e.title)
+  const own = resume.experience.slice(0, 2).map((e) => e.title).filter((t) => t?.trim())
+  const titles = prefs.targetTitles?.length ? prefs.targetTitles : own.length ? own : fallbackTitles(resume)
   const skills = [...new Set([...resume.skills.flatMap((g) => g.items.flatMap(skillTerms)), ...resume.projects.flatMap((p) => p.tech)].map((s) => s.trim()).filter(Boolean))]
   const kept = titles.filter((t) => titleWords(t).length)
   return {

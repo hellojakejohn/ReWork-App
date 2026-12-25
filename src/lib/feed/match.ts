@@ -15,7 +15,7 @@ import type { ParsedResume } from '@/types/parsed-resume'
 import { parseWorkdaySearch, roleKey, workdaySearchRequest, type WorkdayBoard } from './boards'
 import { WORKDAY_BOARDS } from './board-list'
 import { blendedFit, fitLabel, matchWhy, type FitLabel, type MatchWhy } from './match-reasons'
-import { levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
+import { fallbackTitles, levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
 import { abroadFit, personCountry } from './region'
 import { titleHasWord } from './filters'
 import { viaOf } from './sources'
@@ -134,6 +134,7 @@ export function expandTitles(titles: string[]): string[] {
 export function searchTitles(resume: ParsedResume, prefs: MatchPrefs): string[] {
   const own = prefs.targetTitles.map((t) => t.trim()).filter(Boolean)
   const titles = own.length ? own : resume.experience.slice(0, 1).map((e) => e.title.trim()).filter(Boolean)
+  if (!titles.length) return fallbackTitles(resume)
   return [...new Set(titles)].slice(0, 2)
 }
 
