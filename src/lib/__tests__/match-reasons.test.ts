@@ -22,7 +22,7 @@ describe('matchWhy', () => {
   })
 
   it('says "1 year", not "1 years"', () => {
-    expect(matchWhy('Lead Barista', m([]), ['Barista'], 1).level.note).toBe('Senior role, your resume shows 1 year')
+    expect(matchWhy('Senior Barista', m([]), ['Barista'], 1).level.note).toBe('Senior role, your resume shows 1 year')
   })
 })
 

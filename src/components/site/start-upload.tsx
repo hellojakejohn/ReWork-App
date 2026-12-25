@@ -3,14 +3,14 @@
 // /start: drop your resume first, sign in after. The resume stays in this tab (sessionStorage,
 // same handoff as /fit) until sign-in; the server only counts words. The dashboard reads it
 // once after sign-in. No model runs here.
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, FileText, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { FREE_FEED_MATCHES } from "@/lib/plans"
 import { capture } from "@/lib/client-track"
-import { FIT_HANDOFF_MAX_FILE_BYTES, fileToBase64, stashFitHandoff } from "@/lib/fit-handoff"
+import { FIT_HANDOFF_MAX_FILE_BYTES, fileToBase64, stashFitHandoff, sweepFitHandoff } from "@/lib/fit-handoff"
 import type { ResumePeek } from "@/lib/resume-peek"
 
 interface Peeked {
@@ -25,6 +25,7 @@ export function StartUpload() {
   const [error, setError] = useState("")
   const [done, setDone] = useState<Peeked | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  useEffect(() => sweepFitHandoff(), [])
   const ready = !!file || text.trim().length >= 200
 
   const pick = (f: File | null) => {
@@ -49,11 +50,11 @@ export function StartUpload() {
       // Kept in this tab only; the file is left out when it is too big for storage (they upload it again after sign-in).
       if (file && file.size <= FIT_HANDOFF_MAX_FILE_BYTES) {
         try {
-          stashFitHandoff({ job: "", file: { name: file.name, type: file.type, b64: await fileToBase64(file) } })
+          stashFitHandoff({ job: "", file: { name: file.name, type: file.type, b64: await fileToBase64(file) } }, Date.now(), { crossTab: true })
         } catch {
           // dashboard starts empty, as before
         }
-      } else if (!file) stashFitHandoff({ job: "", resumeText: text })
+      } else if (!file) stashFitHandoff({ job: "", resumeText: text }, Date.now(), { crossTab: true })
       setDone({ peek: data.peek, notes: data.notes })
       capture("start_upload_done", { words: data.peek.words, file: !!file })
     } catch {
@@ -100,7 +101,7 @@ export function StartUpload() {
             </Link>
           </Button>
         </div>
-        <p className="mt-4 text-xs text-text-muted">Your resume stays in this browser tab until you sign in. Nothing is saved on our servers before that.</p>
+        <p className="mt-4 text-xs text-text-muted">Your resume stays in this browser (for up to an hour) until you sign in, then it&apos;s removed. Nothing is saved on our servers before that.</p>
       </section>
     )
   }

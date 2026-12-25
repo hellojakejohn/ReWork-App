@@ -2,6 +2,7 @@
 // skills found in the post, seniority and location, so only the likely jobs get the paid
 // keyword extraction. Deliberately loose: it ranks, the Job match decides.
 import { hasKeyword } from '@/lib/keyword-coverage'
+import { conflicts, sameFamily, vetoedFor } from './title-families'
 import type { ParsedResume } from '@/types/parsed-resume'
 
 export interface FeedPrefs {
@@ -19,6 +20,8 @@ export interface ResumeProfile {
   titles?: string[][]
   /** Each wanted title's role words ("manager", "coordinator"), parallel to titles: for titleRelevant. */
   roles?: string[][]
+  /** The titles as written, parallel to titles: for the title families. */
+  raw?: string[]
   skills: string[]
   years: number
   homeState: string | null
@@ -62,7 +65,7 @@ const SAME: Record<string, string> = {
 const ROLE_WORDS = new Set([
   'coordinator', 'assistant', 'specialist', 'analyst', 'representative', 'rep', 'administrator', 'officer', 'consultant',
   'advisor', 'agent', 'technician', 'clerk', 'partner', 'generalist', 'supervisor', 'owner', 'strategist', 'planner',
-  'producer', 'operator', 'worker', 'professional', 'designer',
+  'producer', 'operator', 'worker', 'professional', 'designer', 'instructor', 'trainer', 'coach',
 ])
 // Not role words on purpose: engineer, scientist, support. "Backend Engineer" is in the field
 // of "Software Engineer", which shares only "engineer" with it. Designer is: a Product
@@ -70,10 +73,12 @@ const ROLE_WORDS = new Set([
 // Senior titles a person with fewer years is unlikely to land (they still see them lower).
 // "Staff" is a level for engineers and designers ("Staff Engineer"), but "Staff Accountant" or
 // "Staff Nurse" is an ordinary job: the word names the employee, not a rung above senior.
+// "Shift Lead" and "Lead Barista" are first supervisory rungs, not a senior rung; "Master Electrician" is.
+export const LEAD = String.raw`(?<!shift\s|crew\s|line\s|floor\s)lead(?!\s+(?:barista|cashier|server|cook|driver|associate|stocker|teller|bartender))`
 export const PLAIN_STAFF = String.raw`staff(?!\s+(?:accountant|nurse|rn|pharmacist|auditor|attorney|counsel|physician|therapist|assistant|writer|reporter|psychologist|social worker|dentist|veterinarian|associate|member|officer|sergeant|augmentation)\b)`
-export const SENIOR_RE = new RegExp(String.raw`\b(senior|sr\.?|${PLAIN_STAFF}|principal|lead|head of|director|vp|vice president|chief)\b`, 'i')
+export const SENIOR_RE = new RegExp(String.raw`\b(senior|sr\.?|${PLAIN_STAFF}|principal|${LEAD}|master (?:electrician|plumber|carpenter|mechanic|technician|barber)|head of|director|vp|vice president|chief)\b`, 'i')
 export const JUNIOR_RE = /\b(intern|internship|new grad|junior|jr\.?|entry[- ]level|apprentice)\b/i
-const VERY_SENIOR_RE = new RegExp(String.raw`\b(${PLAIN_STAFF}|principal|distinguished|director|head of|vp|vice president|chief)\b`, 'i')
+const VERY_SENIOR_RE = new RegExp(String.raw`\b(${PLAIN_STAFF}|principal|distinguished|director|head of|executive (?:chef|producer|editor)|head chef|vp|vice president|chief)\b`, 'i')
 
 /** Someone looking for a first job: under 2 years, or a target title that says intern or junior. */
 export function wantsEntry(targetTitles: string[], years: number): boolean {
@@ -227,14 +232,43 @@ export function skillTerms(item: string): string[] {
     .filter((p) => p.length > 1 && p.split(/\s+/).length <= 3)
 }
 
+// A degree that points at one kind of job. Only the ones that do: "Business" or "Arts" do not.
+const FIELD_TITLES: [RegExp, string][] = [
+  [/computer science|software|informatics|information technology/i, 'Software Engineer'],
+  [/^marketing$|^communications?$/i, 'Marketing Coordinator'],
+  [/^accounting$|^finance$/i, 'Accountant'],
+  [/^nursing$/i, 'Registered Nurse'],
+  [/^(?:human resources|hr)$/i, 'HR Coordinator'],
+  [/data science|statistics|analytics/i, 'Data Analyst'],
+  [/graphic design|visual (?:arts|communication)/i, 'Graphic Designer'],
+]
+
+/**
+ * What to search for when the resume has no job titles (a student, a first resume) and the
+ * person gave none: their headline when it reads as a title, else what their degree points at.
+ * Better than an empty list, and the fitting still lets them correct it.
+ */
+export function fallbackTitles(resume: Pick<ParsedResume, 'contact' | 'education'>): string[] {
+  const headline = (resume.contact?.headline ?? '').replace(/\s+/g, ' ').trim()
+  if (headline && headline.length <= 60 && /[a-z]/i.test(headline) && !/[|@,.]/.test(headline) && headline.split(' ').length <= 6) return [headline]
+  for (const e of resume.education ?? []) {
+    const field = (e.field ?? '').replace(/\s+/g, ' ').trim()
+    const hit = FIELD_TITLES.find(([re]) => re.test(field))
+    if (hit) return [hit[1]]
+  }
+  return []
+}
+
 export function resumeProfile(resume: ParsedResume, prefs: FeedPrefs = {}): ResumeProfile {
-  const titles = prefs.targetTitles?.length ? prefs.targetTitles : resume.experience.slice(0, 2).map((e) => e.title)
+  const own = resume.experience.slice(0, 2).map((e) => e.title).filter((t) => t?.trim())
+  const titles = prefs.targetTitles?.length ? prefs.targetTitles : own.length ? own : fallbackTitles(resume)
   const skills = [...new Set([...resume.skills.flatMap((g) => g.items.flatMap(skillTerms)), ...resume.projects.flatMap((p) => p.tech)].map((s) => s.trim()).filter(Boolean))]
   const kept = titles.filter((t) => titleWords(t).length)
   return {
     titleWords: new Set(titles.flatMap(titleWords)),
     titles: kept.map((t) => [...new Set(titleWords(t))]),
     roles: kept.map(roleWords),
+    raw: kept,
     skills,
     years: yearsOf(resume),
     homeState: usState(resume.contact.location),
@@ -262,7 +296,15 @@ export function titleRelevant(jobTitle: string, profile: ResumeProfile): boolean
   const jobRoles = roleWords(jobTitle)
   return (profile.titles ?? [[...profile.titleWords]]).some((t, i) => {
     const field = t.filter((w) => !ROLE_WORDS.has(w))
+    // Same work in other words ("Curriculum Developer" for "Instructional Designer").
+    const raw = profile.raw?.[i]
+    if (raw && (vetoedFor(jobTitle, raw) || conflicts(jobTitle, raw))) return false
+    const family = !!raw && sameFamily(jobTitle, raw)
+    if (family) return true
     if (!(field.length ? field : t).some((w) => job.has(w))) return false
+    // A title that ends in its own noun ("Dental Hygienist", "Line Cook") has no role word to
+    // tell jobs apart, so sharing only the field word ("Dental Receptionist") is not enough.
+    if (t.length >= 2 && !(profile.roles?.[i] ?? []).length && !job.has(t[t.length - 1]) && !ROLE_WORDS.has(t[t.length - 1])) return false
     // Both name a role and they differ: "Product Designer" is not in the field of "Product Manager".
     const want = profile.roles?.[i] ?? []
     return !want.length || !jobRoles.length || want.some((r) => jobRoles.includes(r) || (r === 'coordinator' && jobRoles.includes('specialist')) || (r === 'specialist' && jobRoles.includes('coordinator')))

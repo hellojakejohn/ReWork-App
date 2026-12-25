@@ -70,7 +70,7 @@ export default function PrivacyPage() {
             pasted or uploaded resume is read on our server and is not stored. If you choose to leave your email under a result, we keep that email, which
             tool you used and the site or link that brought you (and when you agreed), and send you that checklist or keyword list. Unsubscribe from any of those
             emails and we stop; we don&apos;t merge that email with an account. On <strong>/start</strong> (upload first), your resume is read on our server only to
-            count words and bullets (no AI, nothing stored); the file or text itself stays in your browser tab until you sign in, then it is read into your account.
+            count words and bullets (no AI, nothing stored); the file or text itself stays in your browser (up to an hour, so a sign-in link opened in a new tab still finds it) until you sign in, then it is removed from the browser and read into your account.
           </li>
           <li>
             <strong>Page views.</strong> Vercel Web Analytics counts page views without cookies and without identifying you.
