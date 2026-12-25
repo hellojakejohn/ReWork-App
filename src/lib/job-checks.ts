@@ -325,6 +325,26 @@ function selfNamedCompany(text: string): string {
   return best && (best.n >= 2 || aboutHeading) ? best.name : ''
 }
 
+const NOT_COMPANY_LINE = /^(we|you|our|the|this|join|apply|about|full[- ]time|part[- ]time|contract|temporary|internship|remote|hybrid|on[- ]?site|easy apply|save|share)\b/i
+const SMALL_WORDS = new Set(['&', 'and', 'of', 'the', 'for', 'at', 'de', 'la'])
+
+/**
+ * Job boards copy as "Title / Company / Location" on successive lines. When the title is a line near
+ * the top, the next short Capitalized line that is not a place, a pay figure, a date or a sentence is
+ * the company. Conservative: when unsure it returns '' and the person types it (the field is editable).
+ */
+function topCardCompany(lines: string[], title: string): string {
+  const i = lines.slice(0, 4).indexOf(title)
+  const next = i >= 0 ? lines[i + 1] : undefined
+  if (!next || next.length < 2 || next.length > 60) return ''
+  const words = next.split(/\s+/)
+  if (words.length > 6 || /[.!?:;]$/.test(next) || /[$€£@]|\d+\s*(\/|per)\s*(hr|hour|yr|year)/i.test(next)) return ''
+  if (NOT_COMPANY_LINE.test(next) || HEADING_LINE.test(next) || postedDaysAgo(next)) return ''
+  if (/,\s*[A-Z]{2}\b|\b(United States|Remote|Canada|United Kingdom)\b/.test(next)) return '' // a place, not a name
+  if (!words.every((w) => SMALL_WORDS.has(w.toLowerCase()) || /^[A-Z0-9]/.test(w))) return ''
+  return next
+}
+
 /** Sorts out a paste: a lone link (or a short message with one), a whole post, or neither. */
 export function readPastedJob(raw: string): PastedJob {
   const text = raw.replace(/\r\n?/g, '\n').trim()
@@ -335,12 +355,13 @@ export function readPastedJob(raw: string): PastedJob {
     return { kind: 'unclear' }
   }
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
-  const company = labeled(text, 'company|employer|organi[sz]ation|company name') || selfNamedCompany(text)
+  let company = labeled(text, 'company|employer|organi[sz]ation|company name') || selfNamedCompany(text)
   let title = labeled(text, 'job title|title|position|role')
   if (!title) {
     // The first short line that reads like a title, not a heading or a sentence.
     const first = lines.slice(0, 4).find((l) => l.length >= 3 && l.length <= 80 && l.split(/\s+/).length <= 10 && !/[.!?:]$/.test(l) && !HEADING_LINE.test(l) && !(company && sameCompany(l, company)) && !postedDaysAgo(l))
     title = first || ''
+    if (!company && title) company = topCardCompany(lines, title)
   }
   // LinkedIn's top card, when it's copied too: "Saint Paul, MN · Reposted 2 weeks ago · Over 100 applicants".
   const head = text.slice(0, 800)

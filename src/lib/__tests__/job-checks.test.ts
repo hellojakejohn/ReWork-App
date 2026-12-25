@@ -177,6 +177,23 @@ describe('postedDaysAgo', () => {
   })
 })
 
+describe('readPastedJob: title / company / location top card', () => {
+  const body = "We are hiring a coordinator to keep the team running smoothly. You will coordinate vendor schedules, manage work orders, track budgets and improve internal processes for our residents every day."
+  it('takes the company from the line under the title', () => {
+    const r = readPastedJob(`Operations Coordinator\nCedar & Pine Property Management\nSaint Paul, MN\n\n${body}`)
+    expect(r).toMatchObject({ kind: 'post', title: 'Operations Coordinator', company: 'Cedar & Pine Property Management' })
+  })
+  it('does not call a place, an employment type, pay or a sentence a company', () => {
+    for (const second of ['Saint Paul, MN', 'Remote', 'Full-time', '$22 per hour', 'We are looking for a coordinator.', 'Posted 3 days ago', 'about the role']) {
+      const r = readPastedJob(`Operations Coordinator\n${second}\n\n${body}`)
+      expect(r).toMatchObject({ kind: 'post', company: '' })
+    }
+  })
+  it('a labeled company still wins', () => {
+    expect(readPastedJob(`Operations Coordinator\nSome Other Line\nCompany: Acme Corp\n\n${body}`)).toMatchObject({ company: 'Acme Corp' })
+  })
+})
+
 describe('readPastedJob', () => {
   const body = 'You will schedule carriers, track shipments and keep customers updated every day. '.repeat(3)
   it('finds a lone link, or the one link in a short message', () => {
