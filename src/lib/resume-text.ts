@@ -60,6 +60,11 @@ export function extractNumbers(text: string): { raw: string; token: string }[] {
   // Collapse dates to their year first, otherwise "2021-05" would whitelist "5".
   const withoutMonths = text
     .normalize('NFKC')
+    // "40 percent" is "40%". "1.200.000,50" and "12,5%" are how much of Europe writes 1,200,000.50
+    // and 12.5%: read them that way, or a Berlin or Milan resume fails the guard on its own numbers.
+    .replace(/(\d)\s?(?:percent|per cent|pct)\b/gi, '$1%')
+    .replace(/\b\d{1,3}(?:\.\d{3}){2,}(?!\d)/g, (m) => m.replace(/\./g, ''))
+    .replace(/\b(\d+),(\d{1,2})(?!\d)/g, '$1.$2')
     .replace(/\u00d7/g, 'x')
     .replace(/\b((?:19|20)\d{2})[-/.](?:0?[1-9]|1[0-2])\b/g, '$1')
     .replace(/\b(?:0?[1-9]|1[0-2])[-/]((?:19|20)\d{2})\b/g, '$1')
@@ -78,8 +83,32 @@ export function extractNumbers(text: string): { raw: string; token: string }[] {
   return numbers
 }
 
+// Small numbers people write as words. "One" is left out: it's mostly not a metric.
+const WORD_VALUES: Record<string, number> = {
+  two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20,
+  thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+}
+
+/** The number a word like "twelve" stands for, as an extractNumbers token ("12"), else null. */
+export function wordToken(word: string): string | null {
+  const v = WORD_VALUES[word.toLowerCase()]
+  return v === undefined ? null : String(v)
+}
+
+/**
+ * Tokens of every number in `text`, for the allowed side of a check. Numbers written as words
+ * count too ("ten-person team" allows "10-person"), and a lone "1.200" (thousands in much of
+ * Europe) also allows 1200.
+ */
 export function extractNumberTokens(text: string): string[] {
-  return extractNumbers(text).map((n) => n.token)
+  const tokens = extractNumbers(text).map((n) => n.token)
+  for (const w of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+    const t = wordToken(w)
+    if (t) tokens.push(t)
+  }
+  for (const m of text.matchAll(/(?<![\d.,])(\d{1,3})\.(\d{3})(?![\d.,])/g)) tokens.push(`${Number(m[1] + m[2])}`)
+  return tokens
 }
 
 function extraSectionText(input: TailorInput): string[] {
