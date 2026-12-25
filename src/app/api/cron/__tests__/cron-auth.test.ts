@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/prisma', () => ({ prisma: { $queryRaw: vi.fn(async () => [{ '?column?': 1 }]) } }))
+vi.mock('@/lib/prisma', () => ({ prisma: { $queryRaw: vi.fn(async () => [{ '?column?': 1 }]), user: { findMany: vi.fn(async () => []), deleteMany: vi.fn(async () => ({ count: 0 })) }, event: { deleteMany: vi.fn(async () => ({ count: 0 })) } } }))
 vi.mock('@/lib/entitlements', () => ({ expireEntitlements: vi.fn(async () => ({ expired: 0, users: 0 })) }))
 vi.mock('@/lib/feed/pull', () => ({ runPull: vi.fn(async () => ({ failed: [] })) }))
 vi.mock('@/lib/feed/discover', () => ({ discoverBoards: vi.fn(async () => ({ names: 0, probed: 0, found: [], ms: 0 })) }))
@@ -12,6 +12,7 @@ import { GET as pullJobs } from '@/app/api/cron/pull-jobs/route'
 import { GET as pullJobsB } from '@/app/api/cron/pull-jobs-b/route'
 import { GET as discover } from '@/app/api/cron/discover-boards/route'
 import { GET as indexNow } from '@/app/api/cron/indexnow/route'
+import { GET as purgeTest } from '@/app/api/cron/purge-test-accounts/route'
 
 const saved = process.env.CRON_SECRET
 afterEach(() => {
@@ -29,6 +30,7 @@ describe.each([
   ['pull-jobs-b', pullJobsB],
   ['discover-boards', discover],
   ['indexnow', indexNow],
+  ['purge-test-accounts', purgeTest],
 ])('%s cron auth', (_name, handler) => {
   it('refuses everyone when CRON_SECRET is unset', async () => {
     delete process.env.CRON_SECRET
