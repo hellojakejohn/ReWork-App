@@ -31,6 +31,9 @@ export default async function JobsIndex({ searchParams }: { searchParams?: Promi
       <main className="mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
         <h1 className="font-serif text-4xl font-medium tracking-tight text-text sm:text-5xl">Browse jobs</h1>
         <p className="mt-4 text-lg text-text-secondary">{DESCRIPTION}</p>
+        <p className="mt-2 text-text-secondary">
+          Have a company in mind? <Link href="/companies" className="font-medium text-text underline underline-offset-2">See which companies are hiring</Link>.
+        </p>
         {roles.length === 0 ? (
           <p className="mt-10 text-text-muted">The job list is refreshing. Check back in a few minutes.</p>
         ) : (
