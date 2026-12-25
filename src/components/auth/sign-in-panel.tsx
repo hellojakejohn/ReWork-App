@@ -19,12 +19,13 @@ const ERRORS: Record<string, string> = {
   SessionRequired: "Sign in to see that page.",
 }
 
+// A resume dropped on /start (or /fit) is waiting in this tab. Read on the client only.
 const subscribeNothing = () => () => {}
 function resumeWaiting(): boolean {
   try {
     return !!window.sessionStorage.getItem(FIT_HANDOFF_KEY)
   } catch {
-    return false // private mode: no handoff to mention
+    return false
   }
 }
 
@@ -38,9 +39,26 @@ export function SignInPanel({ googleOn, emailOn = false }: { googleOn: boolean; 
   const [email, setEmail] = useState("")
   const [sending, setSending] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
-  // They dropped a resume on /start (or /fit) in this tab: say we have it, and warn that an email link
-  // opened on another device can't bring it along.
   const hasResume = useSyncExternalStore(subscribeNothing, resumeWaiting, () => false)
+  const [linkError, setLinkError] = useState<string | null>(null)
+
+  async function sendLink(e: FormEvent) {
+    e.preventDefault()
+    const address = email.trim()
+    if (!address || sending) return
+    setSending(true)
+    setLinkError(null)
+    try {
+      const res = await signIn("email", { email: address, callbackUrl, redirect: false })
+      if (res?.error) setLinkError(ERRORS.EmailSignin)
+      else setSentTo(address)
+    } catch {
+      setLinkError(ERRORS.EmailSignin)
+    } finally {
+      setSending(false)
+    }
+  }
+
   return (
     <div className="w-full max-w-md rounded-panel bg-surface p-8 shadow-float sm:p-10">
       <h1 className="font-serif text-4xl font-medium tracking-tight text-text">Sign in</h1>
