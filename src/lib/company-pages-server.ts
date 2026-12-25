@@ -40,7 +40,7 @@ async function loadIndex(): Promise<CompanyEntry[]> {
   return companyIndex(rows)
 }
 
-const cachedIndex = dayCache('company-index-v3', loadIndex)
+const cachedIndex = dayCache('company-index-v4', loadIndex)
 
 export async function getCompanyIndex(): Promise<CompanyEntry[]> {
   try {

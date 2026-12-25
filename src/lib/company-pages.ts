@@ -9,6 +9,12 @@ export const MIN_COMPANY_JOBS = 5
 /** Search feeds mix hundreds of employers under one board id, so they aren't a company. */
 const NOT_A_COMPANY = /:(search|all)$/
 
+/**
+ * Boards we don't read in full each morning, so we can't honestly say how many jobs they have open:
+ * Workday jobs turn up only when a match search finds them, and Domino's is read 2,000 at a time.
+ */
+const READ_IN_PART = /^(workday:|smartrecruiters:Dominos$)/
+
 // Boards whose own name for the company is wrong, glued together or a department.
 const NAMES: Record<string, string> = {
   'ashby:openai': 'OpenAI',
@@ -88,7 +94,7 @@ export function companyIndex(rows: { board: string; company: string; open: numbe
   const taken = new Set<string>()
   const out: CompanyEntry[] = []
   for (const r of [...rows].sort((a, b) => b.open - a.open || a.board.localeCompare(b.board))) {
-    if (r.open < MIN_COMPANY_JOBS || NOT_A_COMPANY.test(r.board)) continue
+    if (r.open < MIN_COMPANY_JOBS || NOT_A_COMPANY.test(r.board) || READ_IN_PART.test(r.board)) continue
     const company = companyName(r.board, r.company)
     const slug = companySlug(company)
     if (!slug || taken.has(slug)) continue
@@ -143,4 +149,16 @@ export function sponsorsHiring(index: CompanyEntry[]): SponsorEntry[] {
     .map((c) => ({ ...c, approvals: companyH1b(c)?.approvals ?? 0 }))
     .filter((c) => c.approvals >= MIN_SPONSOR_APPROVALS)
     .sort((a, b) => b.approvals - a.approvals || a.company.localeCompare(b.company))
+}
+
+/** Quotes a value when it needs it, and stops a spreadsheet from running a name as a formula. */
+function csvCell(value: string | number): string {
+  if (typeof value === 'number') return String(value)
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+}
+
+export function sponsorsCsv(list: SponsorEntry[], siteUrl: string): string {
+  const rows = list.map((c) => [c.company, c.openUs, c.approvals, `${siteUrl}/companies/${c.slug}`])
+  return [['company', 'open_us_jobs', 'h1b_approvals', 'jobs_url'], ...rows].map((r) => r.map(csvCell).join(',')).join('\n') + '\n'
 }
