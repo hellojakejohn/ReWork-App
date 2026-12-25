@@ -42,6 +42,9 @@ export default async function CompaniesPage() {
             <p className="mt-4 text-lg text-text-secondary">
               {companies.length} companies with open jobs, counted from their own job boards every morning. Pick one to see what&apos;s new and how long its posts stay open.
             </p>
+            <p className="mt-2 text-text-secondary">
+              Need a visa? See the ones <Link href="/h1b-sponsors-hiring" className="font-medium text-text underline underline-offset-2">hiring now with an H-1B record</Link>.
+            </p>
             <nav aria-label="Letters" className="mt-6 flex flex-wrap gap-2">
               {letters.map((l) => (
                 <a key={l} href={`#c-${l}`} className="rounded-card border border-border bg-surface px-3 py-1.5 text-sm text-text hover:border-text">{l}</a>

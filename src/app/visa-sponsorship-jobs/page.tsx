@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { InfoPage, Section, Src, VisaCta, type Faq } from "@/components/site/info-page"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
@@ -50,6 +51,9 @@ export default function VisaSponsorshipJobs() {
         </p>
         <p>
           It is a record of the past, not a promise. But it moves your applications toward companies where sponsorship has really happened, and away from the ones where it never has.
+        </p>
+        <p>
+          Start here: <Link href="/h1b-sponsors-hiring" className="font-semibold text-text underline underline-offset-4">companies hiring now with an H-1B record</Link>, updated every morning.
         </p>
       </Section>
       <Section title="Then the rest of the search">

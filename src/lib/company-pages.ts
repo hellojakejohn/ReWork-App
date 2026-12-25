@@ -1,6 +1,7 @@
 // Public company pages (/companies/[slug]): names, slugs and the page's numbers. Pure helpers;
 // the DB reads live in company-pages-server.ts.
 import { ROLES, titleInRole } from '@/lib/role-pages'
+import { h1bRecord } from '@/lib/visa/h1b'
 
 /** A page needs this many open jobs, or it is too thin to be useful. */
 export const MIN_COMPANY_JOBS = 5
@@ -78,10 +79,12 @@ export interface CompanyEntry {
   board: string
   company: string
   open: number
+  /** Open jobs in the US. */
+  openUs: number
 }
 
 /** Boards that get a page, biggest first. When two boards share a name the bigger one keeps it. */
-export function companyIndex(rows: { board: string; company: string; open: number }[]): CompanyEntry[] {
+export function companyIndex(rows: { board: string; company: string; open: number; openUs: number }[]): CompanyEntry[] {
   const taken = new Set<string>()
   const out: CompanyEntry[] = []
   for (const r of [...rows].sort((a, b) => b.open - a.open || a.board.localeCompare(b.board))) {
@@ -90,7 +93,7 @@ export function companyIndex(rows: { board: string; company: string; open: numbe
     const slug = companySlug(company)
     if (!slug || taken.has(slug)) continue
     taken.add(slug)
-    out.push({ slug, board: r.board, company, open: r.open })
+    out.push({ slug, board: r.board, company, open: r.open, openUs: r.openUs })
   }
   return out
 }
@@ -105,4 +108,39 @@ export function rolesFromTitles(titles: { title: string; n: number }[], limit = 
     .filter((r) => r.count > 0)
     .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title))
     .slice(0, limit)
+}
+
+// Names that are everyday words or shared with other employers. USCIS lists employers by name only,
+// so its count for "Mercury" or "Stellar" may be somebody else's. We say nothing rather than guess.
+const SHARED_NAMES = new Set([
+  'alchemy', 'anchorage', 'axiom', 'branch', 'coalition', 'cohere', 'cred', 'cursor', 'dandy', 'distro', 'equip', 'fetch', 'flex', 'galileo',
+  'gemini', 'harvey', 'headway', 'hex', 'honor', 'later', 'lattice', 'ledger', 'linear', 'lucid-motors', 'mercury', 'modal', 'motive', 'multiverse',
+  'nash', 'orchard', 'oyster', 'paddle', 'phantom', 'pika', 'precision-medicine', 'primer', 'proper', 'relativity-space', 'ro', 'rover', 'safe',
+  'sesame', 'socket', 'stellar', 'temporal', 'tia', 'tide', 'turing', 'watershed', 'zeta', 'zip',
+])
+
+/** USCIS's count of approved H-1B workers under this company's name, or null when we can't tell. */
+export function companyH1b(c: { slug: string; company: string }): { approvals: number; years: string } | null {
+  return SHARED_NAMES.has(c.slug) ? null : h1bRecord(c.company)
+}
+
+/** "FY2021-FY2023" -> "fiscal years 2021 to 2023". */
+export function spellYears(years: string): string {
+  return `fiscal years ${years.replace(/FY/g, '').replace('-', ' to ')}`
+}
+
+/** Below this, a count is one or two people and says little about a company's habits. */
+export const MIN_SPONSOR_APPROVALS = 10
+
+export interface SponsorEntry extends CompanyEntry {
+  approvals: number
+}
+
+/** Companies with open US jobs and a real H-1B record, most approvals first. */
+export function sponsorsHiring(index: CompanyEntry[]): SponsorEntry[] {
+  return index
+    .filter((c) => c.openUs > 0)
+    .map((c) => ({ ...c, approvals: companyH1b(c)?.approvals ?? 0 }))
+    .filter((c) => c.approvals >= MIN_SPONSOR_APPROVALS)
+    .sort((a, b) => b.approvals - a.approvals || a.company.localeCompare(b.company))
 }

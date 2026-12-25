@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { InfoPage, Section, Src, VisaCta, type Faq } from "@/components/site/info-page"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
@@ -71,7 +72,7 @@ export default function OptUnemploymentDays() {
             <span className="font-semibold text-text">Read the post for sponsorship.</span> &ldquo;Unable to sponsor&rdquo; near the bottom of a post ends the conversation later. ReWork flags it on every match.
           </li>
           <li>
-            <span className="font-semibold text-text">Check the employer&apos;s H-1B history.</span> If you will want an H-1B after OPT, companies with approvals on record are a better bet. ReWork shows the USCIS count next to each job.
+            <span className="font-semibold text-text">Check the employer&apos;s H-1B history.</span> If you will want an H-1B after OPT, companies with approvals on record are a better bet. ReWork shows the USCIS count next to each job, and lists <Link href="/h1b-sponsors-hiring" className="text-text underline underline-offset-4">companies hiring now with an H-1B record</Link>.
           </li>
           <li>
             <span className="font-semibold text-text">If you will need the STEM extension, ask about E-Verify.</span> It is a quick question for the recruiter, and the answer decides whether the job can carry you into STEM OPT.

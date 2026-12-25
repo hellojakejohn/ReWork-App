@@ -15,6 +15,7 @@ export interface CompanyPageData {
   slug: string
   company: string
   open: number
+  openUs: number
   remote: number
   withPay: number
   postedLast30: number
@@ -31,15 +32,16 @@ export interface CompanyPageData {
 
 /** Every company page, biggest first, for the hub, the sitemap and links from role pages. */
 async function loadIndex(): Promise<CompanyEntry[]> {
-  const rows = await prisma.$queryRaw<{ board: string; company: string; open: number }[]>`
-    SELECT board, mode() WITHIN GROUP (ORDER BY company) AS company, count(*)::int AS open
+  const rows = await prisma.$queryRaw<{ board: string; company: string; open: number; openUs: number }[]>`
+    SELECT board, mode() WITHIN GROUP (ORDER BY company) AS company, count(*)::int AS open,
+      count(*) FILTER (WHERE country = 'us')::int AS "openUs"
     FROM "jobs"
     WHERE "closedAt" IS NULL AND NOT (source = ANY(${SEARCH_ONLY_SOURCES}))
     GROUP BY board`
   return companyIndex(rows)
 }
 
-const cachedIndex = unstable_cache(loadIndex, ['company-index-v2'], { revalidate: ONE_DAY })
+const cachedIndex = unstable_cache(loadIndex, ['company-index-v3'], { revalidate: ONE_DAY })
 
 export async function getCompanyIndex(): Promise<CompanyEntry[]> {
   try {
@@ -52,6 +54,7 @@ export async function getCompanyIndex(): Promise<CompanyEntry[]> {
 
 interface Totals {
   open: number
+  openUs: number
   remote: number
   withPay: number
   postedLast30: number
@@ -65,6 +68,7 @@ async function loadCompany(slug: string, board: string, company: string): Promis
   const [totals] = await prisma.$queryRaw<Totals[]>`
     SELECT
       count(*) FILTER (WHERE "closedAt" IS NULL)::int AS open,
+      count(*) FILTER (WHERE "closedAt" IS NULL AND country = 'us')::int AS "openUs",
       count(*) FILTER (WHERE "closedAt" IS NULL AND remote)::int AS remote,
       count(*) FILTER (WHERE "closedAt" IS NULL AND "payLabel" IS NOT NULL)::int AS "withPay",
       count(*) FILTER (WHERE "closedAt" IS NULL AND "postedAt" >= now() - interval '30 days')::int AS "postedLast30",
@@ -100,7 +104,7 @@ async function loadCompany(slug: string, board: string, company: string): Promis
   }
 }
 
-const cachedCompany = unstable_cache(loadCompany, ['company-page-v2'], { revalidate: ONE_DAY })
+const cachedCompany = unstable_cache(loadCompany, ['company-page-v3'], { revalidate: ONE_DAY })
 
 export async function getCompanyPage(slug: string): Promise<CompanyPageData | null> {
   // Not getCompanyIndex: a failed index read must not turn a real page into a 404.
