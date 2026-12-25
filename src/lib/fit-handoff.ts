@@ -11,6 +11,7 @@ export const FIT_HANDOFF_MAX_AGE_MS = 60 * 60 * 1000
 export const FIT_HANDOFF_MAX_FILE_BYTES = 2 * 1024 * 1024
 
 export interface FitHandoff {
+  /** Empty when the resume came from /start (upload first, no job yet). */
   job: string
   /** Pasted resume text, when that is how they gave it. */
   resumeText?: string
@@ -27,7 +28,6 @@ export function cleanHandoff(value: unknown, now = Date.now()): FitHandoff | nul
   const v = value as Record<string, unknown>
   if (typeof v.savedAt !== 'number' || now - v.savedAt > FIT_HANDOFF_MAX_AGE_MS || v.savedAt > now + 60_000) return null
   const job = str(v.job, INPUT_LIMITS.jobDescriptionChars + 1).trim()
-  if (!job) return null
   const out: FitHandoff = { job, savedAt: v.savedAt }
   const resumeText = str(v.resumeText, INPUT_LIMITS.resumeTextChars).trim()
   if (resumeText) out.resumeText = resumeText
@@ -38,6 +38,8 @@ export function cleanHandoff(value: unknown, now = Date.now()): FitHandoff | nul
     const b64 = str(f.b64, Math.ceil((FIT_HANDOFF_MAX_FILE_BYTES * 4) / 3) + 8)
     if (name && /^[A-Za-z0-9+/=]+$/.test(b64) && b64.length > 0) out.file = { name, type, b64 }
   }
+  // A handoff needs a job (from /fit) or a resume (from /start); a bare timestamp is nothing.
+  if (!job && !out.resumeText && !out.file) return null
   return out
 }
 

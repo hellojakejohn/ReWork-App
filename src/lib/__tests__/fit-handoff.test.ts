@@ -11,6 +11,7 @@ describe('fit handoff', () => {
     expect(cleanHandoff({ job: 'x', savedAt: now - FIT_HANDOFF_MAX_AGE_MS - 1 }, now)).toBeNull()
     expect(cleanHandoff({ job: 'x', savedAt: now + 10 * 60_000 }, now)).toBeNull()
     expect(cleanHandoff({ job: '   ', savedAt: now }, now)).toBeNull()
+    expect(cleanHandoff({ savedAt: now }, now)).toBeNull()
     expect(cleanHandoff('nope', now)).toBeNull()
   })
   it('only accepts a base64 file', () => {
@@ -20,5 +21,10 @@ describe('fit handoff', () => {
   it('ignores non-string fields', () => {
     expect(cleanHandoff({ job: 5, savedAt: now }, now)).toBeNull()
     expect(cleanHandoff({ job: 'x', resumeText: { a: 1 }, savedAt: now }, now)?.resumeText).toBeUndefined()
+  })
+  it('keeps a resume-only handoff from /start (no job yet)', () => {
+    expect(cleanHandoff({ job: '', resumeText: 'my resume text', savedAt: now }, now)).toMatchObject({ job: '', resumeText: 'my resume text' })
+    expect(cleanHandoff({ job: '', file: { name: 'a.pdf', type: 'application/pdf', b64: 'QUJD' }, savedAt: now }, now)?.file?.name).toBe('a.pdf')
+    expect(cleanHandoff({ job: '', savedAt: now }, now)).toBeNull()
   })
 })
