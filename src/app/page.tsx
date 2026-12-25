@@ -17,6 +17,7 @@ import { CONTACT_EMAIL, FAIR_USE, FREE_FEED_MATCHES, FREE_PLAN_SHORT, FREE_TAILO
 import { showPoweredBy } from "@/lib/ai/routing"
 import { jobsTicker } from "@/lib/feed/public-stats"
 import { JobsTicker } from "@/components/site/jobs-ticker"
+import { SIGNUP_HREF } from "@/lib/upload-first"
 import { StickyCta } from "@/components/site/sticky-cta"
 import { TapeMeasure } from "@/components/ui/tailor"
 import { AUDIENCES } from "@/lib/audiences"
@@ -233,7 +234,7 @@ export default async function HomePage() {
             </p>
             <div id="hero-cta" className="flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/auth/signin">Find jobs that fit, free</Link>
+                <Link href={SIGNUP_HREF}>Find jobs that fit, free</Link>
               </Button>
               <Button asChild size="lg" variant="secondary">
                 <Link href="/fit">Check your fit, no sign-up</Link>
@@ -409,7 +410,7 @@ export default async function HomePage() {
           <Logo variant="hero" height={80} className="sm:hidden" />
           <p className="max-w-md text-lg text-text-secondary">Tailored to the job. True to you.</p>
           <Button asChild size="lg">
-            <Link href="/auth/signin">
+            <Link href={SIGNUP_HREF}>
               Find jobs that fit you <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </Button>

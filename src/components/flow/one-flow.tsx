@@ -35,6 +35,7 @@ import { ManageResumesDialog } from "./manage-resumes"
 import { JobCard, jobIsValid } from "./job-card"
 import { TailorCard } from "./tailor-card"
 import { takeFitHandoff, base64ToFile } from "@/lib/fit-handoff"
+import { capture } from "@/lib/client-track"
 import { readPastedJob } from "@/lib/job-checks"
 import { previousTailor } from "@/lib/previous-tailor"
 import { ticketNumbers } from "@/lib/shop-floor"
@@ -143,16 +144,20 @@ export function OneFlow() {
     // they have none yet, so "Tailor my resume" doesn't mean pasting everything again.
     const handoff = takeFitHandoff()
     if (handoff && !saved && !applicationParam && !tailorParam && !matchParam && open !== "start") {
-      const read = readPastedJob(handoff.job)
-      if (read.kind === "post") setJob({ url: "", title: read.title, company: read.company, location: "", description: read.description, facts: read.facts, pasted: true })
+      const read = handoff.job ? readPastedJob(handoff.job) : null
+      if (read && read.kind === "post") setJob({ url: "", title: read.title, company: read.company, location: "", description: read.description, facts: read.facts, pasted: true })
       const usable = !!initial && hasContent(initial.resume)
       if (usable) {
-        if (read.kind === "post") setStep(1)
+        if (read && read.kind === "post") setStep(1)
       } else if (handoff.file || handoff.resumeText) {
         setAutoParse({ input: handoff.file ? base64ToFile(handoff.file) : handoff.resumeText!, nonce: Date.now() })
       }
       // A big file (over the handoff cap) arrives without its resume: say so instead of promising a read.
       const reading = !usable && !!(handoff.file || handoff.resumeText)
+      capture("start_handoff_used", { fromStart: !handoff.job, usable, hasResume: !!(handoff.file || handoff.resumeText) })
+      if (!handoff.job) {
+        if (!usable && reading) toast.success("Picked up your resume: reading it now.")
+      } else
       toast.success(
         usable ? "Your job from the fit check is ready to tailor for." : reading ? "Picked up your fit check: reading your resume now." : "Your job from the fit check is saved. Upload your resume once and we'll tailor it for that job."
       )
