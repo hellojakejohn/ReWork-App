@@ -113,18 +113,18 @@ export function resumeDocument(resume: ParsedResume): Document {
       if (p.tech) children.push(new Paragraph({ children: [run(p.tech, { italics: true, size: 19 })] }))
     }
   }
-  if (l.skills.length) {
-    children.push(heading('Skills'))
-    for (const g of l.skills) {
-      children.push(new Paragraph({ children: [...(g.group ? [run(`${g.group}: `, { bold: true })] : []), run(g.items)] }))
-    }
-  }
   if (l.education.length) {
     children.push(heading('Education'))
     for (const e of l.education) {
       children.push(entryLine([run(e.school, { bold: true })], e.dates))
       if (e.credential) children.push(new Paragraph({ children: [run(e.credential)] }))
       children.push(...e.details.map(bullet))
+    }
+  }
+  if (l.skills.length) {
+    children.push(heading('Skills'))
+    for (const g of l.skills) {
+      children.push(new Paragraph({ children: [...(g.group ? [run(`${g.group}: `, { bold: true })] : []), run(g.items)] }))
     }
   }
   if (l.certifications.length) {

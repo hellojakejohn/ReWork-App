@@ -32,7 +32,7 @@ describe('resume .docx', () => {
       expect(text).toContain(expected)
     }
     // Standard section order
-    const order = ['Summary', 'Experience', 'Projects', 'Skills', 'Education'].map((h) => text.indexOf(h))
+    const order = ['Summary', 'Experience', 'Projects', 'Education', 'Skills'].map((h) => text.indexOf(h))
     expect([...order].sort((a, b) => a - b)).toEqual(order)
   })
 

@@ -4,13 +4,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import React from 'react'
-import { renderToBuffer } from '@react-pdf/renderer'
 import { authOptions } from '@/lib/auth'
 import { getAccess } from '@/lib/entitlements'
 import { canExportWord, WORD_EXPORT_UPSELL } from '@/lib/plans'
 import { prisma } from '@/lib/prisma'
 import { masterToParsed } from '@/lib/master-resume'
-import { ResumePdf } from '@/lib/resume-pdf'
+import { ResumePdf, renderPdf } from '@/lib/resume-pdf'
 import { isTemplateId } from '@/lib/resume-templates'
 import { DOCX_MIME, resumeDocxBuffer } from '@/lib/resume-docx'
 import { track } from '@/lib/track'
@@ -80,7 +79,7 @@ export async function GET(
   }
   try {
     // Free PDFs carry the small "Tailored with ReWork" line; the extension's apply attach too.
-    const buffer = await renderToBuffer(React.createElement(ResumePdf, { resume: parsed, template, seam: !isPro }) as never)
+    const buffer = await renderPdf(React.createElement(ResumePdf, { resume: parsed, template, seam: !isPro }))
     const filename = `${baseName}.pdf`
     await track(event, { format, doc: 'resume', template, tailored: !!applicationId, applicationId }, session.user.id)
     return new NextResponse(new Uint8Array(buffer), {

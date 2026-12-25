@@ -4,25 +4,51 @@
 // The built-in PDF fonts garbled names like Trần or Dvořák.
 import path from 'path'
 import React from 'react'
-import { Document, Font, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { Document, Font, Link, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { TEMPLATE_STYLE, toLayout, type TemplateId } from '@/lib/resume-templates'
 import { letterBlocks } from '@/lib/resume-docx'
 import type { ParsedResume } from '@/types/parsed-resume'
 
 // Files live in src/lib/fonts (traced into the download functions by next.config.ts).
 const FONT_DIR = path.join(process.cwd(), 'src/lib/fonts')
-for (const [family, file] of [
+function registerFonts() {
+  for (const [family, file] of [
   ['Tinos', 'Tinos_400Regular.ttf'],
   ['Tinos-Bold', 'Tinos_700Bold.ttf'],
   ['Tinos-Italic', 'Tinos_400Regular_Italic.ttf'],
   ['Arimo', 'Arimo_400Regular.ttf'],
   ['Arimo-Bold', 'Arimo_700Bold.ttf'],
   ['Arimo-Italic', 'Arimo_400Regular_Italic.ttf'],
-]) {
-  Font.register({ family, src: path.join(FONT_DIR, file) })
+  ]) {
+    Font.register({ family, src: path.join(FONT_DIR, file) })
+  }
 }
+registerFonts()
 // Never split words with hyphens: "migra-/tion" breaks ATS keyword matching.
 Font.registerHyphenationCallback((word) => [word])
+
+/**
+ * Render a ResumePdf / CoverLetterPdf element to a PDF buffer. react-pdf keeps one loaded copy of
+ * each font for the life of the server, and the glyph-to-text map inside it is shared between
+ * renders: after a resume with Cyrillic (or other non-Latin) text, later PDFs came out with
+ * letters like "M" missing from the selectable text, which is what an ATS reads. Registering
+ * fresh font objects before each render gives every file its own clean copy.
+ */
+export async function renderPdf(element: React.ReactElement): Promise<Buffer> {
+  Font.clear()
+  // clear() also drops react-pdf's built-in default family, which the renderer looks up.
+  Font.register({
+    family: 'Helvetica',
+    fonts: [
+      { src: 'Helvetica', fontStyle: 'normal', fontWeight: 400 },
+      { src: 'Helvetica-Bold', fontStyle: 'normal', fontWeight: 700 },
+      { src: 'Helvetica-Oblique', fontStyle: 'italic', fontWeight: 400 },
+      { src: 'Helvetica-BoldOblique', fontStyle: 'italic', fontWeight: 700 },
+    ],
+  })
+  registerFonts()
+  return Buffer.from(await renderToBuffer(element as never))
+}
 
 function styles(template: TemplateId) {
   const t = TEMPLATE_STYLE[template]
@@ -64,15 +90,23 @@ function styles(template: TemplateId) {
   })
 }
 
-function Bullets({ items, s }: { items: string[]; s: ReturnType<typeof styles> }) {
+// `lead` (optional) is kept on the same page as the first bullet, so a section title or an
+// entry's title row is never left alone at the foot of a page.
+function Bullets({ items, s, lead }: { items: string[]; s: ReturnType<typeof styles>; lead?: React.ReactNode }) {
+  const bullet = (text: string, i: number) => (
+    <View key={i} style={s.bullet} wrap={false}>
+      <Text style={s.bulletDot}>•</Text>
+      <Text style={s.bulletText}>{text}</Text>
+    </View>
+  )
+  if (!lead) return <>{items.map(bullet)}</>
   return (
     <>
-      {items.map((text, i) => (
-        <View key={i} style={s.bullet} wrap={false}>
-          <Text style={s.bulletDot}>•</Text>
-          <Text style={s.bulletText}>{text}</Text>
-        </View>
-      ))}
+      <View wrap={false}>
+        {lead}
+        {items.slice(0, 1).map(bullet)}
+      </View>
+      {items.slice(1).map((text, i) => bullet(text, i + 1))}
     </>
   )
 }
@@ -129,22 +163,31 @@ export function ResumePdf({ resume, template, seam = false }: { resume: ParsedRe
 
         {l.summary ? (
           <View style={s.section}>
-            <Text style={s.heading}>Summary</Text>
-            <Text>{l.summary}</Text>
+            <View wrap={false}>
+              <Text style={s.heading}>Summary</Text>
+              <Text>{l.summary}</Text>
+            </View>
           </View>
         ) : null}
 
         {l.experience.length ? (
           <View style={s.section}>
-            <Text style={s.heading}>Experience</Text>
-            {l.experience.map((e) => (
+            {l.experience.map((e, i) => (
               <View key={e.key} style={s.entry}>
-                <View style={s.row} wrap={false}>
-                  <Text style={s.strong}>{[e.title, e.company].filter(Boolean).join(', ')}</Text>
-                  <Text style={s.muted}>{e.dates}</Text>
-                </View>
-                {e.location ? <Text style={[s.italic, s.small]}>{e.location}</Text> : null}
-                <Bullets items={e.bullets} s={s} />
+                <Bullets
+                  items={e.bullets}
+                  s={s}
+                  lead={
+                    <>
+                      {i === 0 ? <Text style={s.heading}>Experience</Text> : null}
+                      <View style={s.row} wrap={false}>
+                        <Text style={s.strong}>{[e.title, e.company].filter(Boolean).join(', ')}</Text>
+                        <Text style={s.muted}>{e.dates}</Text>
+                      </View>
+                      {e.location ? <Text style={[s.italic, s.small]}>{e.location}</Text> : null}
+                    </>
+                  }
+                />
               </View>
             ))}
           </View>
@@ -152,18 +195,25 @@ export function ResumePdf({ resume, template, seam = false }: { resume: ParsedRe
 
         {l.projects.length ? (
           <View style={s.section}>
-            <Text style={s.heading}>Projects</Text>
-            {l.projects.map((p) => (
+            {l.projects.map((p, i) => (
               <View key={p.key} style={s.entry}>
-                <View style={s.row} wrap={false}>
-                  <Text>
-                    <Text style={s.strong}>{p.name}</Text>
-                    {p.url ? '  ' : null}
-                    {p.url ? <Link src={p.url.includes('://') ? p.url : `https://${p.url}`}>{p.url}</Link> : null}
-                  </Text>
-                  <Text style={s.muted}>{p.dates}</Text>
-                </View>
-                <Bullets items={p.bullets} s={s} />
+                <Bullets
+                  items={p.bullets}
+                  s={s}
+                  lead={
+                    <>
+                      {i === 0 ? <Text style={s.heading}>Projects</Text> : null}
+                      <View style={s.row} wrap={false}>
+                        <Text>
+                          <Text style={s.strong}>{p.name}</Text>
+                          {p.url ? '  ' : null}
+                          {p.url ? <Link src={p.url.includes('://') ? p.url : `https://${p.url}`}>{p.url}</Link> : null}
+                        </Text>
+                        <Text style={s.muted}>{p.dates}</Text>
+                      </View>
+                    </>
+                  }
+                />
                 {p.tech ? <Text style={[s.italic, s.small]}>{p.tech}</Text> : null}
               </View>
             ))}
@@ -172,9 +222,9 @@ export function ResumePdf({ resume, template, seam = false }: { resume: ParsedRe
 
         {l.education.length ? (
           <View style={s.section}>
-            <Text style={s.heading}>Education</Text>
-            {l.education.map((e) => (
+            {l.education.map((e, i) => (
               <View key={e.key} style={s.entry} wrap={false}>
+                {i === 0 ? <Text style={s.heading}>Education</Text> : null}
                 <View style={s.row}>
                   <Text style={s.strong}>{e.school}</Text>
                   <Text style={s.muted}>{e.dates}</Text>
@@ -188,27 +238,27 @@ export function ResumePdf({ resume, template, seam = false }: { resume: ParsedRe
 
         {l.skills.length ? (
           <View style={s.section}>
-            <Text style={s.heading}>Skills</Text>
             {l.skills.map((g, i) => (
-              <Text key={i} style={{ marginBottom: 1.5 }}>
-                {g.group ? <Text style={s.strong}>{`${g.group}: `}</Text> : null}
-                {g.items}
-              </Text>
+              <View key={i} wrap={false}>
+                {i === 0 ? <Text style={s.heading}>Skills</Text> : null}
+                <Text style={{ marginBottom: 1.5 }}>
+                  {g.group ? <Text style={s.strong}>{`${g.group}: `}</Text> : null}
+                  {g.items}
+                </Text>
+              </View>
             ))}
           </View>
         ) : null}
 
         {l.certifications.length ? (
           <View style={s.section}>
-            <Text style={s.heading}>Certifications</Text>
-            <Bullets items={l.certifications} s={s} />
+            <Bullets items={l.certifications} s={s} lead={<Text style={s.heading}>Certifications</Text>} />
           </View>
         ) : null}
 
         {l.extraSections.map((section, i) => (
           <View key={i} style={s.section}>
-            <Text style={s.heading}>{section.heading}</Text>
-            <Bullets items={section.items} s={s} />
+            <Bullets items={section.items} s={s} lead={<Text style={s.heading}>{section.heading}</Text>} />
           </View>
         ))}
         {seam && (
