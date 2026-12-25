@@ -62,6 +62,9 @@ describe('H-1B record on company pages', () => {
   it('reads a clear name, and the legal name a company files under', () => {
     expect(companyH1b(c('Stripe'))!.approvals).toBeGreaterThan(100)
     expect(companyH1b(c('Robinhood'))!.approvals).toBeGreaterThan(100)
+    expect(companyH1b(c('OpenAI'))!.approvals).toBeGreaterThan(100)
+    // Not the unrelated "Axon US Corp".
+    expect(companyH1b(c('Axon'))!.approvals).toBeGreaterThan(100)
   })
   it('says nothing for a name other employers share', () => {
     expect(companyH1b(c('Mercury'))).toBeNull()

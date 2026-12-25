@@ -119,7 +119,7 @@ export function rolesFromTitles(titles: { title: string; n: number }[], limit = 
 // Names that are everyday words or shared with other employers. USCIS lists employers by name only,
 // so its count for "Mercury" or "Stellar" may be somebody else's. We say nothing rather than guess.
 const SHARED_NAMES = new Set([
-  'alchemy', 'anchorage', 'axiom', 'branch', 'coalition', 'cohere', 'cred', 'cursor', 'dandy', 'distro', 'equip', 'fetch', 'flex', 'galileo',
+  'alchemy', 'anchorage', 'axiom', 'branch', 'cantina', 'coalition', 'cohere', 'cred', 'cursor', 'dandy', 'distro', 'equip', 'fetch', 'flex', 'galileo',
   'gemini', 'harvey', 'headway', 'hex', 'honor', 'later', 'lattice', 'ledger', 'linear', 'lucid-motors', 'mercury', 'modal', 'motive', 'multiverse',
   'nash', 'orchard', 'oyster', 'paddle', 'phantom', 'pika', 'precision-medicine', 'primer', 'proper', 'relativity-space', 'ro', 'rover', 'safe',
   'sesame', 'socket', 'stellar', 'temporal', 'tia', 'tide', 'turing', 'watershed', 'zeta', 'zip',

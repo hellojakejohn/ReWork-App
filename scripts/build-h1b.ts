@@ -2,8 +2,10 @@
 //
 //   npm run visa:h1b -- [folder]      (default scripts/data/h1b, gitignored)
 //
-// Takes the yearly archive files (h1b_datahubexport-2023.csv) and the hub's "Crosstab" CSV
-// exports alike: columns are found by name. Counts approved workers (new + continuing) per
+// Takes the yearly archive files (h1b_datahubexport-2023.csv, the last one USCIS published), the hub's
+// "Crosstab" CSV exports, and the hub's own CSV for one year, which has a row per measure:
+//   https://bigdataanalyticspub-sb.uscis.dhs.gov/views/H1BEmployerDataHub-Final/H1BPublic.csv?Fiscal%20Year%20%20%20=2026
+// (the field name ends in three spaces; without them the year is ignored). Columns are found by name. Counts approved workers (new + continuing) per
 // employer, keyed by employerKey(). Only employers with at least one approval are kept.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -44,12 +46,15 @@ export function addCsv(text: string, into: H1bCounts, file = 'csv'): number {
   const name = head.findIndex((h) => /employer|petitioner/.test(h) && !/tax|city|state|zip/.test(h))
   const year = head.findIndex((h) => /fiscal year|^year$/.test(h))
   const approvals = head.map((h, i) => (/approv/.test(h) ? i : -1)).filter((i) => i >= 0)
-  if (name < 0 || approvals.length === 0) throw new Error(`${file}: no employer or approval columns in: ${head.join(' | ')}`)
+  // The hub's own CSV: "New Employment Approval" in one column, its count in the next.
+  const measure = head.indexOf('measure names')
+  if (measure >= 0) approvals.splice(0, approvals.length, head.indexOf('measure values'))
+  if (name < 0 || approvals.length === 0 || approvals.includes(-1)) throw new Error(`${file}: no employer or approval columns in: ${head.join(' | ')}`)
   let rows = 0
   for (const line of lines.slice(1)) {
     const cells = csvRow(line)
     const employer = cells[name]
-    if (!employer) continue
+    if (!employer || (measure >= 0 && !/approval/i.test(cells[measure] ?? ''))) continue
     const n = approvals.reduce((sum, i) => sum + (Number((cells[i] ?? '').replace(/[,\s]/g, '')) || 0), 0)
     if (year >= 0) {
       const y = Number((cells[year] ?? '').match(/\d{4}/)?.[0])
