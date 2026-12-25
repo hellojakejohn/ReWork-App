@@ -71,6 +71,8 @@ function inMaster(masterText: string, term: string): boolean {
 // Units and business shorthand that name nothing about the person: never a new claim.
 const GENERIC_CAPS = new Set([
   'sku', 'skus', 'kpi', 'kpis', 'roi', 'yoy', 'qoq', 'mom', 'b2b', 'b2c', 'sla', 'slas', 'okr', 'okrs', 'fte', 'ftes',
+  'january', 'february', 'march', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
   'usd', 'us', 'usa', 'uk', 'eu', 'q1', 'q2', 'q3', 'q4', 'h1', 'h2', 'am', 'pm', 'api', 'apis', 'ui', 'ux', 'it', 'hr',
 ])
 

@@ -249,7 +249,9 @@ RULES (all mandatory):
 9. Skills: return a flat list, most relevant first. Only include skills that appear in the resume ("skills" and "skillGroups"), or a target keyword the resume shows. Keep every skill that matches a target keyword; you may drop irrelevant ones. The resume's grouping is kept for you.
 10. Certifications and extraSections are facts printed unchanged on the resume: draw on them in the summary when relevant, never invent one.
 11. targetKeywords: extract 10-20 concrete skills/terms from the job description (tools, technologies, domains, methods), most important first (required before nice-to-have, what the posting stresses most first), even if the candidate lacks them. One term each, 1-3 words, spelled as the job description spells it ("ERC-721", "knowledge base"), never a phrase joining two ("gas and nonces", "Postman / curl").
-12. Punctuation: no em-dashes (recruiters read them as AI writing). Use commas, colons or periods.`
+12. Punctuation: no em-dashes (recruiters read them as AI writing). Use commas, colons or periods.
+13. Language and spelling: write in the language of the resume and keep its spelling (British "organised" stays British, American stays American, a resume in Spanish stays Spanish). The job's exact keywords are the one exception: use them as the job spells them. Dates, currency and number formats stay as the resume writes them.
+14. Seniority: never raise it. A student, intern or first-job resume stays that: lead the summary with the education, projects, certifications and volunteering the resume has, and never imply years or scope it doesn't show. A career changer's summary names the transferable work the bullets show, not a new title.`
 
 export interface TailorJob {
   title: string
