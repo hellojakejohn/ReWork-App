@@ -3,6 +3,9 @@
 // asked for, and at a level that fits. The test fails on any miss not listed in KNOWN.
 import { describe, expect, it } from 'vitest'
 import { PERSONAS, type EvalJob, type Persona } from './cases'
+import { HOLDOUT } from './holdout'
+import { HOLDOUT2 } from './holdout2'
+import { HOLDOUT3 } from './holdout3'
 import { expandTitles } from '@/lib/feed/match'
 import { resumeProfile, titleRelevant, usState, locationCountry, isRemote, wantsEntry, levelAdjust } from '@/lib/feed/prefilter'
 import { levelFit } from '@/lib/feed/fitting-shared'
@@ -45,22 +48,13 @@ export function makesList(p: Persona, j: EvalJob): boolean {
   return levelAdjust(j.title, profile.years, wantsEntry(expandTitles(p.targets), profile.years)) > -15
 }
 
+// Sets 2 and 3 scored 48/64 and 23/33 the first time they ran; the fixes after that were general
+// (families, vetoes, groups, head noun), so these now pass but prove less than a fresh set would.
+const HOLDOUT_FLOOR = 0.95
+
 // Known misses we have not fixed yet: "personaId|job title|location".
-// Each is a real gap of the free title gate (it matches on shared words, not meaning). The paid
-// Job match still scores the jobs that get through; these never reach it. Remove a line when fixed.
-const KNOWN = new Set<string>([
-  'rn-to-case-manager|Legal Case Manager|Saint Paul, MN', // "case manager" words shared, field differs
-  'new-grad-marketing|Junior Social Media Manager|Remote', // wants Specialist, job says Manager
-  'teacher-to-instructional-designer|Learning Experience Designer|Remote',
-  'teacher-to-instructional-designer|Curriculum Developer|Remote',
-  'teacher-to-instructional-designer|Learning and Development Specialist|Remote',
-  'accountant|Accounts Payable Specialist|Chicago, IL',
-  'warehouse-to-logistics|Transportation Coordinator|Memphis, TN',
-  'warehouse-to-logistics|Inventory Control Analyst|Memphis, TN',
-  'warehouse-to-logistics|Dispatcher|Memphis, TN',
-  'uk-hr|HR Advisor|Manchester, UK',
-  'designer|Marketing Designer|Remote',
-])
+// Misses we have not fixed: "personaId|job title|location". Empty after the title families.
+const KNOWN = new Set<string>([])
 
 describe('match eval (free gate)', () => {
   const rows: string[] = []
@@ -79,5 +73,24 @@ describe('match eval (free gate)', () => {
     console.log(`match-eval: ${ok}/${total} pass\n` + rows.join('\n'))
     const unexpected = rows.filter((r) => !KNOWN.has(r.split(' | ').slice(0, 3).join('|')))
     expect(unexpected).toEqual([])
+  })
+})
+
+// Held-out set: reported, and gated by a floor so a regression shows. Never tune cases to pass.
+describe.each([['held-out 1', HOLDOUT], ['held-out 2', HOLDOUT2], ['held-out 3', HOLDOUT3]] as const)('match eval (%s)', (_name, SET) => {
+  const rows: string[] = []
+  let ok = 0
+  let total = 0
+  for (const p of SET) {
+    for (const j of p.jobs) {
+      const pass = makesList(p, j) === (j.want === 'yes')
+      total++
+      if (pass) ok++
+      else rows.push(`${p.id} | ${j.title} | ${j.location} | wanted ${j.want}`)
+    }
+  }
+  it('scorecard', () => {
+    console.log(`${_name}: ${ok}/${total} pass\n` + rows.join('\n'))
+    expect(ok / total).toBeGreaterThanOrEqual(HOLDOUT_FLOOR)
   })
 })
