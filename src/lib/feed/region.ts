@@ -161,6 +161,26 @@ export function openToPerson(o: OpenTo, country: string): boolean {
   return o.regions.some((r) => regions.includes(r))
 }
 
+const GLOBAL_TERMS = ['global', 'worldwide', 'anywhere', 'international', 'any location']
+/** Every word openTo reads as one of these regions. */
+const REGION_TERMS: Record<Region, string[]> = {
+  emea: ['emea', 'africa', 'middle east', 'mena', 'gcc'],
+  europe: ['europe', 'eu', 'cet', 'nordic', 'dach'],
+  apac: ['apac', 'apj', 'asia', 'anz', 'asean'],
+  latam: ['latam', 'latin america', 'south america'],
+  americas: ['amer', 'north america'],
+}
+
+/**
+ * Substrings that every location open to this country contains at least one of: its own names, its
+ * regions, "worldwide". A rough DB filter, so it lets extras through; openTo makes the call.
+ */
+export function locationTerms(code: string): string[] {
+  const c = BY_CODE.get(code)
+  if (!c) return GLOBAL_TERMS
+  return [...c.names, ...c.regions.flatMap((r) => REGION_TERMS[r]), ...GLOBAL_TERMS]
+}
+
 /** The regions a list of country names covers ("Italy", "India" -> europe, emea, apac). */
 export function regionsOf(names: string[]): Region[] {
   const out = new Set<Region>()
