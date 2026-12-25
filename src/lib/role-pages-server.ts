@@ -1,13 +1,12 @@
 // DB reads for the public role pages, cached for a day (the pull runs once a day).
-import { unstable_cache } from 'next/cache'
+import { dayCache } from '@/lib/day-cache'
 import { prisma } from '@/lib/prisma'
 import { listWithMore, roleQualifies, countryBySlug, countryPhrase, countryQualifies, countrySlug, stateQualifies, ROLES, roleBySlug, stateBySlug, statesForRole, summarizeRole, titleInRole, type RoleDef, type RoleJob, type RoleState, type RoleSummary } from '@/lib/role-pages'
 import { publicSource } from '@/lib/feed/sources'
 import { COUNTRY_CODES, locationTerms, openTo, openToPerson } from '@/lib/feed/region'
 
-// The jobs only change once a day (the pull), so the page data holds for a day. The three
-// whole-table indexes below are the expensive reads, and a miss on any of them ships tens of MB.
-const ONE_DAY = 24 * 3600
+// The jobs only change once a day (the pull), so the page data holds for a day. The two
+// whole-table indexes below are the expensive reads, and a miss on either ships tens of thousands of rows.
 
 // Two rules for everything cached here:
 // 1. A cached function never calls another cached function. Next skips the cache for a nested
@@ -72,7 +71,7 @@ async function loadRole(slug: string): Promise<RolePageData | null> {
   return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString(), states: statesForRole(jobs) }
 }
 
-const cachedRole = unstable_cache(loadRole, ['role-page-v12'], { revalidate: ONE_DAY })
+const cachedRole = dayCache('role-page-v12', loadRole)
 
 export async function getRolePage(slug: string): Promise<RolePageData | null> {
   const data = await cachedRole(slug)
@@ -90,7 +89,7 @@ async function loadRoleState(slug: string, stateSlugParam: string): Promise<Role
   return { role, summary: summarizeRole(jobs), updatedAt: new Date().toISOString(), state: { ...state, slug: stateSlugParam } }
 }
 
-export const getRoleStatePage = unstable_cache(loadRoleState, ['role-state-page-v5'], { revalidate: ONE_DAY })
+export const getRoleStatePage = dayCache('role-state-page-v5', loadRoleState)
 
 /** An index read that failed: an empty list for this request only, logged, never cached. */
 async function orEmpty<T>(name: string, read: Promise<T[]>): Promise<T[]> {
@@ -102,30 +101,28 @@ async function orEmpty<T>(name: string, read: Promise<T[]>): Promise<T[]> {
   }
 }
 
-/** Every role x state page that qualifies, for the sitemap. One read of every open job. */
-async function loadStateIndex(): Promise<{ role: string; state: string }[]> {
-  const jobs = await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, ...publicSource, ...ANY_ROLE_TITLE, usState: { not: null } }, select: { title: true, usState: true, company: true } })
-  return ROLES.flatMap((role) => statesForRole(jobs.filter((j) => titleInRole(j.title, role))).map((st) => ({ role: role.slug, state: st.slug })))
+interface UsIndex {
+  roles: { slug: string; title: string; count: number }[]
+  states: { role: string; state: string }[]
 }
 
-const cachedStateIndex = unstable_cache(loadStateIndex, ['role-state-index-v4'], { revalidate: ONE_DAY })
-export const getRoleStateIndex = () => orEmpty('state index', cachedStateIndex())
-
-async function loadIndex(): Promise<{ slug: string; title: string; count: number }[]> {
-  // One read of every open title, then each role counted in memory.
-  const rows = await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, ...publicSource, ...ANY_ROLE_TITLE }, select: { title: true, company: true } })
-  // Same filter and same qualify rule as the role page, so the hub count is the page count.
-  return ROLES.map((role) => {
-    const companies = rows.filter((r) => titleInRole(r.title, role)).map((r) => r.company)
-    return { slug: role.slug, title: role.title, count: companies.length, ok: roleQualifies(companies) }
-  })
-    .filter((r) => r.ok)
-    .map(({ slug, title, count }) => ({ slug, title, count }))
-    .sort((a, b) => b.count - a.count)
+/** Every role page and role x state page that qualifies, for the hub and the sitemap. One read of every open title. */
+async function loadUsIndex(): Promise<UsIndex> {
+  const rows = await prisma.job.findMany({ where: { closedAt: null, country: { not: 'other' }, ...publicSource, ...ANY_ROLE_TITLE }, select: { title: true, company: true, usState: true } })
+  const roles: UsIndex['roles'] = []
+  const states: UsIndex['states'] = []
+  for (const role of ROLES) {
+    const jobs = rows.filter((r) => titleInRole(r.title, role))
+    // Same filter and same qualify rule as the role page, so the hub count is the page count.
+    if (roleQualifies(jobs.map((j) => j.company))) roles.push({ slug: role.slug, title: role.title, count: jobs.length })
+    for (const st of statesForRole(jobs)) states.push({ role: role.slug, state: st.slug })
+  }
+  return { roles: roles.sort((x, y) => y.count - x.count), states }
 }
 
-const cachedIndex = unstable_cache(loadIndex, ['role-index-v6'], { revalidate: ONE_DAY })
-export const getRoleIndex = () => orEmpty('role index', cachedIndex())
+const cachedUsIndex = dayCache('role-us-index-v1', loadUsIndex)
+export const getRoleIndex = () => orEmpty('role index', cachedUsIndex().then((x) => x.roles))
+export const getRoleStateIndex = () => orEmpty('state index', cachedUsIndex().then((x) => x.states))
 
 // ---- Role x country pages (jobs outside the US) ----
 
@@ -170,7 +167,7 @@ async function loadRoleCountry(slug: string, countrySlugParam: string): Promise<
   return { role, summary, updatedAt: new Date().toISOString(), country: { ...country, slug: countrySlugParam, phrase: countryPhrase(country.code), named: named.length } }
 }
 
-const cachedRoleCountry = unstable_cache(loadRoleCountry, ['role-country-page-v4'], { revalidate: ONE_DAY })
+const cachedRoleCountry = dayCache('role-country-page-v4', loadRoleCountry)
 
 export async function getRoleCountryPage(slug: string, countrySlugParam: string): Promise<RolePageData | null> {
   const data = await cachedRoleCountry(slug, countrySlugParam)
@@ -210,7 +207,7 @@ async function loadCountryIndex(): Promise<RoleCountryEntry[]> {
   return out
 }
 
-const cachedCountryIndex = unstable_cache(loadCountryIndex, ['role-country-index-v3'], { revalidate: ONE_DAY })
+const cachedCountryIndex = dayCache('role-country-index-v3', loadCountryIndex)
 export const getRoleCountryIndex = () => orEmpty('country index', cachedCountryIndex())
 
 // ---- Full job list (paginated), for "See all" and "all jobs at one employer" ----
@@ -249,4 +246,4 @@ async function loadJobList(slug: string, kind: string, place: string, page: numb
   return { jobs: jobs.slice((p - 1) * LIST_PAGE_SIZE, p * LIST_PAGE_SIZE).map(({ keywords: _k, ...j }) => j), total: jobs.length, page: p, pages, employer: employer || null }
 }
 
-export const getRoleJobList = unstable_cache(loadJobList, ['role-job-list-v3'], { revalidate: ONE_DAY })
+export const getRoleJobList = dayCache('role-job-list-v3', loadJobList)

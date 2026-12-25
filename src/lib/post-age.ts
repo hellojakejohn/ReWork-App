@@ -1,7 +1,7 @@
 // How old live job posts are, counted from the boards we read. Only sources that publish the date a
 // post first went up (Greenhouse first_published, Ashby publishedAt), so the ages are real. A long-open
 // post is not proof of a ghost job, and nothing here says it is. Same caching rules as role-pages-server.ts.
-import { unstable_cache } from 'next/cache'
+import { dayCache } from '@/lib/day-cache'
 import { prisma } from '@/lib/prisma'
 import { companyName, companySlug } from '@/lib/company-pages'
 
@@ -99,7 +99,7 @@ async function loadPostAge(): Promise<PostAge | null> {
   return summarizePostAge(rows, new Date())
 }
 
-const cachedPostAge = unstable_cache(loadPostAge, ['post-age-v1'], { revalidate: 24 * 3600 })
+const cachedPostAge = dayCache('post-age-v1', loadPostAge)
 
 export async function getPostAge(): Promise<PostAge | null> {
   try {
