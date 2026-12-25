@@ -2,7 +2,7 @@
 // skills found in the post, seniority and location, so only the likely jobs get the paid
 // keyword extraction. Deliberately loose: it ranks, the Job match decides.
 import { hasKeyword } from '@/lib/keyword-coverage'
-import { conflicts, sameFamily, vetoedFor } from './title-families'
+import { cleanTitle, conflicts, familiesOf, sameFamily, vetoedFor } from './title-families'
 import type { ParsedResume } from '@/types/parsed-resume'
 
 export interface FeedPrefs {
@@ -75,7 +75,7 @@ const ROLE_WORDS = new Set([
 // "Staff Nurse" is an ordinary job: the word names the employee, not a rung above senior.
 // "Shift Lead" and "Lead Barista" are first supervisory rungs, not a senior rung; "Master Electrician" is.
 export const LEAD = String.raw`(?<!shift\s|crew\s|line\s|floor\s)lead(?!\s+(?:barista|cashier|server|cook|driver|associate|stocker|teller|bartender))`
-export const PLAIN_STAFF = String.raw`staff(?!\s+(?:accountant|nurse|rn|pharmacist|auditor|attorney|counsel|physician|therapist|assistant|writer|reporter|psychologist|social worker|dentist|veterinarian|associate|member|officer|sergeant|augmentation)\b)`
+export const PLAIN_STAFF = String.raw`(?<!technical\s)staff(?!\s+(?:accountant|nurse|rn|pharmacist|auditor|attorney|counsel|physician|therapist|assistant|writer|reporter|psychologist|social worker|dentist|veterinarian|associate|member|officer|sergeant|augmentation)\b)`
 export const SENIOR_RE = new RegExp(String.raw`\b(senior|sr\.?|${PLAIN_STAFF}|principal|${LEAD}|master (?:electrician|plumber|carpenter|mechanic|technician|barber)|head of|director|vp|vice president|chief)\b`, 'i')
 export const JUNIOR_RE = /\b(intern|internship|new grad|junior|jr\.?|entry[- ]level|apprentice)\b/i
 const VERY_SENIOR_RE = new RegExp(String.raw`\b(${PLAIN_STAFF}|principal|distinguished|director|head of|executive (?:chef|producer|editor)|head chef|vp|vice president|chief)\b`, 'i')
@@ -98,7 +98,7 @@ export function levelAdjust(jobTitle: string, years: number, entry: boolean): nu
 }
 
 export function titleWords(title: string): string[] {
-  return title
+  return cleanTitle(title)
     .toLowerCase()
     // "General Manager" and "Assistant Manager" are one title, not "general" + a level.
     .replace(/\b(general|assistant|deputy) manager\b/g, 'gm')
@@ -192,7 +192,7 @@ export function isRemote(location: string, description = ''): boolean {
  */
 export function locationCountry(location: string): 'us' | 'other' | 'unknown' {
   if (usState(location) || /\b(united states|usa|u\.s\.?|us|americas|north america|nationwide)\b/i.test(location)) return 'us'
-  const rest = location.replace(/\b(remote|hybrid|in[- ]office|on[- ]site|onsite|anywhere|flexible|n\/a|multiple locations?|\d+ locations|various|worldwide|global|anywhere|international)\b/gi, '').replace(/[\s,;:()/|•-]+/g, '')
+  const rest = location.replace(/\b(remote|hybrid|in[- ]office|on[- ]site|onsite|anywhere|flexible|n\/a|multiple locations?|\d+ locations|various|worldwide|global|anywhere|international|distributed|home[- ]based|work from home|virtual|nationwide|field based|location negotiable[a-z ]*)\b/gi, '').replace(/[\s,;:()/|•-]+/g, '')
   return rest ? 'other' : 'unknown'
 }
 
@@ -301,7 +301,15 @@ export function titleRelevant(jobTitle: string, profile: ResumeProfile): boolean
     if (raw && (vetoedFor(jobTitle, raw) || conflicts(jobTitle, raw))) return false
     const family = !!raw && sameFamily(jobTitle, raw)
     if (family) return true
-    if (!(field.length ? field : t).some((w) => job.has(w))) return false
+    // An engineering title is only that kind of engineering ("Systems Engineer" is no "Software
+    // Engineer"); and "engineer" alone says nothing about a target like "Curriculum Developer".
+    if (raw && [...familiesOf(raw)].some((f) => f.startsWith('eng-'))) return false
+    const shared = (field.length ? field : t).filter((w) => job.has(w) && w !== 'engineer')
+    if (!shared.length) return false
+    // Two or more field words: sharing only the first ("Customer Growth Account Executive" for
+    // "Customer Service Representative") is not enough; the last one or two shared is.
+    const own = field.length ? field : t
+    if (own.length >= 2 && shared.length < 2 && !shared.includes(own[own.length - 1])) return false
     // A title that ends in its own noun ("Dental Hygienist", "Line Cook") has no role word to
     // tell jobs apart, so sharing only the field word ("Dental Receptionist") is not enough.
     if (t.length >= 2 && !(profile.roles?.[i] ?? []).length && !job.has(t[t.length - 1]) && !ROLE_WORDS.has(t[t.length - 1])) return false

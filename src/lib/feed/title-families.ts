@@ -49,8 +49,9 @@ export const TITLE_FAMILIES: TitleFamily[] = [
   { id: 'auto-technician', terms: ['automotive technician', 'auto technician', 'auto mechanic', 'automotive mechanic', 'diesel mechanic', 'diesel technician', 'lube technician', 'tire technician', 'service technician automotive', 'mechanic'], not: ['engineer', 'engineering', 'it', 'sales', 'parts', 'advisor', 'aircraft', 'helicopter'] },
   { id: 'fitness', terms: ['fitness instructor', 'group fitness', 'personal trainer', 'yoga teacher', 'yoga instructor', 'pilates instructor', 'wellness coach', 'fitness coach', 'health coach', 'strength coach'], not: ['physical therapist', 'therapist', 'front desk', 'desk'] },
   { id: 'social-services', terms: ['social worker', 'caseworker', 'case worker', 'case manager', 'community health worker', 'child welfare', 'family support worker', 'behavioral health'], not: ['legal', 'law', 'attorney', 'litigation', 'immigration', 'claims', 'insurance', 'loan', 'mortgage', 'probation', 'court', 'media'] },
-  { id: 'eng-software', group: 'engineering', terms: ['software engineer', 'software developer', 'backend developer', 'backend engineer', 'back end developer', 'frontend developer', 'frontend engineer', 'front end developer', 'full stack developer', 'full stack engineer', 'web developer', 'application developer', 'mobile developer', 'devops engineer', 'platform engineer', 'swe'], not: ['sales', 'recruiter', 'technician', 'representative', 'marketing'] },
-  { id: 'eng-mechanical', group: 'engineering', terms: ['mechanical engineer', 'mechanical design engineer', 'design engineer', 'product design engineer', 'manufacturing engineer', 'maschinenbauingenieur'] },
+  { id: 'eng-software', group: 'engineering', terms: ['software engineer', 'software developer', 'backend developer', 'backend engineer', 'back end developer', 'frontend developer', 'frontend engineer', 'front end developer', 'full stack developer', 'full stack engineer', 'web developer', 'application developer', 'mobile developer', 'devops engineer', 'platform engineer', 'swe', 'site reliability engineer', 'sre', 'infrastructure engineer', 'cloud engineer', 'qa engineer', 'test engineer', 'security engineer', 'systems software engineer', 'technical staff', 'full stack', 'fullstack', 'backend', 'back end', 'frontend', 'front end', 'net developer', 'java developer', 'python developer', 'react developer', 'node developer', 'ios developer', 'android developer', 'php developer', 'golang developer', 'flutter developer', 'flutter engineer', 'mobile engineer', 'mobile application developer'], not: ['sales', 'recruiter', 'technician', 'representative', 'marketing', 'manager', 'director', 'head', 'vp'] },
+  { id: 'eng-quality', group: 'engineering', terms: ['quality engineer', 'quality assurance engineer', 'quality control engineer', 'supplier quality engineer'] },
+  { id: 'eng-mechanical', group: 'engineering', terms: ['mechanical engineer', 'mechanical design engineer', 'design engineer', 'product design engineer', 'manufacturing engineer', 'maschinenbauingenieur', 'r&d engineer', 'product development engineer'] },
   { id: 'eng-electrical', group: 'engineering', terms: ['electrical engineer', 'electronics engineer', 'hardware engineer', 'firmware engineer', 'embedded engineer', 'power engineer'] },
   { id: 'eng-civil', group: 'engineering', terms: ['civil engineer', 'structural engineer', 'geotechnical engineer', 'site engineer'] },
   { id: 'eng-sales', group: 'engineering', terms: ['sales engineer', 'solutions engineer', 'pre sales engineer', 'presales engineer', 'field applications engineer'] },
@@ -61,7 +62,22 @@ export const TITLE_FAMILIES: TitleFamily[] = [
   { id: 'operations-support', terms: ['operations coordinator', 'operations associate', 'operations specialist', 'operations analyst', 'business operations', 'operations assistant'] },
 ]
 
-const norm = (t: string) => ` ${t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9+#/ ]+/g, ' ').replace(/\s+/g, ' ').trim()} `
+/**
+ * A posting title without the noise boards add: store numbers and street addresses
+ * ("Delivery Driver(02116) - 301 Main St West"), "#491", and a place that reads like a word
+ * ("Cook County Auditor" is not a cook job).
+ */
+export function cleanTitle(title: string): string {
+  return title
+    .replace(/\(\s*#?\d[^)]*\)/g, ' ')
+    .replace(/\s[-\u2013\u2014]\s*#?\d.*$/, ' ')
+    .replace(/#\s?\d+/g, ' ')
+    .replace(/\b[A-Z][A-Za-z.]+(?:\s[A-Z][A-Za-z.]+)?\s(?:County|Parish|Borough)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const norm = (t: string) => ` ${cleanTitle(t).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9+#/ ]+/g, ' ').replace(/\s+/g, ' ').trim()} `
 // "learning & development" is written both ways; normalise the terms the same way as titles.
 const COMPILED = TITLE_FAMILIES.map((f) => ({ id: f.id, group: f.group, terms: f.terms.map(norm), not: new Set((f.not ?? []).map((w) => w.toLowerCase())) }))
 
@@ -83,10 +99,19 @@ export function familiesOf(title: string): Set<string> {
  * shares words with the wanted title but is a different job.
  */
 export function vetoedFor(jobTitle: string, wantedTitle: string): boolean {
-  const t = norm(jobTitle)
-  const words = new Set(t.trim().split(' '))
   const want = familiesOf(wantedTitle)
-  return COMPILED.some((f) => want.has(f.id) && [...f.not].some((w) => (w.includes(' ') ? t.includes(` ${w} `) : words.has(w))))
+  const hasVeto = (f: (typeof COMPILED)[number], t: string) => {
+    const words = new Set(t.trim().split(' '))
+    return [...f.not].some((w) => (w.includes(' ') ? t.includes(` ${w} `) : words.has(w)))
+  }
+  // "Data Analyst | Data Entry": each part of a multi-part title is judged on its own, and one
+  // clean part is enough.
+  const parts = cleanTitle(jobTitle).split(/\s*(?:[|;/]|\s[-\u2013\u2014]\s|:)\s*/).filter(Boolean).map(norm)
+  return COMPILED.some((f) => {
+    if (!want.has(f.id)) return false
+    if (parts.some((t) => f.terms.some((term) => t.includes(term)) && !hasVeto(f, t))) return false
+    return parts.some((t) => hasVeto(f, t))
+  })
 }
 
 /** Do two titles name the same kind of job? */
