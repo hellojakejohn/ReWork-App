@@ -1,6 +1,7 @@
 // Why a job is a match, in three short parts: title, skills, level. Worked out when the list
 // loads (no model, nothing stored), from the same rules the matcher ranks with.
 import { JUNIOR_RE, SENIOR_RE, titleWords } from './prefilter'
+import { sameFamily } from './title-families'
 import { LEVEL_LABEL, levelFit, type Level } from './fitting-shared'
 
 export interface MatchWhy {
@@ -24,7 +25,8 @@ export function matchWhy(
   let bestTitle: string | null = wanted[0] ?? null
   for (const t of wanted) {
     const words = [...new Set(titleWords(t))]
-    const fit = words.length ? words.filter((w) => job.has(w)).length / words.length : 0
+    // The same job in other words ("Curriculum Developer" for "Instructional Designer") is a close title.
+    const fit = sameFamily(jobTitle, t) ? 1 : words.length ? words.filter((w) => job.has(w)).length / words.length : 0
     if (fit > best) [best, bestTitle] = [fit, t]
   }
   const fit = best >= 0.99 ? 'close' : best > 0 ? 'partly' : 'different'
