@@ -2,7 +2,7 @@
 
 import { signIn } from "next-auth/react"
 import { useSearchParams } from "next/navigation"
-import { useEffect, useState, type FormEvent } from "react"
+import { useState, useSyncExternalStore, type FormEvent } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { FREE_FEED_MATCHES, FREE_TAILORS_PER_MONTH } from "@/lib/plans"
@@ -19,6 +19,15 @@ const ERRORS: Record<string, string> = {
   SessionRequired: "Sign in to see that page.",
 }
 
+const subscribeNothing = () => () => {}
+function resumeWaiting(): boolean {
+  try {
+    return !!window.sessionStorage.getItem(FIT_HANDOFF_KEY)
+  } catch {
+    return false // private mode: no handoff to mention
+  }
+}
+
 /** `googleOn` comes from the server (is Google configured?), so the button shows at once. */
 export function SignInPanel({ googleOn, emailOn = false }: { googleOn: boolean; emailOn?: boolean }) {
   const searchParams = useSearchParams()
@@ -31,33 +40,7 @@ export function SignInPanel({ googleOn, emailOn = false }: { googleOn: boolean; 
   const [sentTo, setSentTo] = useState<string | null>(null)
   // They dropped a resume on /start (or /fit) in this tab: say we have it, and warn that an email link
   // opened on another device can't bring it along.
-  const [hasResume, setHasResume] = useState(false)
-  useEffect(() => {
-    try {
-      setHasResume(!!window.sessionStorage.getItem(FIT_HANDOFF_KEY))
-    } catch {
-      // private mode: no handoff to mention
-    }
-  }, [])
-  const [linkError, setLinkError] = useState<string | null>(null)
-
-  async function sendLink(e: FormEvent) {
-    e.preventDefault()
-    const address = email.trim()
-    if (!address || sending) return
-    setSending(true)
-    setLinkError(null)
-    try {
-      const res = await signIn("email", { email: address, callbackUrl, redirect: false })
-      if (res?.error) setLinkError(ERRORS.EmailSignin)
-      else setSentTo(address)
-    } catch {
-      setLinkError(ERRORS.EmailSignin)
-    } finally {
-      setSending(false)
-    }
-  }
-
+  const hasResume = useSyncExternalStore(subscribeNothing, resumeWaiting, () => false)
   return (
     <div className="w-full max-w-md rounded-panel bg-surface p-8 shadow-float sm:p-10">
       <h1 className="font-serif text-4xl font-medium tracking-tight text-text">Sign in</h1>
