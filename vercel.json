@@ -32,6 +32,10 @@
       "schedule": "45 14 * * *"
     },
     {
+      "path": "/api/cron/purge-test-accounts",
+      "schedule": "25 14 * * *"
+    },
+    {
       "path": "/api/cron/ai-check",
       "schedule": "10 */6 * * *"
     },
