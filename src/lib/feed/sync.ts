@@ -159,7 +159,12 @@ export async function closeStaleSearched(db: Db, now = new Date()): Promise<numb
   // SmartRecruiters companies read only in part (Domino's: newest 2,000 of 25k). Fully read
   // ones are seen daily, so this never touches them.
   const partial = await db.job.updateMany({ where: { source: 'smartrecruiters', closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
-  return workday.count + federal.count + adzuna.count + partial.count
+  // Board jobs whose board stopped answering (404, taken out by board-health, removed from the
+  // list): nothing lists them any more, so nothing closes them. A board read daily refreshes
+  // lastSeenAt on every job it still lists, so 14 days unseen means the board is gone. If it
+  // comes back, the next pull reopens whatever it lists (closedAt: null in the seen update).
+  const orphaned = await db.job.updateMany({ where: { closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
+  return workday.count + federal.count + adzuna.count + partial.count + orphaned.count
 }
 
 // Was 60 until Dec 12 2026: closed rows were a quarter of the table (27k of 113k, ~75 MB of

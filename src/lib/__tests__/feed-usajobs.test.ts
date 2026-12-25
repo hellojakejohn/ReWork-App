@@ -98,7 +98,7 @@ describe('closeStaleSearched', () => {
   it('closes search-found jobs unseen for 14 days', async () => {
     const calls: any[] = []
     const db: any = { job: { updateMany: async (q: any) => { calls.push(q); return { count: 2 } } } }
-    expect(await closeStaleSearched(db, now)).toBe(8)
+    expect(await closeStaleSearched(db, now)).toBe(10)
     expect(calls[3].where).toMatchObject({ source: 'smartrecruiters', closedAt: null })
     expect(calls[3].where.lastSeenAt.lt.toISOString()).toBe('2026-10-31T12:00:00.000Z')
     expect(calls[2].where).toMatchObject({ source: { in: ['adzuna', 'himalayas'] }, closedAt: null })
@@ -107,6 +107,11 @@ describe('closeStaleSearched', () => {
     expect(calls[0].where.matches.none.OR).toHaveLength(2)
     expect(calls[0].where.lastSeenAt.lt.toISOString()).toBe('2026-10-31T12:00:00.000Z')
     expect(calls[1].where.lastSeenAt.lt.toISOString()).toBe('2026-10-31T12:00:00.000Z')
+    // Last rule: any source, so jobs of a dead board (404, board-health skip) stop showing as open.
+    expect(calls[4].where).toMatchObject({ closedAt: null })
+    expect(calls[4].where.source).toBeUndefined()
+    expect(calls[4].where.lastSeenAt.lt.toISOString()).toBe('2026-10-31T12:00:00.000Z')
+    expect(calls[4].where.matches.none.OR).toHaveLength(2)
   })
 })
 
