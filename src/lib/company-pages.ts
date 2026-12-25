@@ -9,6 +9,12 @@ export const MIN_COMPANY_JOBS = 5
 /** Search feeds mix hundreds of employers under one board id, so they aren't a company. */
 const NOT_A_COMPANY = /:(search|all)$/
 
+/**
+ * Boards we don't read in full each morning, so we can't honestly say how many jobs they have open:
+ * Workday jobs turn up only when a match search finds them, and Domino's is read 2,000 at a time.
+ */
+const READ_IN_PART = /^(workday:|smartrecruiters:Dominos$)/
+
 // Boards whose own name for the company is wrong, glued together or a department.
 const NAMES: Record<string, string> = {
   'ashby:openai': 'OpenAI',
@@ -88,7 +94,7 @@ export function companyIndex(rows: { board: string; company: string; open: numbe
   const taken = new Set<string>()
   const out: CompanyEntry[] = []
   for (const r of [...rows].sort((a, b) => b.open - a.open || a.board.localeCompare(b.board))) {
-    if (r.open < MIN_COMPANY_JOBS || NOT_A_COMPANY.test(r.board)) continue
+    if (r.open < MIN_COMPANY_JOBS || NOT_A_COMPANY.test(r.board) || READ_IN_PART.test(r.board)) continue
     const company = companyName(r.board, r.company)
     const slug = companySlug(company)
     if (!slug || taken.has(slug)) continue

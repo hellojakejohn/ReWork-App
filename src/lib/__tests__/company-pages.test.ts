@@ -82,3 +82,15 @@ describe('sponsorsCsv', () => {
     expect(csv).toBe('company,open_us_jobs,h1b_approvals,jobs_url\n"A, ""B""",5,12,https://x.test/companies/a-b\n\'=SUM(A1),5,12,https://x.test/companies/sum\n')
   })
 })
+
+describe('boards read in part', () => {
+  it('get no page, since we cannot count their open jobs', () => {
+    const row = { open: 500, openUs: 400 }
+    const list = companyIndex([
+      { ...row, board: 'workday:nvidia', company: 'NVIDIA' },
+      { ...row, board: 'smartrecruiters:Dominos', company: "Domino's" },
+      { ...row, board: 'smartrecruiters:LinkedIn3', company: 'LinkedIn' },
+    ])
+    expect(list.map((c) => c.company)).toEqual(['LinkedIn'])
+  })
+})
