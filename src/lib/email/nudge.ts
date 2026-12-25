@@ -6,6 +6,7 @@
 // Rides the daily-email cron under the same EMAIL_WEEKLY switch (off | dry | admins | live)
 // and the same opt-out (weekly off or unsubscribed = no nudge). One `nudge_email` event each.
 import { prisma } from '@/lib/prisma'
+import { isTestAccountEmail } from '@/lib/test-account'
 import { isAdminEmail } from '@/lib/admin'
 import { FREE_TAILORS_PER_MONTH } from '@/lib/plans'
 import { SITE_URL } from '@/lib/site'
@@ -90,7 +91,7 @@ export async function runNudges({ now = new Date(), mode = weeklyMode() }: { now
 
   for (const u of users) {
     const stage = nudgeStage({ hasResume: hasResume.has(u.id), tailors: tailors.get(u.id) ?? 0, nudged: nudged.has(u.id), lastActiveAt: lastActive.get(u.id) ?? null, createdAt: u.createdAt }, now)
-    if (!stage || !u.email) continue
+    if (!stage || !u.email || isTestAccountEmail(u.email)) continue
     if (mode === 'admins' && !isAdminEmail(u.email)) continue
     const prefs = await getEmailPrefs(u.id)
     if (!prefs || !prefs.weekly || prefs.unsubscribedAt) continue

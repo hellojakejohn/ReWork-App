@@ -7,6 +7,7 @@
 // Nothing new = no email. Every person gets one `weekly_email` event saying what happened.
 import { prisma } from '@/lib/prisma'
 import { isAdminEmail } from '@/lib/admin'
+import { isTestAccountEmail } from '@/lib/test-account'
 import { SITE_URL } from '@/lib/site'
 import { track } from '@/lib/track'
 import { weightedScore } from '@/lib/keyword-coverage'
@@ -62,7 +63,7 @@ async function recipients(): Promise<Recipient[]> {
   const seen = new Set<string>()
   const out: Recipient[] = []
   for (const r of rows) {
-    if (seen.has(r.userId)) continue
+    if (seen.has(r.userId) || isTestAccountEmail(r.user.email)) continue
     seen.add(r.userId)
     out.push({ userId: r.userId, email: r.user.email, name: r.user.name, resume: r.resume, targetTitles: r.targetTitles, workplace: r.workplace })
   }
