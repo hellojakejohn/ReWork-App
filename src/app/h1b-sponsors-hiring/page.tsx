@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 
 const FAQS: Faq[] = [
   { q: "Will these companies sponsor me?", a: "Not for every job. The list shows where H-1B petitions have been approved before and jobs are open now. Sponsorship is decided role by role, so read the post and ask the recruiter early." },
-  { q: "What does the H-1B number mean?", a: `Workers with an approved H-1B petition filed by that employer in ${YEARS}, new and continuing, from USCIS's H-1B Employer Data Hub.` },
+  { q: "What does the H-1B number mean?", a: `Workers with an approved H-1B petition filed by that employer in ${YEARS}, new and continuing, from USCIS's H-1B Employer Data Hub. Someone approved twice, say for a transfer and then an extension, counts twice.` },
   { q: "Why is a company I know missing?", a: "Three common reasons: we don't read its job board yet, it files under a legal name we haven't matched, or its name is shared with other employers and we can't tell the filings apart. Missing here doesn't mean it won't sponsor." },
   { q: "How often is this updated?", a: "Open job counts update every morning. USCIS publishes the H-1B counts by fiscal year, so those change rarely." },
 ]

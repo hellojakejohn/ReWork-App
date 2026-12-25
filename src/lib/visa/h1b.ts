@@ -5,7 +5,7 @@
 import data from './h1b-employers.json'
 
 export interface H1bData {
-  /** "FY2021-FY2023": the years counted. Empty before the data is built. */
+  /** "FY2024-FY2026": the years counted. Empty before the data is built. */
   years: string
   /** employerKey -> approved H-1B workers (new + continuing) over those years. */
   employers: Record<string, number>
@@ -14,7 +14,7 @@ export interface H1bData {
 const H1B = data as H1bData
 
 // Legal endings, always dropped from the end of a name.
-const LEGAL = new Set(['llc', 'inc', 'incorporated', 'corp', 'corporation', 'co', 'company', 'ltd', 'limited', 'lp', 'llp', 'pc', 'pllc', 'plc', 'na', 'pa', 'sa', 'ag', 'gmbh', 'bv', 'us', 'usa'])
+const LEGAL = new Set(['llc', 'inc', 'incorporated', 'corp', 'corporation', 'co', 'company', 'ltd', 'limited', 'lp', 'llp', 'pbc', 'pc', 'pllc', 'plc', 'na', 'pa', 'sa', 'ag', 'gmbh', 'bv', 'us', 'usa'])
 // Generic endings, dropped while a real name is left ("Amazon.com Services" -> "amazon").
 const GENERIC = new Set(['services', 'service', 'svcs', 'svc', 'associates', 'technologies', 'technology', 'solutions', 'systems', 'international', 'intl', 'global', 'holdings', 'holding', 'group', 'labs', 'software', 'com', 'online', 'enterprises', 'worldwide'])
 
@@ -38,25 +38,38 @@ export function employerKey(name: string): string {
   return words.join(' ')
 }
 
-/** Both names a filing might be under: the legal name, and the trade name after "DBA". */
+/** Both names a filing might be under: the legal name, and the trade name after "DBA" (USCIS writes "D B A" since 2024). */
 export function employerKeys(name: string): string[] {
-  const [legal, dba] = name.split(/\s+(?:d\/?b\/?a|doing business as)\s+/i)
+  const [legal, dba] = name.split(/\s+(?:d[/ ]?b[/ ]?a|doing business as)\s+/i)
   return [...new Set([legal, dba].filter((s): s is string => !!s?.trim()).map(employerKey).filter(Boolean))]
 }
 
 // Companies that file under a legal name their job board never shows, by employerKey. Each one was
 // looked up in h1b-employers.json by hand (Dec 25 2026).
 const FILES_AS: Record<string, string> = {
+  'adyen': 'adyen n v',
   'attentive': 'attentive mobile',
+  'axon': 'axon enterprise',
+  'bosch': 'robert bosch',
+  'continental': 'continental tire the americas',
   'cresta': 'cresta intelligence',
   'cvs health': 'cvs pharmacy',
+  'elastic': 'elasticsearch',
   'faire': 'faire wholesale',
+  'liftoff': 'liftoff mobile',
+  'mercor': 'mercor io',
+  'meta': 'meta platforms',
   'motional': 'motional ad',
-  'navan': 'tripactions',
   'nbcuniversal': 'nbcuniversal media',
+  'openai': 'openai opco',
   'oscar health': 'oscar management',
+  'oura': 'ouraring',
+  'peloton': 'peloton interactive',
+  'perplexity': 'perplexity ai',
   'ramp': 'ramp business',
   'robinhood': 'robinhood markets',
+  'sgs': 'sgs north america',
+  'sofi': 'social finance',
   'target': 'target enterprise',
   'twitch': 'twitch interactive',
   'upstart': 'upstart network',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { employerKey, employerKeys, h1bRecord } from '@/lib/visa/h1b'
+import { addCsv, type H1bCounts } from '../../../scripts/build-h1b'
 import { postSponsorship } from '@/lib/visa/post-sponsorship'
 
 describe('employerKey', () => {
@@ -18,6 +19,8 @@ describe('employerKey', () => {
   })
   it('reads the trade name after DBA too', () => {
     expect(employerKeys('Baristas Incorporated DBA Coffee First')).toEqual(['baristas', 'coffee first'])
+    expect(employerKeys('MAPLEBEAR INC D B A INSTACART')).toEqual(['maplebear', 'instacart'])
+    expect(employerKeys('MAPLEBEAR INC D/B/A INSTACART')).toEqual(['maplebear', 'instacart'])
   })
 })
 
@@ -31,6 +34,22 @@ describe('h1bRecord', () => {
     expect(employerKey('TATA CONSULTANCY SVCS LTD')).toBe(employerKey('Tata Consultancy Services'))
     expect(h1bRecord('Google', { years: '', employers: {} })).toBeNull()
     expect(h1bRecord(' ', d)).toBeNull()
+  })
+})
+
+describe('the USCIS files', () => {
+  const read = (text: string) => {
+    const into: H1bCounts = { years: new Set(), employers: new Map() }
+    addCsv(text, into)
+    return { years: [...into.years], employers: Object.fromEntries(into.employers) }
+  }
+  it('reads the hub file with a row per measure, approvals only', () => {
+    const head = 'Employer (Petitioner) Name,Fiscal Year   ,Industry (NAICS) Code,Measure Names,Petitioner City,Petitioner State,Petitioner Zip Code,Tax ID,Line by line,Measure Values'
+    const row = (measure: string, n: string) => `ACME INC,2026,51 - Information,${measure},AUSTIN,TX,78701,1234,"1,204",${n}`
+    expect(read([head, row('New Employment Approval', '"1,002"'), row('New Employment Denial', '7'), row('Amended Approval', '3')].join('\n'))).toEqual({ years: [2026], employers: { acme: 1005 } })
+  })
+  it('still reads the yearly files with a column per count', () => {
+    expect(read('Fiscal Year,Employer,Initial Approval,Initial Denial,Continuing Approval\n2023,ACME INC,4,9,6')).toEqual({ years: [2023], employers: { acme: 10 } })
   })
 })
 
