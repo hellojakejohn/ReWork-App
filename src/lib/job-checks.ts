@@ -295,7 +295,7 @@ export function ghostSignals(description: string, facts: JobFacts = {}, now = ne
 // copy whole posts (or a "check this out https://..." message), not just URLs.
 export type PastedJob =
   | { kind: 'link'; url: string }
-  | { kind: 'post'; title: string; company: string; description: string; facts?: JobFacts }
+  | { kind: 'post'; title: string; company: string; location?: string; description: string; facts?: JobFacts }
   | { kind: 'unclear' }
 
 const URL_IN_TEXT = /\bhttps?:\/\/[^\s<>"']+|\b(?:[\w-]+\.)+[a-z]{2,}\/[^\s<>"']*/gi
@@ -345,6 +345,15 @@ function topCardCompany(lines: string[], title: string): string {
   return next
 }
 
+const PLACE_LINE = /^([A-Z][A-Za-z.'\-]*(?:\s+[A-Z][A-Za-z.'\-]*){0,3},\s*(?:[A-Z]{2}|[A-Z][a-z]+(?:\s[A-Z][a-z]+)?)(?:\s*\(?(?:Remote|Hybrid|On-?site)\)?)?|Remote|Remote\s*[-,(].{0,30}|United States)$/
+
+/** The place line right after the company line of a copied top card ("Saint Paul, MN"). */
+function topCardLocation(lines: string[], after: string): string {
+  const i = lines.slice(0, 5).indexOf(after)
+  const next = i >= 0 ? lines[i + 1] : undefined
+  return next && next.length <= 60 && PLACE_LINE.test(next) ? next : ''
+}
+
 /** Sorts out a paste: a lone link (or a short message with one), a whole post, or neither. */
 export function readPastedJob(raw: string): PastedJob {
   const text = raw.replace(/\r\n?/g, '\n').trim()
@@ -368,5 +377,6 @@ export function readPastedJob(raw: string): PastedJob {
   const posted = head.match(/\b(Reposted\s+)?(Posted\s+)?(\d+\+?|an?)\s+(minute|hour|day|week|month|year)s?\s+ago\b/i)?.[0]
   const applicants = head.match(/\b(Over\s+)?\d[\d,]*\+?\s+(applicants|people clicked apply)\b/i)?.[0]
   const facts = compactFacts({ posted, applicants })
-  return { kind: 'post', title: cleanJobTitle(title, company), company, description: text, ...(facts ? { facts } : {}) }
+  const location = company ? topCardLocation(lines, company) : title ? topCardLocation(lines, title) : ''
+  return { kind: 'post', title: cleanJobTitle(title, company), company, ...(location ? { location } : {}), description: text, ...(facts ? { facts } : {}) }
 }

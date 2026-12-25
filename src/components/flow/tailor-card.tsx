@@ -304,18 +304,13 @@ export function TailorCard({
               </>
             )}
         </span>
-        {!running && error && !outOfTailors && (
-          <Button variant="secondary" onClick={() => void tailor()}>
-            Try again
-          </Button>
-        )}
         <Button
           size="lg"
           loading={running}
           disabled={!ready}
           onClick={() => void tailor()}
         >
-          <Sparkles className="h-4 w-4" /> Tailor
+          <Sparkles className="h-4 w-4" /> {!running && error && !outOfTailors ? "Try again" : "Tailor"}
         </Button>
       </CardFooter>
     </Card>

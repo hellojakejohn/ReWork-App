@@ -46,7 +46,7 @@ export function InviteOffer({ lead, className, compact }: { lead?: string; class
   return (
     <div className={cn("flex flex-wrap items-center gap-2 text-xs text-text-muted", className)}>
       <Gift className="h-3.5 w-3.5 shrink-0" />
-      <span className="flex-1">
+      <span className="min-w-[12rem] flex-1">
         {lead ? `${lead} ` : ""}Know someone job hunting? When they tailor their first resume, you both get {info.days ?? 7} days of Pro.
       </span>
       <Button variant="secondary" size="sm" onClick={() => void copy()}>

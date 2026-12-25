@@ -189,6 +189,12 @@ describe('readPastedJob: title / company / location top card', () => {
       expect(r).toMatchObject({ kind: 'post', company: '' })
     }
   })
+  it('reads the place line under the company', () => {
+    const body2 = body
+    expect(readPastedJob(`Operations Coordinator\nCedar & Pine Property Management\nSaint Paul, MN\n\n${body2}`)).toMatchObject({ location: 'Saint Paul, MN' })
+    expect(readPastedJob(`Operations Coordinator\nCedar & Pine Property Management\nRemote\n\n${body2}`)).toMatchObject({ location: 'Remote' })
+    expect(readPastedJob(`Operations Coordinator\nCedar & Pine Property Management\nFull-time\n\n${body2}`).kind === 'post' && (readPastedJob(`Operations Coordinator\nCedar & Pine Property Management\nFull-time\n\n${body2}`) as { location?: string }).location).toBeFalsy()
+  })
   it('a labeled company still wins', () => {
     expect(readPastedJob(`Operations Coordinator\nSome Other Line\nCompany: Acme Corp\n\n${body}`)).toMatchObject({ company: 'Acme Corp' })
   })
