@@ -2,10 +2,11 @@
 
 import { signIn } from "next-auth/react"
 import { useSearchParams } from "next/navigation"
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { FREE_FEED_MATCHES, FREE_TAILORS_PER_MONTH } from "@/lib/plans"
+import { FIT_HANDOFF_KEY } from "@/lib/fit-handoff"
 
 const ERRORS: Record<string, string> = {
   OAuthSignin: "Google sign-in didn't start. Please try again.",
@@ -28,6 +29,16 @@ export function SignInPanel({ googleOn, emailOn = false }: { googleOn: boolean; 
   const [email, setEmail] = useState("")
   const [sending, setSending] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
+  // They dropped a resume on /start (or /fit) in this tab: say we have it, and warn that an email link
+  // opened on another device can't bring it along.
+  const [hasResume, setHasResume] = useState(false)
+  useEffect(() => {
+    try {
+      setHasResume(!!window.sessionStorage.getItem(FIT_HANDOFF_KEY))
+    } catch {
+      // private mode: no handoff to mention
+    }
+  }, [])
   const [linkError, setLinkError] = useState<string | null>(null)
 
   async function sendLink(e: FormEvent) {
@@ -51,7 +62,9 @@ export function SignInPanel({ googleOn, emailOn = false }: { googleOn: boolean; 
     <div className="w-full max-w-md rounded-panel bg-surface p-8 shadow-float sm:p-10">
       <h1 className="font-serif text-4xl font-medium tracking-tight text-text">Sign in</h1>
       <p className="mt-3 leading-relaxed text-text-secondary">
-        Upload your resume once. See open jobs that fit you, and get your resume tailored to each one. Nothing made up.
+        {hasResume
+          ? "Got your resume. Sign in and we'll pick it up, then show the open jobs that fit it."
+          : "Upload your resume once. See open jobs that fit you, and get your resume tailored to each one. Nothing made up."}
       </p>
 
       {error && (
@@ -64,7 +77,7 @@ export function SignInPanel({ googleOn, emailOn = false }: { googleOn: boolean; 
         <div role="status" className="mt-8 rounded-input bg-sage px-4 py-5 text-sm leading-relaxed text-text">
           <p className="font-semibold">Check your inbox</p>
           <p className="mt-1 text-text-secondary">
-            We sent a sign-in link to <span className="font-medium text-text">{sentTo}</span>. It works once and expires in 15 minutes. Nothing there? Look in spam, or{" "}
+            We sent a sign-in link to <span className="font-medium text-text">{sentTo}</span>. It works once and expires in 15 minutes.{hasResume ? " Open it on this device and in this browser so your resume comes along." : ""} Nothing there? Look in spam, or{" "}
             <button type="button" className="underline underline-offset-2 hover:text-text" onClick={() => setSentTo(null)}>
               use a different email
             </button>
