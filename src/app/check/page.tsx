@@ -1,4 +1,5 @@
 // Public "Is this job real?" check. No account, no AI, nothing saved.
+import Link from "next/link"
 import type { Metadata } from "next"
 import { CheckScene } from "@/components/site/shop-art"
 import { SiteHeader } from "@/components/site/site-header"
@@ -68,6 +69,9 @@ export default function CheckPage() {
               <p className="mt-2 leading-relaxed text-text-secondary">{f.a}</p>
             </div>
           ))}
+          <p className="text-text-secondary">
+            See <Link href="/ghost-jobs" className="font-semibold text-text underline underline-offset-2">how old live job posts really are</Link>, counted every day.
+          </p>
         </section>
         </div>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
