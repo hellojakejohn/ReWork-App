@@ -3,13 +3,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import React from 'react'
-import { renderToBuffer } from '@react-pdf/renderer'
 import { authOptions } from '@/lib/auth'
 import { getAccess } from '@/lib/entitlements'
 import { canExportWord, WORD_EXPORT_UPSELL } from '@/lib/plans'
 import { prisma } from '@/lib/prisma'
 import { masterToParsed } from '@/lib/master-resume'
-import { CoverLetterPdf } from '@/lib/resume-pdf'
+import { CoverLetterPdf, renderPdf } from '@/lib/resume-pdf'
 import { coverLetterDocxBuffer, DOCX_MIME } from '@/lib/resume-docx'
 import { isTemplateId } from '@/lib/resume-templates'
 import { readStoredCoverLetter } from '@/lib/cover-letter-shared'
@@ -49,7 +48,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const buffer =
       format === 'docx'
         ? await coverLetterDocxBuffer(resume, letter.text)
-        : Buffer.from(await renderToBuffer(React.createElement(CoverLetterPdf, { resume, template, text: letter.text }) as never))
+        : await renderPdf(React.createElement(CoverLetterPdf, { resume, template, text: letter.text }))
     await track('download', { format, doc: 'cover_letter' }, session.user.id)
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
