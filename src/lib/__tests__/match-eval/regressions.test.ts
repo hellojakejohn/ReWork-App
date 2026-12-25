@@ -106,3 +106,26 @@ describe('match explanation uses the families', () => {
     expect(matchWhy('Pastry Chef', m, ['Instructional Designer'], 5).title.fit).toBe('different')
   })
 })
+
+describe('real-posting fixes (round 3)', () => {
+  it('Member of Technical Staff is not staff level', () => expect(levelOfTitle('Member of Technical Staff')).toBeNull())
+  it('segmented title keeps the part that matches', () => {
+    expect(titleRelevant('Data Analyst | Data Entry Specialist', profileFor('Data Analyst'))).toBe(true)
+  })
+  it('engineer alone does not make two engineering jobs the same', () => {
+    expect(titleRelevant('Systems Engineer', profileFor('Software Engineer'))).toBe(false)
+    expect(titleRelevant('Software Engineer', profileFor('Curriculum Developer'))).toBe(false)
+  })
+  it('first-word-only overlap is not a match', () => {
+    expect(titleRelevant('Customer Growth Account Executive', profileFor('Customer Service Representative'))).toBe(false)
+  })
+  it('store numbers, addresses and counties are cleaned from titles', () => {
+    expect(titleWords('Customer Service Rep(08839) - 903 S Beckford Dr.')).not.toContain('beckford')
+    expect(titleRelevant('Auditor, Cook County', profileFor('Auditor'))).toBe(true)
+    expect(titleRelevant('Cook County Auditor', profileFor('County Sheriff'))).toBe(false)
+  })
+  it('quality and flutter titles join their families', () => {
+    expect(titleRelevant('Quality Engineer', profileFor('Quality Engineer'))).toBe(true)
+    expect(titleRelevant('Flutter Developer', profileFor('Software Engineer'))).toBe(true)
+  })
+})
