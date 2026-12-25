@@ -2,13 +2,12 @@
 // (counts, ages, newest openings), cached for a day like the role pages. The counting happens in
 // SQL, so a page costs a few KB however many jobs the company has. The two caching rules in
 // role-pages-server.ts apply here: no cached read inside another, and a failed read throws.
-import { unstable_cache } from 'next/cache'
+import { dayCache } from '@/lib/day-cache'
 import { prisma } from '@/lib/prisma'
 import { companyIndex, rolesFromTitles, type CompanyEntry } from '@/lib/company-pages'
 import { SEARCH_ONLY_SOURCES } from '@/lib/feed/sources'
 import type { RoleJob } from '@/lib/role-pages'
 
-const ONE_DAY = 24 * 3600
 const NEWEST = 25
 
 export interface CompanyPageData {
@@ -41,7 +40,7 @@ async function loadIndex(): Promise<CompanyEntry[]> {
   return companyIndex(rows)
 }
 
-const cachedIndex = unstable_cache(loadIndex, ['company-index-v3'], { revalidate: ONE_DAY })
+const cachedIndex = dayCache('company-index-v3', loadIndex)
 
 export async function getCompanyIndex(): Promise<CompanyEntry[]> {
   try {
@@ -104,7 +103,7 @@ async function loadCompany(slug: string, board: string, company: string): Promis
   }
 }
 
-const cachedCompany = unstable_cache(loadCompany, ['company-page-v3'], { revalidate: ONE_DAY })
+const cachedCompany = dayCache('company-page-v3', loadCompany)
 
 export async function getCompanyPage(slug: string): Promise<CompanyPageData | null> {
   // Not getCompanyIndex: a failed index read must not turn a real page into a 404.

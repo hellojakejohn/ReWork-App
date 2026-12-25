@@ -63,3 +63,13 @@ describe('role page reads', () => {
     await expect(m.getRoleStatePage('software-engineer', 'texas')).rejects.toThrow('timeout')
   })
 })
+
+describe('the US index', () => {
+  it('lists roles and states from one read', async () => {
+    findMany.mockResolvedValue(Array.from({ length: 40 }, (_, i) => ({ ...job(i, 'Austin, TX', 'us'), company: `Co ${i}`, usState: 'TX' })))
+    const m = await import('@/lib/role-pages-server')
+    expect((await m.getRoleIndex()).find((r) => r.slug === 'software-engineer')?.count).toBe(40)
+    expect(await m.getRoleStateIndex()).toContainEqual({ role: 'software-engineer', state: 'texas' })
+    expect(findMany).toHaveBeenCalledTimes(1)
+  })
+})
