@@ -43,31 +43,63 @@ export function cleanHandoff(value: unknown, now = Date.now()): FitHandoff | nul
   return out
 }
 
-export function stashFitHandoff(h: Omit<FitHandoff, 'savedAt'>, now = Date.now()): void {
+/**
+ * `crossTab` (the /start upload) also keeps a copy in localStorage for up to FIT_HANDOFF_MAX_AGE_MS,
+ * because the email sign-in link opens in a NEW tab, which has its own sessionStorage. It is
+ * removed the moment the dashboard takes it, and swept if it is stale. /fit stays tab-only.
+ */
+export function stashFitHandoff(h: Omit<FitHandoff, 'savedAt'>, now = Date.now(), opts: { crossTab?: boolean } = {}): void {
+  const json = JSON.stringify({ ...h, savedAt: now })
   try {
-    window.sessionStorage.setItem(FIT_HANDOFF_KEY, JSON.stringify({ ...h, savedAt: now }))
+    window.sessionStorage.setItem(FIT_HANDOFF_KEY, json)
   } catch {
     // private mode or full: the dashboard simply starts empty, as before
   }
+  if (!opts.crossTab) return
+  try {
+    window.localStorage.setItem(FIT_HANDOFF_KEY, json)
+  } catch {
+    // same: tab-only is still better than nothing
+  }
 }
 
-/** Reads and clears the handoff: it is used once. */
+function readAndClear(store: Storage): string | null {
+  const raw = store.getItem(FIT_HANDOFF_KEY)
+  if (raw) store.removeItem(FIT_HANDOFF_KEY)
+  return raw
+}
+
+/** Reads and clears the handoff (this tab's, else the cross-tab copy): it is used once. */
 export function takeFitHandoff(now = Date.now()): FitHandoff | null {
+  let found: FitHandoff | null = null
+  for (const get of [() => window.sessionStorage, () => window.localStorage]) {
+    try {
+      const raw = readAndClear(get())
+      if (raw && !found) found = cleanHandoff(JSON.parse(raw), now)
+    } catch {
+      // unreadable: ignore
+    }
+  }
+  return found
+}
+
+/** Drops the cross-tab copy if it is stale (called on /start and /fit so nothing lingers). */
+export function sweepFitHandoff(now = Date.now()): void {
   try {
-    const raw = window.sessionStorage.getItem(FIT_HANDOFF_KEY)
-    if (!raw) return null
-    window.sessionStorage.removeItem(FIT_HANDOFF_KEY)
-    return cleanHandoff(JSON.parse(raw), now)
+    const raw = window.localStorage.getItem(FIT_HANDOFF_KEY)
+    if (raw && !cleanHandoff(JSON.parse(raw), now)) window.localStorage.removeItem(FIT_HANDOFF_KEY)
   } catch {
-    return null
+    // nothing to sweep
   }
 }
 
 export function clearFitHandoff(): void {
-  try {
-    window.sessionStorage.removeItem(FIT_HANDOFF_KEY)
-  } catch {
-    // nothing to clear
+  for (const get of [() => window.sessionStorage, () => window.localStorage]) {
+    try {
+      get().removeItem(FIT_HANDOFF_KEY)
+    } catch {
+      // nothing to clear
+    }
   }
 }
 
