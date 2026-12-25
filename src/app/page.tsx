@@ -17,6 +17,7 @@ import { CONTACT_EMAIL, FAIR_USE, FREE_FEED_MATCHES, FREE_PLAN_SHORT, FREE_TAILO
 import { showPoweredBy } from "@/lib/ai/routing"
 import { jobsTicker } from "@/lib/feed/public-stats"
 import { JobsTicker } from "@/components/site/jobs-ticker"
+import { StickyCta } from "@/components/site/sticky-cta"
 import { TapeMeasure } from "@/components/ui/tailor"
 import { AUDIENCES } from "@/lib/audiences"
 import { DressForm, Garment } from "@/components/flow/shop-floor"
@@ -230,7 +231,7 @@ export default async function HomePage() {
             <p className="max-w-xl text-lg leading-relaxed text-text-secondary">
               We take your measurements, find the jobs that really fit, and tailor your resume for each one.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div id="hero-cta" className="flex flex-wrap gap-3">
               <Button asChild size="lg">
                 <Link href="/auth/signin">Find jobs that fit, free</Link>
               </Button>
@@ -403,7 +404,7 @@ export default async function HomePage() {
         </p>
 
         {/* Closing */}
-        <section className={`${container} flex flex-col items-center gap-6 pb-16 pt-6 text-center`}>
+        <section id="closing-cta" className={`${container} flex flex-col items-center gap-6 pb-16 pt-6 text-center`}>
           <Logo variant="hero" height={110} className="hidden sm:inline-flex" />
           <Logo variant="hero" height={80} className="sm:hidden" />
           <p className="max-w-md text-lg text-text-secondary">Tailored to the job. True to you.</p>
@@ -416,6 +417,7 @@ export default async function HomePage() {
       </main>
 
       <SiteFooter />
+      <StickyCta heroId="hero-cta" endId="closing-cta" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(LANDING_LD) }} />
     </div>
   )
