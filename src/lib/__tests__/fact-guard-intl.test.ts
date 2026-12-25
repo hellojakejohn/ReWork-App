@@ -55,3 +55,11 @@ describe('number styles', () => {
     reverted('Led a team', 'Led a team of twelve')
   })
 })
+
+describe('plain calendar words are not new claims', () => {
+  it('months and weekdays', async () => {
+    const { newNames } = await import('@/lib/fact-guard')
+    expect(newNames('Trained new hires every Monday in December', 'Trained new hires')).toEqual([])
+    expect(newNames('Held a Salesforce rollout', 'Trained new hires')).toEqual(['Salesforce'])
+  })
+})
