@@ -28,7 +28,7 @@ import type {
   TailorOutputRole,
 } from '@/types/tailor'
 import { containsTerm, extractNumbers, extractNumberTokens, normalizeSpace, tailorInputText, tailorOutputText, wordToken } from '@/lib/resume-text'
-import { hasExactKeyword, hasKeyword, masterKeywordText } from '@/lib/keyword-coverage'
+import { dedupeKeywords, hasExactKeyword, hasKeyword, masterKeywordText } from '@/lib/keyword-coverage'
 
 const MAX_KEYWORDS = 20
 
@@ -415,7 +415,7 @@ function cleanKeywords(keywords: string[]): string[] {
     seen.add(key)
     cleaned.push(keyword)
   }
-  return cleaned.slice(0, MAX_KEYWORDS)
+  return dedupeKeywords(cleaned).slice(0, MAX_KEYWORDS)
 }
 
 /**

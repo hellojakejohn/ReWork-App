@@ -357,6 +357,25 @@ export function synonymsIn(text: string, keyword: string): string[] {
   })
 }
 
+// "AI tools" and "AI-assisted tools" are one ask. Only these joining words are ignored.
+const JOINERS = new Set(['assisted', 'based', 'driven', 'powered', 'enabled'])
+
+/** Same keyword in other spelling ("Front-End"/"frontend", "AI tools"/"AI-assisted tools"). */
+export function keywordKey(keyword: string): string {
+  return squash(wordsOf(keyword).filter((w) => !JOINERS.has(w)))
+}
+
+/** Drops later keywords that repeat an earlier one (the earlier is the more important). */
+export function dedupeKeywords(keywords: string[]): string[] {
+  const seen = new Set<string>()
+  return keywords.filter((k) => {
+    const key = keywordKey(k)
+    if (!key || seen.has(key)) return !key
+    seen.add(key)
+    return true
+  })
+}
+
 const options = (keyword: string) => keyword.split(/\s+\/\s+/).filter(Boolean)
 
 /** The job's own words (or a plural, family member or either-or option) are in `text`. */
