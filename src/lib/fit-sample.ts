@@ -43,3 +43,14 @@ What we are looking for
 - Experience with work order systems or property management software is a plus
 - Clear, friendly communication
 `
+
+const same = (a: string, b: string) => a.trim() === b.trim()
+
+/**
+ * What of a /fit check may follow the visitor into their new account. "Try a sample" fills a
+ * made-up resume (Marcus Webb) and job; carrying those through sign-in parsed Marcus into the
+ * new user's account as their resume. The sample pieces stay behind; real ones still go.
+ */
+export function realFitInput(job: string, resumeText: string): { job: string; resumeText: string } {
+  return { job: same(job, FIT_SAMPLE_JOB) ? '' : job, resumeText: same(resumeText, FIT_SAMPLE_RESUME) ? '' : resumeText }
+}
