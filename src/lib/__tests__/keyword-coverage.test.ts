@@ -1,6 +1,6 @@
 // Keyword coverage matching: plurals, slash families and either-or terms count.
 import { describe, expect, it } from 'vitest'
-import { keywordCoverage, keywordWeight, root, stem } from '@/lib/keyword-coverage'
+import { dedupeKeywords, keywordCoverage, keywordWeight, root, stem } from '@/lib/keyword-coverage'
 
 describe('keywordCoverage', () => {
   const text = 'Skills: ERC-20/721/1155, Permit2. Wrote knowledge bases and reproducible bug reports. Used curl daily.'
@@ -217,5 +217,14 @@ describe('job-post spellings of tools and plain-words equivalents', () => {
     expect(read('Developed client applications across backend and frontend', 'full stack').related).toEqual(['full stack'])
     expect(read('Conducted full-cycle development including debugging and testing', 'software development life cycle').related).toEqual(['software development life cycle'])
     expect(read('Wrote backend services only', 'full stack').missing).toEqual(['full stack'])
+  })
+})
+
+describe('dedupeKeywords', () => {
+  it('keeps the first of near-identical keywords only', () => {
+    expect(dedupeKeywords(['AI tools', 'React', 'AI-assisted tools', 'Front-End', 'frontend'])).toEqual(['AI tools', 'React', 'Front-End'])
+  })
+  it('keeps different things apart', () => {
+    expect(dedupeKeywords(['SQL', 'NoSQL', 'Java', 'JavaScript'])).toEqual(['SQL', 'NoSQL', 'Java', 'JavaScript'])
   })
 })

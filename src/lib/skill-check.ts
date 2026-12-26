@@ -12,7 +12,7 @@
 // 3. applySkillAdditions: writes accepted additions into the MASTER after an explicit Add.
 import { AIOutputError, classifyAIError } from '@/lib/ai-errors'
 import { callOverrides, generateStructured, type AICallOptions } from '@/lib/ai'
-import { keywordCoverage, hasKeyword } from '@/lib/keyword-coverage'
+import { dedupeKeywords, keywordCoverage, hasKeyword } from '@/lib/keyword-coverage'
 import { parsedToMaster } from '@/lib/master-resume'
 import { buildTailorInput } from '@/lib/tailor'
 import { normalizeSpace, tailorInputText } from '@/lib/resume-text'
@@ -100,7 +100,7 @@ export function cleanKeywords(raw: string[]): string[] {
     seen.add(key)
     out.push(keyword)
   }
-  return out.slice(0, 20)
+  return dedupeKeywords(out).slice(0, 20)
 }
 
 export async function extractJobKeywords(job: { title: string; company: string; description: string }, options: AICallOptions = {}): Promise<string[]> {
