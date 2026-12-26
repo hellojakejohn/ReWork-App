@@ -1,7 +1,9 @@
 // The AI provider alarm: every 6 hours a cron pings each routed provider (the same real
 // call /api/health makes) and emails the admins when one is down for a reason that won't
 // fix itself: a rejected or expired key, an account out of credit, or a missing key.
-// Rate limits and overloads are transient and never alert.
+// Rate limits and overloads are transient and never alert. There is deliberately no
+// estimated low-credit email: Anthropic has no balance API, the estimate false-alarmed
+// (the console is on auto-reload), and a failed reload surfaces here as a quota error.
 //
 // Why: Dec 2 2026 the Anthropic key expired (30-day console expiry) and every AI call
 // failed for 5 days before a user hit it. This makes that a same-day email.
@@ -106,73 +108,4 @@ export async function runAIAlert({
   const ok = errors.length < to.length
   await track('ai_alert', { status: ok ? 'sent' : 'failed', key, error: errors[0]?.slice(0, 200) })
   return ok ? { status: 'sent', key } : { status: 'failed', key, error: errors[0] }
-}
-
-// Low-credit warning. Anthropic has no balance API, so this estimates it: the credit you
-// loaded (AI_CREDIT_USD) minus our own ai_call spend since AI_CREDIT_SINCE (ISO date of the
-// top-up). Off until both are set. Warns once per 3 days when the estimate drops under
-// AI_CREDIT_WARN_USD (default 5). The estimate can drift from the console, so it is a
-// heads-up; the hard-failure alert above is still the backstop. AI_AUTO_RELOAD=true turns
-// this estimate off (Console auto-reload keeps the balance topped up).
-const CREDIT_REPEAT_MS = 72 * 3_600_000
-
-export interface CreditConfig {
-  creditUsd: number
-  since: Date
-  warnUsd: number
-}
-
-/** Reads the env vars, or null when the watch is off or misconfigured. Pure. */
-export function creditConfig(env: Record<string, string | undefined> = process.env): CreditConfig | null {
-  // Auto-reload on in the Anthropic Console: the balance refills itself, so our estimate only
-  // false-alarms. The hard-failure alert (runAIAlert) still catches a real auth/quota outage.
-  if (/^(1|true|yes|on)$/i.test(env.AI_AUTO_RELOAD?.trim() ?? '')) return null
-  const creditUsd = Number(env.AI_CREDIT_USD)
-  const since = new Date(env.AI_CREDIT_SINCE ?? '')
-  const warn = Number(env.AI_CREDIT_WARN_USD)
-  if (!(creditUsd > 0) || Number.isNaN(since.getTime())) return null
-  return { creditUsd, since, warnUsd: warn > 0 ? warn : 5 }
-}
-
-export function creditEmail(remaining: number, cfg: CreditConfig) {
-  const r = Math.max(0, remaining).toFixed(2)
-  const day = cfg.since.toISOString().slice(0, 10)
-  const subject = `ReWork Anthropic credit is low: about $${r} left`
-  const text = `By our own spend log, about $${r} of the $${cfg.creditUsd} loaded since ${day} is left. At $0 every AI feature stops.\n\nTop up at platform.claude.com (Billing) and turn on auto-reload, then update AI_CREDIT_USD and AI_CREDIT_SINCE in Vercel so this estimate resets.`
-  const html = `<p>By our own spend log, about <b>$${esc(r)}</b> of the $${cfg.creditUsd} loaded since ${esc(day)} is left. At $0 every AI feature stops.</p><p>Top up at platform.claude.com (Billing) and turn on auto-reload, then update <code>AI_CREDIT_USD</code> and <code>AI_CREDIT_SINCE</code> in Vercel so this estimate resets.</p>`
-  return { subject, text, html }
-}
-
-export type CreditWatchResult = { status: 'off' } | { status: 'ok' | 'already_alerted' | 'sent'; remainingUsd: number }
-
-export async function runCreditWatch({
-  now = new Date(),
-  send = sendEmail,
-  env = process.env,
-}: { now?: Date; send?: typeof sendEmail; env?: Record<string, string | undefined> } = {}): Promise<CreditWatchResult> {
-  const cfg = creditConfig(env)
-  if (!cfg || !aiAlertOn()) return { status: 'off' }
-  const rows = await prisma.$queryRaw<{ spent: number }[]>`
-    SELECT COALESCE(SUM((props->>'costUsd')::numeric), 0)::float8 AS spent
-    FROM "events" WHERE name = 'ai_call' AND "createdAt" >= ${cfg.since}`
-  const spent = Number(rows[0]?.spent ?? 0)
-  const remainingUsd = Math.round((cfg.creditUsd - spent) * 100) / 100
-  const low = remainingUsd < cfg.warnUsd
-  let status: 'ok' | 'already_alerted' | 'sent' = 'ok'
-  if (low) {
-    const last = await prisma.event.findFirst({
-      where: { name: 'ai_check', props: { path: ['status'], equals: 'low_credit' } },
-      orderBy: { createdAt: 'desc' },
-      select: { createdAt: true },
-    })
-    if (last && now.getTime() - last.createdAt.getTime() < CREDIT_REPEAT_MS) {
-      status = 'already_alerted'
-    } else {
-      const mail = creditEmail(remainingUsd, cfg)
-      for (const addr of getAdminEmails()) await send({ to: addr, subject: mail.subject, html: mail.html, text: mail.text, tag: 'ai_alert' })
-      status = 'sent'
-    }
-  }
-  await track('ai_check', { status: status === 'sent' ? 'low_credit' : low ? 'low_credit_quiet' : 'ok', remainingUsd, spentUsd: Math.round(spent * 100) / 100 })
-  return { status, remainingUsd }
 }
