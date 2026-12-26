@@ -37,6 +37,8 @@ export function stem(word: string): string {
   let w = word.toLowerCase()
   if (WHOLE.has(w)) return w
   if (w.length < 4) return w
+  // NestJS, NodeJS, NextJS: the "s" belongs to "js", not a plural ("Nest JS" must read "NestJS").
+  if (/js$/.test(w)) return w
   if (/ies$/.test(w)) return `${w.slice(0, -3)}y`
   if (/(?:ss|sh|ch|x)es$/.test(w)) return w.slice(0, -2)
   if (/[^s]s$/.test(w)) return w.slice(0, -1)
@@ -184,6 +186,8 @@ const NOSQL_DATABASES = ['MongoDB', 'DynamoDB', 'Firestore', 'Cassandra', 'Redis
 const MS_OFFICE = ['Microsoft Office', 'MS Office', 'Microsoft 365', 'Office 365', 'M365']
 // Handling guests' and customers' problems is customer service, in any industry.
 const CUSTOMER_SERVICE = ['guest complaints', 'guest service', 'guest services', 'guest experience', 'guest relations', 'customer complaints', 'customer issues', 'customer support', 'client service', 'client services']
+const FRONTEND_FRAMEWORKS = ['React', 'Vue', 'Angular', 'Svelte', 'Next.js', 'NextJS', 'Remix', 'Nuxt', 'SolidJS']
+const BACKEND_FRAMEWORKS = ['Django', 'Flask', 'FastAPI', 'Express', 'NestJS', 'Spring Boot', 'Ruby on Rails', 'Laravel', 'ASP.NET']
 const SCHEDULING_SOFTWARE = ['7shifts', 'When I Work', 'Homebase', 'HotSchedules', 'Deputy', 'Kronos', 'UKG']
 
 /**
@@ -195,6 +199,11 @@ const IMPLIED: Record<string, string[]> = {
   relationaldatabase: SQL_DATABASES.filter((d) => d !== 'PL/SQL'),
   database: [...SQL_DATABASES, ...NOSQL_DATABASES],
   nosql: NOSQL_DATABASES,
+  // Naming a framework shows the kind of framework the job asks about.
+  frontendframework: FRONTEND_FRAMEWORKS,
+  frontendlibrary: FRONTEND_FRAMEWORKS,
+  backendframework: BACKEND_FRAMEWORKS,
+  webframework: [...FRONTEND_FRAMEWORKS, ...BACKEND_FRAMEWORKS],
   javascript: ['TypeScript', 'Node.js'],
   cloud: ['AWS', 'Amazon Web Services', 'GCP', 'Google Cloud', 'Azure'],
   cicd: ['GitHub Actions', 'GitLab CI', 'CircleCI', 'Jenkins'],
@@ -310,6 +319,10 @@ const SYNONYM_GROUPS: string[][] = [
   ['loss prevention', 'shrink control'],
   ['lesson planning', 'lesson plans'],
   ['agile', 'agile methodology', 'agile methodologies'],
+  // Building both sides of an app is full stack, and "full-cycle development" is the
+  // software development life cycle.
+  ['full stack', 'frontend and backend', 'front-end and back-end', 'front end and back end', 'backend and frontend', 'back-end and front-end', 'back end and front end'],
+  ['sdlc', 'software development life cycle', 'software development lifecycle', 'full-cycle development', 'full cycle development', 'end-to-end software development'],
   ['inventory control', 'inventory management', 'stock control'],
   ['iep', 'individualized education program'],
 ]
