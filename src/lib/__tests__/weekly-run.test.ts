@@ -72,7 +72,7 @@ describe('runWeekly', () => {
     const mail = (h.send.mock.calls[0] as unknown as [{ to: string; subject: string; unsubscribeUrl: string }])[0]
     expect(mail.to).toBe('jake@example.com')
     expect(mail.subject).toBe('Your measurements this week: 2 new jobs that fit')
-    expect(mail.unsubscribeUrl).toMatch(/\/unsubscribe\?t=/)
+    expect(mail.unsubscribeUrl).toMatch(/\/api\/email\/unsubscribe\?t=/)
     expect(h.track).toHaveBeenCalledWith('weekly_email', expect.objectContaining({ status: 'sent', jobs: 2 }), 'u1')
   })
 

@@ -10,7 +10,7 @@ import { SITE_URL } from '@/lib/site'
 import { sendBlocker } from '@/lib/email/config'
 import { sendEmail } from '@/lib/email/send'
 import { weeklyEmail, type EmailContent } from '@/lib/email/templates'
-import { WEEKLY_WHY, buildWeekly, footerFor } from '@/lib/email/weekly'
+import { WEEKLY_WHY, buildWeekly, footerFor, oneClickUnsubscribeUrl } from '@/lib/email/weekly'
 import { buildWelcome } from '@/lib/email/welcome'
 import { firstName } from '@/lib/email/weekly-rules'
 
@@ -66,6 +66,6 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
   const kind = body?.kind === 'welcome' ? 'welcome' : 'weekly'
   const content = await build(kind, me)
-  const res = await sendEmail({ to: me.email, subject: `[Test] ${content.subject}`, html: content.html, text: content.text, unsubscribeUrl: footerFor(me.id, WEEKLY_WHY).unsubscribeUrl, tag: 'test' })
+  const res = await sendEmail({ to: me.email, subject: `[Test] ${content.subject}`, html: content.html, text: content.text, unsubscribeUrl: oneClickUnsubscribeUrl(me.id), tag: 'test' })
   return NextResponse.json(res, { status: res.ok ? 200 : 502 })
 }

@@ -30,6 +30,15 @@ import { ACTIVE_DAYS, QUIET_SKIPS, WEEKLY_JOBS, firstName, pickWeeklyJobs, sendC
 
 const DAY = 86_400_000
 
+/**
+ * The List-Unsubscribe header URL (RFC 8058). Gmail and Apple Mail POST to it from their own
+ * button, so it must be the API route that acts on a POST, not the /unsubscribe page (which only
+ * shows a confirm button and does nothing on a bare POST). The email body keeps the page link.
+ */
+export function oneClickUnsubscribeUrl(userId: string): string {
+  return `${SITE_URL}/api/email/unsubscribe?t=${encodeURIComponent(unsubscribeToken(userId))}`
+}
+
 export function footerFor(userId: string, why: string): Footer {
   return {
     siteUrl: SITE_URL,
@@ -223,7 +232,7 @@ export async function runWeekly({ now = new Date(), deadline = Date.now() + 240_
       subject: built.content.subject,
       html: built.content.html,
       text: built.content.text,
-      unsubscribeUrl: footerFor(p.userId, whyFor(cadence)).unsubscribeUrl,
+      unsubscribeUrl: oneClickUnsubscribeUrl(p.userId),
       tag: cadence,
     })
     if (res.ok) {
