@@ -38,6 +38,7 @@ export function ReceiptCard({
   ticket,
   garment,
   company,
+  createdAt,
   shareExtras,
   children,
 }: {
@@ -47,12 +48,15 @@ export function ReceiptCard({
   ticket?: string
   garment: string
   company?: string | null
+  /** When this ticket was written (the application's createdAt); the tag shows this date, not today. */
+  createdAt?: string
   /** More ways to share, kept inside the tag's share area. */
   shareExtras?: React.ReactNode
   children?: React.ReactNode
 }) {
   const row = "flex items-baseline justify-between gap-3 border-b border-[#2b2a25]/70 py-1 text-[13px]"
-  const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+  const written = createdAt ? new Date(createdAt) : null
+  const date = (written && !Number.isNaN(written.getTime()) ? written : new Date()).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
   const m = receipt.fit
   return (
     <section aria-labelledby="receipt-title" className="alt-tag relative mx-auto w-full max-w-[22rem] pt-14 shadow-lg">
