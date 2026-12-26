@@ -74,3 +74,17 @@ export function assembleTailor(opts: {
   }
   return { cleaned, warnings, coverage, fitStart, applicationData }
 }
+
+// Things the user made on top of a tailor (application answers, interview prep) live in the
+// same `suggestions` JSON as the tailor report. A re-tailor writes a fresh report, so carry
+// them over or "Update this resume" silently deletes work (and free quota spent on it).
+const USER_EXTRAS = ['answers', 'interviewPrep'] as const
+
+export function keepUserExtras(previous: unknown, next: Prisma.InputJsonValue): Prisma.InputJsonValue {
+  if (!previous || typeof previous !== 'object' || Array.isArray(previous)) return next
+  if (!next || typeof next !== 'object' || Array.isArray(next)) return next
+  const prev = previous as Record<string, unknown>
+  const kept: Record<string, unknown> = {}
+  for (const key of USER_EXTRAS) if (prev[key] !== undefined && prev[key] !== null) kept[key] = prev[key]
+  return Object.keys(kept).length ? ({ ...(next as Record<string, unknown>), ...kept } as Prisma.InputJsonValue) : next
+}
