@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
             }
           : {
               error:
-                "You're on Pro Monthly, which already includes everything in the Job Hunt Pass. If you'd rather pay per pass, cancel the subscription in the billing portal first.",
+                `You're on Pro Monthly, which already includes everything in the ${offer.name}. If you'd rather pay per pass, cancel the subscription in the billing portal first.`,
               code: 'pass_while_subscribed',
               portal: true,
             },

@@ -46,7 +46,7 @@ export function OfferCards({ access, compact = false, returnTo, from }: OfferCar
       return {
         label: `Subscribe for ${PRICING.monthly.display}`,
         onClick: () => run("monthly", () => startCheckout("monthly", returnTo, from)),
-        note: onPass ? "Your pass days keep running alongside the subscription." : undefined,
+        note: onPass ? "Billing starts when your pass ends." : undefined,
       }
     }
     if (subscribed) return { label: "Included in your subscription", disabled: true }
