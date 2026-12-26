@@ -13,6 +13,7 @@ import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
 import { PILES, VERDICT_WORDS, type FitVerdict } from "@/lib/fit-words"
 import { Stitching, TapeMeasure, stitchedEdge } from "@/components/ui/tailor"
 import { ShareButtons } from "@/components/ui/share-button"
+import { capture } from "@/lib/client-track"
 import { LeadCard } from "@/components/site/lead-card"
 import { FIT_HANDOFF_MAX_FILE_BYTES, clearFitHandoff, fileToBase64, stashFitHandoff } from "@/lib/fit-handoff"
 
@@ -272,7 +273,7 @@ function Result({ result }: { result: FitResult }) {
           </p>
         </div>
         <Button asChild size="lg" variant="secondary" className="shrink-0">
-          <Link href="/auth/signin?callbackUrl=%2Fdashboard">
+          <Link href="/auth/signin?callbackUrl=%2Fdashboard" onClick={() => capture("fit_signin_clicked")}>
             Tailor my resume <ArrowRight className="h-4 w-4" />
           </Link>
         </Button>
