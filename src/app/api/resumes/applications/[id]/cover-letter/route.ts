@@ -19,6 +19,7 @@ import { checkDailyCeiling } from '@/lib/daily-ceiling'
 import { collectUsage, usageProps } from '@/lib/ai-usage'
 import { aiPausedCheck, getAIBudget } from '@/lib/ai-cap'
 import { msSince, track } from '@/lib/track'
+import { monthlyResetNote } from '@/lib/quota-reset'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300 // Vercel Pro; Opus 5.5 thinks on every call
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json(
       {
         success: false,
-        error: `Free accounts get ${FREE_COVER_LETTERS_PER_MONTH} cover letter a month. Go Pro for a letter with every application: ${GO_PRO_OFFERS}.`,
+        error: `Free accounts get ${FREE_COVER_LETTERS_PER_MONTH} cover letter a month. Go Pro for a letter with every application: ${GO_PRO_OFFERS}. ${monthlyResetNote()}`,
         upgradeRequired: true,
       },
       { status: 402 }

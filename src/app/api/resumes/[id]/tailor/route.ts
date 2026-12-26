@@ -7,6 +7,7 @@ import { assembleTailor, keepUserExtras } from '@/lib/tailor-assemble';
 import { loadPrefs } from '@/lib/feed/feed-server';
 import { loadFitting } from '@/lib/feed/fitting';
 import { getTailorQuota, reserveMonthly } from '@/lib/tailor-quota';
+import { monthlyResetNote } from '@/lib/quota-reset';
 import { checkRateLimit, rateLimitResponseBody } from '@/lib/rate-limit';
 import { FREE_TAILORS_PER_MONTH, INPUT_LIMITS, INPUT_LIMIT_MESSAGES, GO_PRO_OFFERS, TAILOR_FIELD_LIMITS as L } from '@/lib/plans';
 import { clip, clipList, httpUrlOrNull } from '@/lib/input';
@@ -116,7 +117,7 @@ export async function POST(
     await track('limit_hit', { kind: 'tailor' }, userId);
     return NextResponse.json({
       success: false,
-      error: `You've used all ${FREE_TAILORS_PER_MONTH} free tailored resumes this month. Go Pro to tailor for every job: ${GO_PRO_OFFERS}.`,
+      error: `You've used all ${FREE_TAILORS_PER_MONTH} free tailored resumes this month. Go Pro to tailor for every job: ${GO_PRO_OFFERS}. ${monthlyResetNote()}`,
       upgradeRequired: true,
       used: quota.used,
       limit: quota.limit

@@ -20,6 +20,7 @@ import { checkDailyCeiling } from '@/lib/daily-ceiling'
 import { collectUsage, usageProps } from '@/lib/ai-usage'
 import { aiPausedCheck, getAIBudget } from '@/lib/ai-cap'
 import { msSince, track } from '@/lib/track'
+import { monthlyResetNote } from '@/lib/quota-reset'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -62,7 +63,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     return NextResponse.json(
       {
         success: false,
-        error: `Free accounts get ${FREE_INTERVIEW_PREPS_PER_MONTH} interview prep a month. Go Pro to prep for every interview: ${GO_PRO_OFFERS}.`,
+        error: `Free accounts get ${FREE_INTERVIEW_PREPS_PER_MONTH} interview prep a month. Go Pro to prep for every interview: ${GO_PRO_OFFERS}. ${monthlyResetNote()}`,
         upgradeRequired: true,
       },
       { status: 402 }
