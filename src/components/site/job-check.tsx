@@ -8,11 +8,13 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Ghost, Search } from "lucide-r
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
-import { SCAM_SAFETY_TIP } from "@/lib/job-checks"
+import { SCAM_SAFETY_TIP, readPastedJob } from "@/lib/job-checks"
 import { LeadCard } from "@/components/site/lead-card"
 import { Badge } from "@/components/ui/badge"
 import { checkSummary } from "@/lib/job-check-summary"
 import { ShareButtons } from "@/components/ui/share-button"
+import { capture } from "@/lib/client-track"
+import { stashFitHandoff } from "@/lib/fit-handoff"
 
 interface Signal {
   id: string
@@ -33,6 +35,8 @@ export function JobCheck() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [result, setResult] = useState<CheckResult | null>(null)
+  // The text that was checked (the box can change after), carried to the dashboard by "Tailor my resume".
+  const [checkedJob, setCheckedJob] = useState("")
   const resultRef = useRef<HTMLDivElement>(null)
 
   const run = async () => {
@@ -47,6 +51,7 @@ export function JobCheck() {
         return
       }
       setResult(data.result)
+      setCheckedJob(job)
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
     } catch {
       setError("Couldn't reach ReWork. Check your connection and try again.")
@@ -167,7 +172,14 @@ export function JobCheck() {
               </p>
             </div>
             <Button asChild size="lg" variant="secondary" className="shrink-0">
-              <Link href="/auth/signin?callbackUrl=%2Fdashboard">
+              <Link
+                href="/auth/signin?callbackUrl=%2Fdashboard"
+                onClick={() => {
+                  capture("check_signin_clicked", { tone: s.tone })
+                  // A pasted post comes along (never a scam-flagged one); a bare link has no text to carry.
+                  if (s.tone !== "bad" && readPastedJob(checkedJob).kind === "post") stashFitHandoff({ job: checkedJob })
+                }}
+              >
                 {s.tone === "bad" ? "See my matches" : "Tailor my resume"} <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
