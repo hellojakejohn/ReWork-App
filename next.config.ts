@@ -48,6 +48,8 @@ const config: NextConfig = {
     '/api/resumes/parse': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs', './node_modules/@napi-rs/canvas*/**'],
     // The public fit check (/fit) reads uploaded PDFs with the same extractor.
     '/api/fit': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs', './node_modules/@napi-rs/canvas*/**'],
+    // /start's free first look (/api/resume-peek) reads uploaded PDFs with the same extractor.
+    '/api/resume-peek': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs', './node_modules/@napi-rs/canvas*/**'],
     // /api/health reads a tiny PDF with the same extractor (src/lib/health-files.ts).
     '/api/health': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs', './node_modules/@napi-rs/canvas*/**'],
   },
