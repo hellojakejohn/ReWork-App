@@ -16,6 +16,14 @@ describe('nudgeStage', () => {
     expect(nudgeStage({ ...base, createdAt: h(10) }, now)).toBeNull()
     expect(nudgeStage({ ...base, createdAt: h(24 * 8) }, now)).toBeNull()
   })
+  it('resume, no own tailor, free auto-tailored resume done -> ready', () => {
+    expect(nudgeStage({ ...base, hasResume: true, giftReady: true }, now)).toBe('ready')
+    expect(nudgeStage({ ...base, hasResume: true, giftReady: false }, now)).toBe('tailor')
+  })
+  it('a gift without a resume row still asks for the resume; their own tailor ends it', () => {
+    expect(nudgeStage({ ...base, giftReady: true }, now)).toBe('upload')
+    expect(nudgeStage({ ...base, hasResume: true, tailors: 1, giftReady: true }, now)).toBeNull()
+  })
   it('not while they are active', () => expect(nudgeStage({ ...base, lastActiveAt: h(2) }, now)).toBeNull())
 })
 
@@ -25,6 +33,16 @@ describe('nudgeEmail', () => {
     expect(e.subject).toBe('Your best match: Data Analyst at Acme')
     expect(e.html).toContain('match=m1')
     expect(e.text).toContain('62%')
+    expect(e.html + e.text).not.toMatch(/\u2014/)
+  })
+  it('ready copy links to their tailored resume and does not ask them to tailor', () => {
+    const url = 'https://rework.careers/dashboard?application=a1&utm_source=email&utm_medium=nudge'
+    const e = nudgeEmail({ firstName: 'Ana', stage: 'ready', ctaUrl: url, freeTailors: 3, top: { title: 'Data Analyst', company: 'Acme', score: 0 } }, footer)
+    expect(e.subject).toBe('Your tailored resume for Data Analyst at Acme is ready')
+    expect(e.html).toContain('application=a1')
+    expect(e.text).toContain('See my tailored resume')
+    expect(e.text).toContain('did not use one of your free tailors')
+    expect(e.text).not.toContain('Tailor for this job')
     expect(e.html + e.text).not.toMatch(/\u2014/)
   })
   it('upload copy asks for the resume', () => {
