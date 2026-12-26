@@ -60,3 +60,18 @@ describe('trackerStats', () => {
     expect(trackerStats([{ status: 'DRAFT', appliedAt: null }], now).responseRate).toBeNull()
   })
 })
+
+describe('transitionPatch forwardOnly ("I submitted it" on the Result card)', () => {
+  const base = { tailored: true, appliedAt: new Date('2026-12-01'), responseAt: null }
+  it('moves a Saved card to Applied', () => {
+    expect(transitionPatch({ ...base, status: 'OPTIMIZED', appliedAt: null }, 'applied', new Date(), { forwardOnly: true })?.status).toBe('APPLIED')
+  })
+  it('leaves Interview, Offer and Rejected cards where they are', () => {
+    for (const status of ['INTERVIEW', 'OFFER', 'REJECTED'] as const) {
+      expect(transitionPatch({ ...base, status }, 'applied', new Date(), { forwardOnly: true })).toBeNull()
+    }
+  })
+  it('still lets a board drag move a card back', () => {
+    expect(transitionPatch({ ...base, status: 'INTERVIEW' }, 'applied')?.status).toBe('APPLIED')
+  })
+})
