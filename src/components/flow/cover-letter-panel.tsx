@@ -12,8 +12,12 @@ import { COVER_LETTER_TONES, type CoverLetterTone } from "@/lib/cover-letter-sha
 import { FREE_COVER_LETTERS_PER_MONTH } from "@/lib/plans"
 import { saveCoverLetter, writeCoverLetter, type ApplicationDetailDTO, type Quota } from "./api"
 import { ErrorNote, inputClass } from "./ui"
+import { toast } from "sonner"
+import { createDraftStash } from "@/lib/unsaved-drafts"
 
 const AUTOSAVE_MS = 800
+// Edits whose save failed, so switching tabs doesn't throw them away (restored and retried on return).
+const unsavedLetters = createDraftStash<CoverLetterTone>()
 
 export function CoverLetterPanel({
   application,
@@ -30,9 +34,9 @@ export function CoverLetterPanel({
 }) {
   const letter = application.coverLetter
   const [tone, setTone] = useState<CoverLetterTone>(letter?.tone ?? "professional")
-  const [text, setText] = useState(letter?.text ?? "")
+  const [text, setText] = useState(unsavedLetters.get(application.id)?.text ?? letter?.text ?? "")
   const [writing, setWriting] = useState(false)
-  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle")
+  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">(() => (unsavedLetters.get(application.id) ? "saving" : "idle"))
   const [error, setError] = useState("")
   const [copied, setCopied] = useState(false)
   const [showWarnings, setShowWarnings] = useState(false)
@@ -50,8 +54,9 @@ export function CoverLetterPanel({
   const [syncedLetter, setSyncedLetter] = useState(letterKey)
   if (letterKey !== syncedLetter) {
     setSyncedLetter(letterKey)
-    setText(application.coverLetter?.text ?? "")
-    setTone(application.coverLetter?.tone ?? "professional")
+    const kept = unsavedLetters.get(application.id)
+    setText(kept?.text ?? application.coverLetter?.text ?? "")
+    setTone(kept?.extra ?? application.coverLetter?.tone ?? "professional")
     setSave("idle")
     setError("")
   }
@@ -65,15 +70,28 @@ export function CoverLetterPanel({
     setSave("saving")
     const result = await saveCoverLetter(job.id, job.text, job.tone)
     if (!result.ok) {
+      unsavedLetters.keep(job.id, job.text, job.tone)
       setSave("error")
       setError(result.error)
+      // The editor may be unmounting (tab switch), where the inline error is never seen.
+      toast.error("Couldn't save your cover letter edits. We kept them: reopen the Cover letter tab to retry.")
       return
     }
+    unsavedLetters.clear(job.id)
     setSave("saved")
     if (appRef.current.id === job.id) {
       onChange({ ...appRef.current, coverLetter: result.coverLetter, coverLetterUpdatedAt: result.coverLetterUpdatedAt })
     }
   }
+
+  // Back on this tab with edits that failed to save: put them back in the queue and retry.
+  useEffect(() => {
+    const kept = unsavedLetters.get(application.id)
+    if (!kept) return
+    pending.current = { id: application.id, text: kept.text, tone: kept.extra }
+    timer.current = setTimeout(() => void flush(), AUTOSAVE_MS)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(
     () => () => {
@@ -109,6 +127,7 @@ export function CoverLetterPanel({
       setError(result.error)
       return
     }
+    unsavedLetters.clear(application.id) // a fresh letter replaces any unsaved edits
     onQuota(result.coverLetterQuota)
     onChange(result.application)
   }
