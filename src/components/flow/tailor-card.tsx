@@ -1,5 +1,6 @@
 "use client";
 
+import { monthlyResetNote } from "@/lib/quota-reset"
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
@@ -264,7 +265,7 @@ export function TailorCard({
           <div className="space-y-3 rounded-card bg-surface-raised p-4 text-sm">
             <p className="text-text">
               You&apos;ve used all {quota?.limit ?? FREE_TAILORS_PER_MONTH} free
-              tailors this month. Your resume and past results stay here.
+              tailors this month. {monthlyResetNote()} Your resume and past results stay here.
             </p>
             <Button onClick={() => onUpgrade()}>
               <Sparkles className="h-4 w-4" /> Tailor every job with Pro

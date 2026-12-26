@@ -2,6 +2,7 @@
 
 // Result card -> Cover letter tab. Write one per job, pick a tone, edit inline (autosaves
 // to the JobApplication), copy, or download as PDF/Word.
+import { monthlyResetNote } from "@/lib/quota-reset"
 import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { useEffect, useRef, useState } from "react"
@@ -94,7 +95,7 @@ export function CoverLetterPanel({
 
   const write = async () => {
     if (outOfLetters) {
-      onUpgrade(`You've used your ${FREE_COVER_LETTERS_PER_MONTH} free cover letter this month. Pro writes one for every job.`)
+      onUpgrade(`You've used your ${FREE_COVER_LETTERS_PER_MONTH} free cover letter this month. Pro writes one for every job. ${monthlyResetNote()}`)
       return
     }
     if (letter?.edited && !confirm("Rewrite the letter? Your edits will be replaced.")) return
@@ -147,7 +148,7 @@ export function CoverLetterPanel({
           </p>
         ) : outOfLetters ? (
           <div className="space-y-3 rounded-card bg-surface-raised p-4">
-            <p className="text-text">You&apos;ve used your free cover letter this month. Pro writes one for every job.</p>
+            <p className="text-text">You&apos;ve used your free cover letter this month. Pro writes one for every job. {monthlyResetNote()}</p>
             <Button onClick={() => onUpgrade()}>
               <Sparkles className="h-4 w-4" /> Get a letter for every job
             </Button>
