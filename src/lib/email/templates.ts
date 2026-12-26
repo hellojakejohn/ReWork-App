@@ -259,8 +259,8 @@ export function signInEmail(d: { url: string; minutes: number }, f: Footer): Ema
 
 export interface NudgeData {
   firstName: string | null
-  /** upload: signed up, no resume yet. tailor: resume and matches, no tailor yet. */
-  stage: 'upload' | 'tailor'
+  /** upload: signed up, no resume yet. tailor: resume and matches, no tailor yet. ready: the free auto-tailored resume is waiting. */
+  stage: 'upload' | 'tailor' | 'ready'
   ctaUrl: string
   freeTailors: number
   top?: { title: string; company: string; score: number } | null
@@ -269,9 +269,17 @@ export interface NudgeData {
 export function nudgeEmail(d: NudgeData, f: Footer): EmailContent {
   const hello = d.firstName ? `Hi ${d.firstName},` : 'Hi,'
   const upload = d.stage === 'upload'
-  const subject = upload ? 'Your ReWork matches are one upload away' : d.top ? `Your best match: ${d.top.title} at ${d.top.company}` : 'Your first tailored resume is waiting'
-  const preheader = upload ? 'Upload your resume once and we find jobs that fit it.' : `Tailor it free. You have ${d.freeTailors} free tailors this month.`
-  const lines = upload
+  const ready = d.stage === 'ready'
+  const subject = ready && d.top ? `Your tailored resume for ${d.top.title} at ${d.top.company} is ready` : upload ? 'Your ReWork matches are one upload away' : d.top ? `Your best match: ${d.top.title} at ${d.top.company}` : 'Your first tailored resume is waiting'
+  const preheader = ready ? 'We tailored it for your top match, free. Review it and download.' : upload ? 'Upload your resume once and we find jobs that fit it.' : `Tailor it free. You have ${d.freeTailors} free tailors this month.`
+  const lines = ready
+    ? [
+        d.top
+          ? `We tailored your resume for ${d.top.title} at ${d.top.company}. It was on us, so it did not use one of your free tailors.`
+          : 'We tailored your resume for your top match. It was on us, so it did not use one of your free tailors.',
+        `Review the changes, keep the ones you like, and download it. When you want one for another job, you have ${d.freeTailors} free tailors this month.`,
+      ]
+    : upload
     ? [
         'You made a ReWork account but never added a resume, so we have nothing to match you on yet.',
         'Upload it once (PDF, Word, or pasted text). We read it, you check what we read, and then we pull jobs that fit it from thousands of company boards.',
@@ -282,7 +290,7 @@ export function nudgeEmail(d: NudgeData, f: Footer): EmailContent {
           : 'We found jobs that fit your resume, but you have not tailored one yet.',
         `Tailoring rewrites your bullets in that job's words, from your real experience only. It takes about a minute, and you have ${d.freeTailors} free this month.`,
       ]
-  const cta = upload ? 'Add my resume' : d.top ? 'Tailor for this job' : 'See my matches'
+  const cta = ready ? 'See my tailored resume' : upload ? 'Add my resume' : d.top ? 'Tailor for this job' : 'See my matches'
   const body = `<tr><td style="padding:0 4px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${C.forest};">${esc(hello)}<br><br>${lines.map(esc).join('<br><br>')}</td></tr>
 <tr><td style="padding:0 4px 16px;">${button(d.ctaUrl, cta)}</td></tr>
 <tr><td style="padding:0 4px;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">This is the only nudge we send. Stuck on something or something broke? Just reply.<br><br>Jake, who builds ReWork</td></tr>`
