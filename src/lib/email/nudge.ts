@@ -15,7 +15,7 @@ import { weeklyMode, type WeeklyMode } from './config'
 import { getEmailPrefs } from './prefs'
 import { sendEmail } from './send'
 import { nudgeEmail, type EmailContent } from './templates'
-import { footerFor } from './weekly'
+import { footerFor, oneClickUnsubscribeUrl } from './weekly'
 import { firstName } from './weekly-rules'
 
 const HOUR = 3_600_000
@@ -103,7 +103,7 @@ export async function runNudges({ now = new Date(), mode = weeklyMode() }: { now
         await track('nudge_email', { status: 'dry', stage, mode }, u.id)
         continue
       }
-      const res = await sendEmail({ to: u.email, subject: content.subject, html: content.html, text: content.text, unsubscribeUrl: footerFor(u.id, NUDGE_WHY).unsubscribeUrl, tag: 'nudge' })
+      const res = await sendEmail({ to: u.email, subject: content.subject, html: content.html, text: content.text, unsubscribeUrl: oneClickUnsubscribeUrl(u.id), tag: 'nudge' })
       if (res.ok) summary.sent++
       else summary.failed++
       await track('nudge_email', res.ok ? { status: 'sent', stage, mode, resendId: res.id } : { status: 'failed', stage, mode, error: res.error }, u.id)
