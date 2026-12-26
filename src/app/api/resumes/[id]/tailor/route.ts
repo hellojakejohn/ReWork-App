@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { buildTailorInput, callTailorModel, TailorError } from '@/lib/tailor';
-import { assembleTailor } from '@/lib/tailor-assemble';
+import { assembleTailor, keepUserExtras } from '@/lib/tailor-assemble';
 import { loadPrefs } from '@/lib/feed/feed-server';
 import { loadFitting } from '@/lib/feed/fitting';
 import { getTailorQuota, reserveMonthly } from '@/lib/tailor-quota';
@@ -222,6 +222,7 @@ export async function POST(
           where: { id: existingApplication.id },
           data: {
             ...applicationData,
+            suggestions: keepUserExtras(existingApplication.suggestions, applicationData.suggestions),
             resumeId,
             // Don't pull a card back to Saved on the tracker because it was re-tailored.
             ...(existingApplication.status === 'DRAFT' ? { status: 'OPTIMIZED' as const, statusUpdatedAt: new Date() } : {})
