@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react"
 import { useSession } from "next-auth/react"
 import { redirect } from "next/navigation"
+import { currentPathAndSearch, signInHrefFor } from "@/lib/auth-redirect"
 import { OneFlow } from "@/components/flow/one-flow"
 
 function Dashboard() {
@@ -12,7 +13,7 @@ function Dashboard() {
   const [ready, setReady] = useState(false)
   if (status === "authenticated" && !ready) setReady(true)
 
-  if (status === "unauthenticated") redirect("/auth/signin")
+  if (status === "unauthenticated") redirect(signInHrefFor(currentPathAndSearch()))
   if (!ready && status !== "authenticated") return <div className="h-[100dvh] bg-bg" />
   return <OneFlow />
 }

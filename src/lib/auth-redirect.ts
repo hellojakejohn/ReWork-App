@@ -21,3 +21,20 @@ export function safeRedirect(url: string, baseUrl: string): string {
   if (target.pathname.startsWith('/auth/') || target.pathname.startsWith('/api/auth')) return fallback
   return target.href
 }
+
+/**
+ * The sign-in link for a signed-out visitor on a session page, keeping where they were going
+ * (an email's "Tailor for this job" link is /dashboard?match=...; without this they land on a
+ * bare dashboard after sign-in). Only plain same-site paths are kept; the sign-in page checks
+ * the target again with safeRedirect.
+ */
+export function signInHrefFor(pathAndSearch: string | null | undefined): string {
+  const p = pathAndSearch ?? ''
+  if (!p.startsWith('/') || p.startsWith('//') || p.startsWith('/\\') || p.startsWith('/auth/') || p === AFTER_SIGN_IN) return '/auth/signin'
+  return `/auth/signin?callbackUrl=${encodeURIComponent(p)}`
+}
+
+/** The current page's path and query in the browser, or null on the server. */
+export function currentPathAndSearch(): string | null {
+  return typeof window === 'undefined' ? null : window.location.pathname + window.location.search
+}
