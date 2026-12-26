@@ -196,3 +196,26 @@ describe('short synonyms need the standalone capitals', () => {
     expect(related('Built ML models for ranking', 'Machine Learning').related).toEqual(['Machine Learning'])
   })
 })
+
+// Dec 26 review of real tailor runs: real resumes were scored missing for these.
+describe('job-post spellings of tools and plain-words equivalents', () => {
+  const read = (resume: string, kw: string) => keywordCoverage([kw], resume)
+
+  it('reads Nest JS as NestJS and does not break plurals', () => {
+    expect(read('Built a NestJS backend', 'Nest JS').related).toEqual(['Nest JS'])
+    expect(read('Built a Nest.js backend', 'NestJS').present.length + read('Built a Nest.js backend', 'NestJS').related.length).toBe(1)
+    expect(read('Wrote unit tests', 'unit testing').related).toEqual(['unit testing'])
+  })
+
+  it('reads named frameworks as the kind of framework', () => {
+    expect(read('Frontend work in React and Vue', 'frontend frameworks').related).toEqual(['frontend frameworks'])
+    expect(read('Built APIs with Django', 'backend frameworks').related).toEqual(['backend frameworks'])
+    expect(read('Wrote SQL reports', 'frontend frameworks').missing).toEqual(['frontend frameworks'])
+  })
+
+  it('reads backend and frontend work as full stack, and full-cycle as SDLC', () => {
+    expect(read('Developed client applications across backend and frontend', 'full stack').related).toEqual(['full stack'])
+    expect(read('Conducted full-cycle development including debugging and testing', 'software development life cycle').related).toEqual(['software development life cycle'])
+    expect(read('Wrote backend services only', 'full stack').missing).toEqual(['full stack'])
+  })
+})
