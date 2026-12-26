@@ -4,7 +4,7 @@
 // stitched edges, a tape measure for the score, and three piles: fits, fits in other words,
 // needs alterations. Posts to /api/fit; nothing is stored.
 import { useRef, useState } from "react"
-import { FIT_SAMPLE_JOB, FIT_SAMPLE_RESUME } from "@/lib/fit-sample"
+import { FIT_SAMPLE_JOB, FIT_SAMPLE_RESUME, realFitInput } from "@/lib/fit-sample"
 import Link from "next/link"
 import { ArrowRight, FileText, Ruler, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -14,7 +14,7 @@ import { PILES, VERDICT_WORDS, type FitVerdict } from "@/lib/fit-words"
 import { Stitching, TapeMeasure, stitchedEdge } from "@/components/ui/tailor"
 import { ShareButtons } from "@/components/ui/share-button"
 import { LeadCard } from "@/components/site/lead-card"
-import { FIT_HANDOFF_MAX_FILE_BYTES, fileToBase64, stashFitHandoff } from "@/lib/fit-handoff"
+import { FIT_HANDOFF_MAX_FILE_BYTES, clearFitHandoff, fileToBase64, stashFitHandoff } from "@/lib/fit-handoff"
 
 interface FitResult {
   score: number
@@ -56,16 +56,20 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
         : `Paste the whole job post (${Math.max(0, 200 - job.trim().length)} more characters).`
 
   const stashForTailor = async () => {
-    if (useSaved) return stashFitHandoff({ job })
+    const realJob = realFitInput(job, "").job
+    if (useSaved) return realJob ? stashFitHandoff({ job: realJob }) : clearFitHandoff()
     if (file) {
-      if (file.size > FIT_HANDOFF_MAX_FILE_BYTES) return stashFitHandoff({ job })
+      if (file.size > FIT_HANDOFF_MAX_FILE_BYTES) return realJob ? stashFitHandoff({ job: realJob }) : clearFitHandoff()
       try {
-        return stashFitHandoff({ job, file: { name: file.name, type: file.type, b64: await fileToBase64(file) } })
+        return stashFitHandoff({ job: realJob, file: { name: file.name, type: file.type, b64: await fileToBase64(file) } })
       } catch {
-        return stashFitHandoff({ job })
+        return realJob ? stashFitHandoff({ job: realJob }) : clearFitHandoff()
       }
     }
-    stashFitHandoff({ job, resumeText })
+    const real = realFitInput(job, resumeText)
+    // Nothing real to carry (the sample run): clear any older handoff so the dashboard starts clean.
+    if (!real.job && !real.resumeText) return clearFitHandoff()
+    stashFitHandoff(real.resumeText ? real : { job: real.job })
   }
 
   const measure = async () => {
