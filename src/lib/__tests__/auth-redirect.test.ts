@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { safeRedirect } from '@/lib/auth-redirect'
+import { safeRedirect, signInHrefFor } from '@/lib/auth-redirect'
 
 const base = 'https://rework.test'
 
@@ -20,5 +20,17 @@ describe('safeRedirect', () => {
   it('sends the sign-in page and NextAuth routes to the dashboard instead of looping', () => {
     expect(safeRedirect('/auth/signin', base)).toBe('https://rework.test/dashboard')
     expect(safeRedirect('https://rework.test/api/auth/signin', base)).toBe('https://rework.test/dashboard')
+  })
+})
+
+describe('signInHrefFor (signed-out visitor on a session page)', () => {
+  it('keeps an email deep link through sign-in', () => {
+    expect(signInHrefFor('/dashboard?match=abc&utm_source=email')).toBe('/auth/signin?callbackUrl=%2Fdashboard%3Fmatch%3Dabc%26utm_source%3Demail')
+    expect(signInHrefFor('/dashboard/tracker')).toBe('/auth/signin?callbackUrl=%2Fdashboard%2Ftracker')
+  })
+  it('plain sign-in for the bare dashboard, the server, and anything not a local path', () => {
+    for (const p of ['/dashboard', null, '', 'https://evil.example/x', '//evil.example', '/\\evil', '/auth/signin?x=1']) {
+      expect(signInHrefFor(p)).toBe('/auth/signin')
+    }
   })
 })
