@@ -5,6 +5,7 @@
 import type Stripe from 'stripe'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { reportPassNotGranted } from '@/lib/pass-alert'
 import { mapStripeSubscriptionStatus, passWindow, restackPasses } from '@/lib/entitlement-rules'
 import { currentChainEnd, refreshPlanMirror } from '@/lib/entitlements'
 import { isConfiguredPrice, stripeId, subscriptionPeriodEnd } from '@/lib/stripe'
@@ -124,6 +125,7 @@ export async function grantPassFromCheckout(stripe: Stripe, session: Stripe.Chec
   })
   if (!userId) {
     console.warn(`[stripe] pass checkout ${session.id}: no matching user`)
+    await reportPassNotGranted('no_user', { sessionId: session.id })
     return
   }
   await linkCustomer(userId, customerId)
@@ -133,6 +135,7 @@ export async function grantPassFromCheckout(stripe: Stripe, session: Stripe.Chec
   const isSprint = isConfiguredPrice(PRICING.sprint, priceId)
   if (!isSprint && !isConfiguredPrice(PRICING.pass, priceId)) {
     console.warn(`[stripe] pass checkout ${session.id}: price ${priceId} is not STRIPE_PRICE_PASS or STRIPE_PRICE_SPRINT, not granting a pass`)
+    await reportPassNotGranted('unknown_price', { sessionId: session.id, userId, priceId })
     return
   }
 
