@@ -88,17 +88,22 @@ export async function buildLeadEmail(leadId: string, source: LeadSource, missing
   return leadFitEmail({ missing, tips, fitUrl: `${SITE_URL}/fit?utm_source=email&utm_medium=lead_fit`, signupUrl: signupUrl('fit') }, footer)
 }
 
-/** Send (or dry-run) the one email a new lead asked for. Never throws. */
-export async function sendLeadEmail(lead: { id: string; email: string; source: LeadSource; missing?: string[] }): Promise<void> {
+/** Would a lead email go out right now? Used so a repeat sign-up gets the same answer as a new one. */
+export function leadsCanSend(): boolean {
+  return leadsMode() === 'on' && !sendBlocker()
+}
+
+/** Send (or dry-run) the one email a new lead asked for. Never throws. True only when a message went out. */
+export async function sendLeadEmail(lead: { id: string; email: string; source: LeadSource; missing?: string[] }): Promise<boolean> {
   try {
     const mode = leadsMode()
-    if (mode === 'off') return
+    if (mode === 'off') return false
     const content = await buildLeadEmail(lead.id, lead.source, lead.missing)
     const blocked = sendBlocker()
     if (mode === 'dry' || blocked) {
       console.log(`[leads] ${blocked ? `not sent (${blocked})` : 'dry run'}: ${lead.source} "${content.subject}"`)
       await track('lead_email', { source: lead.source, status: 'dry', error: blocked ?? undefined })
-      return
+      return false
     }
     const res = await sendEmail({
       to: lead.email,
@@ -109,8 +114,10 @@ export async function sendLeadEmail(lead: { id: string; email: string; source: L
       tag: `lead_${lead.source}`,
     })
     await track('lead_email', res.ok ? { source: lead.source, status: 'sent', resendId: res.id } : { source: lead.source, status: 'failed', error: res.error })
+    return res.ok
   } catch (error) {
     console.error('[leads] email failed:', (error as Error)?.message)
+    return false
   }
 }
 

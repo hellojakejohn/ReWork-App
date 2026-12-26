@@ -7,7 +7,7 @@ import { useId, useState } from "react"
 import { Mail, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { LEAD_COPY, LEAD_FINE_PRINT, readLeadMemory, showLeadCard, writeLeadMemory, type LeadCardMemory, type LeadSource } from "@/lib/leads-shared"
+import { LEAD_COPY, LEAD_FINE_PRINT, LEAD_SAVED_NOT_SENT, readLeadMemory, showLeadCard, writeLeadMemory, type LeadCardMemory, type LeadSource } from "@/lib/leads-shared"
 
 const storage = () => {
   try {
@@ -28,6 +28,7 @@ export function LeadCard({ source, missing, className = "" }: { source: LeadSour
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [justSent, setJustSent] = useState(false)
+  const [notSent, setNotSent] = useState(false)
 
   if (!showLeadCard({ hasResult: true, memory, justSent })) return null
 
@@ -53,6 +54,7 @@ export function LeadCard({ source, missing, className = "" }: { source: LeadSour
         return
       }
       writeLeadMemory(source, "sent", storage())
+      setNotSent(data.emailed === false)
       setJustSent(true)
     } catch {
       setError("Couldn't reach ReWork. Check your connection and try again.")
@@ -73,7 +75,7 @@ export function LeadCard({ source, missing, className = "" }: { source: LeadSour
       </button>
       {justSent ? (
         <p className="pr-8 text-sm text-text" role="status">
-          {copy.done}
+          {notSent ? LEAD_SAVED_NOT_SENT : copy.done}
         </p>
       ) : (
         <form onSubmit={(e) => void send(e)} className="pr-8">
