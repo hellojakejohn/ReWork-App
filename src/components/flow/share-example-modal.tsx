@@ -11,9 +11,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ExampleView } from "@/components/site/example-view"
 import type { ShareExample } from "@/lib/share-example"
 
-async function call(body: Record<string, unknown>) {
-  const res = await fetch("/api/share/example", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-  return { ok: res.ok, data: await res.json().catch(() => ({})) }
+async function call(body: Record<string, unknown>, method: "POST" | "DELETE" = "POST") {
+  try {
+    const res = await fetch("/api/share/example", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    return { ok: res.ok, data: await res.json().catch(() => ({})) }
+  } catch {
+    // Offline or the request never landed: report it so spinners stop and nothing claims success.
+    return { ok: false, data: { error: "Couldn't reach ReWork. Check your connection and try again." } }
+  }
 }
 
 export function ShareExampleButton({ applicationId, className }: { applicationId: string; className?: string }) {
@@ -69,7 +74,11 @@ export function ShareExampleButton({ applicationId, className }: { applicationId
   }
 
   const withdraw = async () => {
-    await fetch("/api/share/example", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ applicationId }) })
+    setBusy(true)
+    const { ok, data } = await call({ applicationId }, "DELETE")
+    setBusy(false)
+    // Only say it's gone when the server says so: this is a public page with their resume on it.
+    if (!ok) return toast.error(data.error || "Couldn't take it down. Please try again.")
     setState(null)
     setOpen(false)
     toast.success("Taken down.")

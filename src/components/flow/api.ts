@@ -449,7 +449,7 @@ export async function addTrackedJob(job: JobDraft): Promise<{ ok: true; applicat
 
 export async function updateTracked(
   id: string,
-  patch: { column?: TrackerColumn; notes?: string; followUpAt?: string | null }
+  patch: { column?: TrackerColumn; forwardOnly?: boolean; notes?: string; followUpAt?: string | null }
 ): Promise<{ ok: true; application: TrackerCardDTO } | Failure> {
   try {
     const res = await fetch(`/api/tracker/${id}`, {

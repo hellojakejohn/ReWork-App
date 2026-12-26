@@ -129,14 +129,17 @@ export function TrackerView() {
     }
   }
 
-  const save = async (app: TrackerCardDTO, patch: { notes?: string; followUpAt?: string | null }) => {
+  // Resolves false on failure so callers can keep what the user typed and skip success toasts.
+  const save = async (app: TrackerCardDTO, patch: { notes?: string; followUpAt?: string | null }): Promise<boolean> => {
     replace({ ...app, ...patch })
     const result = await updateTracked(app.id, patch)
-    if (result.ok) replace(result.application)
-    else {
-      replace(app)
-      toast.error(result.error)
+    if (result.ok) {
+      replace(result.application)
+      return true
     }
+    replace(app)
+    toast.error(result.error)
+    return false
   }
 
   const remove = async (app: TrackerCardDTO) => {
@@ -162,7 +165,7 @@ export function TrackerView() {
     app,
     template,
     onMove: (column: TrackerColumn) => void move(app, column),
-    onSave: (patch: { notes?: string; followUpAt?: string | null }) => void save(app, patch),
+    onSave: (patch: { notes?: string; followUpAt?: string | null }) => save(app, patch),
     onDelete: () => void remove(app),
     isPro: !!data?.isPro,
     onUpgrade: (reason: string) => setUpgrade({ open: true, reason }),

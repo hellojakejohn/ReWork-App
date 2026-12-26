@@ -1,4 +1,4 @@
-// PATCH { column?, notes?, followUpAt? }: move a card (sets appliedAt/responseAt the first
+// PATCH { column?, forwardOnly?, notes?, followUpAt? }: move a card (sets appliedAt/responseAt the first
 //   time, see src/lib/tracker.ts) and edit its notes and follow-up date.
 // DELETE: remove an application (tailored resume and cover letter included).
 import { NextRequest, NextResponse } from 'next/server'
@@ -31,7 +31,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!isTrackerColumn(body.column)) return NextResponse.json({ error: 'Unknown column' }, { status: 400 })
     const patch = transitionPatch(
       { status: application.status, tailored: !!application.optimizedStructured, appliedAt: application.appliedAt, responseAt: application.responseAt },
-      body.column
+      body.column,
+      new Date(),
+      { forwardOnly: body.forwardOnly === true }
     )
     if (patch) Object.assign(data, patch)
   }

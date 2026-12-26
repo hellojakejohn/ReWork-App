@@ -14,6 +14,10 @@ export const TRACKER_COLUMNS: { id: TrackerColumn; label: string; statuses: Appl
   { id: 'rejected', label: 'Rejected', statuses: ['REJECTED'] },
 ]
 
+export function columnIndex(column: TrackerColumn): number {
+  return TRACKER_COLUMNS.findIndex((c) => c.id === column)
+}
+
 export function isTrackerColumn(value: unknown): value is TrackerColumn {
   return TRACKER_COLUMNS.some((c) => c.id === value)
 }
@@ -42,8 +46,11 @@ export interface TransitionPatch {
  * Applied (or skips straight past it); responseAt the first time it hears back. Moving a
  * card back never erases those dates. Returns null when nothing changes.
  */
-export function transitionPatch(current: TrackedState, to: TrackerColumn, now = new Date()): TransitionPatch | null {
+export function transitionPatch(current: TrackedState, to: TrackerColumn, now = new Date(), opts: { forwardOnly?: boolean } = {}): TransitionPatch | null {
   if (columnOf(current.status) === to) return null
+  // forwardOnly (the Result card's "I submitted it"): never pull an Interview, Offer or Rejected
+  // card back to Applied. Dragging on the board still moves cards anywhere.
+  if (opts.forwardOnly && columnIndex(columnOf(current.status)) > columnIndex(to)) return null
   const status: ApplicationStatus = to === 'saved' ? (current.tailored ? 'OPTIMIZED' : 'DRAFT') : (to.toUpperCase() as ApplicationStatus)
   const patch: TransitionPatch = { status, statusUpdatedAt: now }
   if (to !== 'saved' && !current.appliedAt) patch.appliedAt = now

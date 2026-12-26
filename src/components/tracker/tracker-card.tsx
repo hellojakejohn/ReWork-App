@@ -46,7 +46,7 @@ export function TrackerCard({
   template: TemplateId
   dragging?: boolean
   onMove: (column: TrackerColumn) => void
-  onSave: (patch: { notes?: string; followUpAt?: string | null }) => void
+  onSave: (patch: { notes?: string; followUpAt?: string | null }) => Promise<boolean> | void
   onDelete: () => void
 }) {
   const [open, setOpen] = useState(false)
@@ -194,7 +194,12 @@ export function TrackerCard({
             aria-label={`Notes for ${app.company}`}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            onBlur={() => notes !== app.notes && onSave({ notes })}
+            onBlur={async () => {
+              if (notes === app.notes) return
+              const typed = notes
+              // A failed save rolls the card back to the server copy; keep the draft so the note isn't lost.
+              if ((await onSave({ notes: typed })) === false) setNotes(typed)
+            }}
             placeholder="Recruiter name, referral, what they asked…"
             className="min-h-[72px] w-full rounded-md border border-border bg-bg px-2 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-text focus:outline-none"
           />

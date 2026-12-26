@@ -8,10 +8,11 @@ import { toast } from "sonner"
 import { Check, ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { startApply, updateTracked, type ApplicationDetailDTO } from "./api"
+import { TRACKER_COLUMNS, columnOf } from "@/lib/tracker"
 
 export function ApplyBox({ application }: { application: ApplicationDetailDTO }) {
   const [started, setStarted] = useState(false)
-  const [applied, setApplied] = useState(false)
+  const [applied, setApplied] = useState<string | null>(null)
   const [marking, setMarking] = useState(false)
   if (!application.jobUrl) return null
 
@@ -24,11 +25,12 @@ export function ApplyBox({ application }: { application: ApplicationDetailDTO })
 
   const markApplied = async () => {
     setMarking(true)
-    const r = await updateTracked(application.id, { column: "applied" })
+    const r = await updateTracked(application.id, { column: "applied", forwardOnly: true })
     setMarking(false)
     if (!r.ok) return toast.error(r.error)
-    setApplied(true)
-    toast.success("Marked as applied. We'll remind you to follow up in a week.")
+    const column = columnOf(r.application.status)
+    setApplied(column === "applied" ? "Applied" : (TRACKER_COLUMNS.find((c) => c.id === column)?.label ?? "Applied"))
+    toast.success(column === "applied" ? "Marked as applied. We'll remind you to follow up in a week." : "Already further along in your tracker, so we left it there.")
   }
 
   return (
@@ -44,7 +46,7 @@ export function ApplyBox({ application }: { application: ApplicationDetailDTO })
           </p>
           {applied ? (
             <p className="flex items-center gap-1.5 font-semibold text-text">
-              <Check className="h-3.5 w-3.5 text-success" /> In your tracker as Applied
+              <Check className="h-3.5 w-3.5 text-success" /> In your tracker as {applied}
             </p>
           ) : (
             <Button size="sm" variant="secondary" onClick={() => void markApplied()} loading={marking}>
