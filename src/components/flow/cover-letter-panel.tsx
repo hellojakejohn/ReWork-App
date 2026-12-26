@@ -36,7 +36,7 @@ export function CoverLetterPanel({
   const [tone, setTone] = useState<CoverLetterTone>(letter?.tone ?? "professional")
   const [text, setText] = useState(unsavedLetters.get(application.id)?.text ?? letter?.text ?? "")
   const [writing, setWriting] = useState(false)
-  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle")
+  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">(() => (unsavedLetters.get(application.id) ? "saving" : "idle"))
   const [error, setError] = useState("")
   const [copied, setCopied] = useState(false)
   const [showWarnings, setShowWarnings] = useState(false)
@@ -89,7 +89,6 @@ export function CoverLetterPanel({
     const kept = unsavedLetters.get(application.id)
     if (!kept) return
     pending.current = { id: application.id, text: kept.text, tone: kept.extra }
-    setSave("saving")
     timer.current = setTimeout(() => void flush(), AUTOSAVE_MS)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
