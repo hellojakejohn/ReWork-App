@@ -20,6 +20,8 @@ export const LEAD_COPY: Record<LeadSource, { prompt: string; button: string; don
     done: 'Sent. Check your inbox for your missing keywords.',
   },
 }
+/** When the email was saved but nothing could be sent (email off, dry run or a send failure). */
+export const LEAD_SAVED_NOT_SENT = "Got it. We couldn't send it just now, so it may take a bit to reach you."
 export const LEAD_FINE_PRINT = 'No spam. One-click unsubscribe.'
 
 export const MAX_LEAD_KEYWORDS = 20

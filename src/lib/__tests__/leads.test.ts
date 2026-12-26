@@ -69,7 +69,8 @@ describe('POST /api/leads', () => {
     const cookie = `rw_src=${encodeSource({ s: 'reddit', p: '/check', t: true })}`
     const res = await POST(req({ email: '  Pat@Example.COM ', source: 'check' }, { cookie }))
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ok: true })
+    // EMAIL_LEADS is off in tests: saved, but nothing was sent, and the card must not say it was.
+    expect(await res.json()).toEqual({ ok: true, emailed: false })
     expect(h.s.leads).toHaveLength(1)
     expect(h.s.leads[0]).toMatchObject({ email: 'pat@example.com', source: 'check', ref: 'reddit', landing: '/check', consentVersion: 'lead-2026-11-25' })
     expect(h.s.events).toEqual([{ name: 'lead_captured', props: { source: 'check', ref: 'reddit' } }])
@@ -121,6 +122,17 @@ describe('POST /api/leads', () => {
     expect(await res.json()).toEqual({ ok: true })
     expect(h.s.leads).toHaveLength(0)
     expect(h.s.events).toHaveLength(0)
+  })
+
+  it('says emailed: true only when the message went out', async () => {
+    vi.stubEnv('EMAIL_LEADS', 'on')
+    vi.stubEnv('RESEND_API_KEY', 'k')
+    vi.stubEnv('EMAIL_MAILING_ADDRESS', 'PO Box 1')
+    const res = await POST(req({ email: 'sent@b.co', source: 'check' }))
+    expect(await res.json()).toEqual({ ok: true, emailed: true })
+    fetchMock.mockResolvedValueOnce(new Response('nope', { status: 500 }))
+    const failed = await POST(req({ email: 'failed@b.co', source: 'check' }))
+    expect(await failed.json()).toEqual({ ok: true, emailed: false })
   })
 
   it('sends nothing while EMAIL_LEADS is off (the default)', async () => {
