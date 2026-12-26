@@ -263,6 +263,7 @@ export function MatchesPanel({
 }) {
   const [feed, setFeed] = useState<FeedDTO | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   const [asking, setAsking] = useState(false)
   const [titles, setTitles] = useState<string[]>([])
   const [workplace, setWorkplace] = useState<Workplace>("both")
@@ -321,7 +322,10 @@ export function MatchesPanel({
     let live = true
     void loadFeed(resumeId).then((r) => {
       if (!live) return
-      if (!r.ok) return setLoadFailed(true)
+      if (!r.ok) {
+        capture("matches_load_failed", { compact })
+        return setLoadFailed(true)
+      }
       setFeed(r)
       setTitles(r.prefs?.targetTitles ?? r.suggestedTitles)
       setWorkplace(r.prefs?.workplace ?? "both")
@@ -330,7 +334,7 @@ export function MatchesPanel({
     return () => {
       live = false
     }
-  }, [resumeId, compact])
+  }, [resumeId, compact, reloadKey])
 
   // The gift tailor runs after the matches land (up to a minute or two): look again until it's done.
   const giftPending = feed?.autoTailor?.state === "pending"
@@ -354,6 +358,24 @@ export function MatchesPanel({
     void markMatch(giftMatchId, "auto_tailor_shown")
   }, [giftMatchId, feed?.matches])
 
+  // Home (compact): never a blank spot. A failed load says so and offers a retry.
+  if (loadFailed && compact) {
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted" role="status">
+        Couldn&apos;t load your matches.
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            setLoadFailed(false)
+            setReloadKey((k) => k + 1)
+          }}
+        >
+          Try again
+        </Button>
+      </p>
+    )
+  }
   if (loadFailed || feed?.unavailable) return null
   if (!feed) {
     return compact ? null : (
@@ -428,7 +450,17 @@ export function MatchesPanel({
       />
     )
   }
-  if (compact && !feed.prefs) return null
+  // Home with no search yet (the question form lives on the Job card): point there instead of nothing.
+  if (compact && !feed.prefs) {
+    return onSeeAll ? (
+      <section className="space-y-2" aria-label="Find your matches">
+        <p className="text-sm text-text-muted">Tell us the kind of job you want and we&apos;ll line up the best ones for your resume.</p>
+        <Button size="sm" onClick={() => onSeeAll()}>
+          Find your matches
+        </Button>
+      </section>
+    ) : null
+  }
 
   // ---------- the list ----------
   const bySponsor = needsVisa && sponsorOnly ? feed.matches.filter((m) => !rulesOutSponsor(m)) : feed.matches
