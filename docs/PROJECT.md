@@ -153,9 +153,10 @@ Pro is the only feature, no lawyer before launch with the phrasing rules applied
 
 - Jake is solo, often on his phone (Remote Control): short replies, phone-sized.
 - No em-dashes anywhere (code, comments, copy, docs). Concise.
-- Work on a new branch, small commits, PR at the end; never push to main. Jake merges PRs
-  himself (regular merge commit, not squash, so stacked PRs stay clean).
-- Ask before any spend, prod env change, merge, or DB migration. Migrations are pasted by
+- Work on a new branch, small commits, PR at the end; never push to main. Claude merges its
+  own PRs once CI is green (Jake, Dec 3 2026), regular merge commit, not squash, so stacked PRs
+  stay clean.
+- Ask before any spend, prod env change, or DB migration. Migrations are pasted by
   hand in the Supabase SQL editor; never `prisma migrate deploy`; don't upgrade Prisma.
 - Secrets never go through chat: Jake pastes them into Vercel or the local env file.
 - Always test (`npx tsc --noEmit`, `npx vitest run`, lint) before committing.
