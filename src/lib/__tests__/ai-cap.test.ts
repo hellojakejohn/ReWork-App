@@ -257,3 +257,18 @@ describe('free pause offers Pro', () => {
     expect(pausedMessage(new Date('2026-11-01T00:00:00Z'), 'monthly')).toMatch(/paused until Nov 1/)
   })
 })
+
+describe('pass and burn windows do not promise a reset', () => {
+  const end = new Date('2027-03-01T00:00:00Z')
+  it('paused message has no "until" date for a pass or burn', () => {
+    for (const kind of ['pass', 'burn'] as const) {
+      const msg = pausedMessage(end, kind)
+      expect(msg).not.toMatch(/until/)
+      expect(msg).toMatch(/another pass/)
+    }
+  })
+  it('downgrade banner says the pass ends, not "this month"', () => {
+    expect(downgradeBanner('Sonnet 5.5', end, 'pass')).toBe('High usage on this pass: running on Sonnet 5.5 until it ends Mar 1.')
+    expect(downgradeBanner('Sonnet 5.5', end, 'monthly')).toMatch(/^High usage this month/)
+  })
+})

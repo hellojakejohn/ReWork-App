@@ -289,7 +289,7 @@ export function usageDTO(state: CapState): UsageDTO {
     band: state.band,
     resetAt: state.period.resetAt.toISOString(),
     downgraded: state.downgraded,
-    banner: state.downgraded && free ? downgradeBanner(modelLabel(free.model), state.period.resetAt) : null,
+    banner: state.downgraded && free ? downgradeBanner(modelLabel(free.model), state.period.resetAt, state.period.kind) : null,
     pausedMessage: state.band === 'paused' ? pausedMessage(state.period.resetAt, state.period.kind) : null,
   }
 }

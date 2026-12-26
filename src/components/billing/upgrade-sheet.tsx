@@ -40,7 +40,7 @@ export function UpgradeSheet({ open, onOpenChange, reason }: UpgradeSheetProps) 
         </DialogHeader>
         <OfferCards access={session ? session.user.access ?? NO_ACCESS : null} compact from={isLimit ? "sheet_limit" : "sheet"} />
         <div>
-          <p className="text-sm font-semibold text-text">Both plans get all of Pro. Only the billing differs.</p>
+          <p className="text-sm font-semibold text-text">Every plan gets all of Pro. Only the billing differs.</p>
           <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {PRO_FEATURES.map((f) => (
               <li key={f} className="flex items-start gap-2 text-sm text-text-secondary">

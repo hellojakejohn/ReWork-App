@@ -13,7 +13,7 @@ import { Logo } from "@/components/ui/logo"
 import { Button } from "@/components/ui/button"
 import { LANDING_EXAMPLE as EX, highlightParts } from "@/components/site/landing-example"
 import { OG_DEFAULTS, SITE_URL, TWITTER_DEFAULTS } from "@/lib/site"
-import { CONTACT_EMAIL, FAIR_USE, FREE_FEED_MATCHES, FREE_PLAN_SHORT, FREE_TAILORS_PER_MONTH, POWERED_BY, PRICING } from "@/lib/plans"
+import { CONTACT_EMAIL, FAIR_USE, FREE_FEED_MATCHES, FREE_PLAN_SHORT, FREE_TAILORS_PER_MONTH, PASS_DAYS, POWERED_BY, PRICING } from "@/lib/plans"
 import { showPoweredBy } from "@/lib/ai/routing"
 import { jobsTicker } from "@/lib/feed/public-stats"
 import { JobsTicker } from "@/components/site/jobs-ticker"
@@ -183,7 +183,7 @@ const FAQ_LD = [
   },
   {
     q: "Is ReWork free?",
-    a: `Yes to start: your top ${FREE_FEED_MATCHES} job matches and ${FREE_TAILORS_PER_MONTH} tailors a month are free, no card. The ${PRICING.pass.name} is ${PRICING.pass.amount} once for 90 days of Pro, and Pro is ${PRICING.monthly.amount} a month.`,
+    a: `Yes to start: your top ${FREE_FEED_MATCHES} job matches and ${FREE_TAILORS_PER_MONTH} tailors a month are free, no card. The ${PRICING.pass.name} is ${PRICING.pass.amount} once for ${PASS_DAYS} days of Pro, and Pro is ${PRICING.monthly.amount} a month.`,
   },
 ]
 

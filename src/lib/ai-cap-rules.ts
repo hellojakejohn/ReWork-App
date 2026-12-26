@@ -172,9 +172,15 @@ export function pausedMessage(resetAt: Date, kind?: CapPeriodKind): string {
   if (kind === 'free') {
     return `You've used this month's free AI allowance. Go Pro to keep tailoring now, or it resets on ${formatResetDate(resetAt)}. Downloads, the tracker and editing still work.`
   }
+  // A pass or burn window doesn't reset: its end date is when Pro ends, so "paused until" that day
+  // would promise AI back on the day they drop to Free.
+  if (kind === 'pass' || kind === 'burn') {
+    return `You've used the AI allowance for this pass, so AI features are paused. Downloads, the tracker and editing still work. To keep going, add another pass or email ${CONTACT_EMAIL}.`
+  }
   return `You've used this period's AI allowance, so AI features are paused until ${formatResetDate(resetAt)}. Downloads, the tracker and editing still work. If you need more before then, email ${CONTACT_EMAIL}.`
 }
 
-export function downgradeBanner(modelLabel: string, resetAt: Date): string {
+export function downgradeBanner(modelLabel: string, resetAt: Date, kind?: CapPeriodKind): string {
+  if (kind === 'pass' || kind === 'burn') return `High usage on this pass: running on ${modelLabel} until it ends ${formatResetDate(resetAt)}.`
   return `High usage this month: running on ${modelLabel} until ${formatResetDate(resetAt)}.`
 }

@@ -226,7 +226,7 @@ export function masterResumeLimitFor(isPro: boolean): number {
 
 // Only list what Pro actually does today. Landing, /pricing and the upgrade sheet read these.
 export const PRO_FEATURES = [
-  'Every job that matches your resume, ranked by your real match',
+  `Up to ${PRO_FEED_MATCHES} job matches per resume, ranked by your real match`,
   'A tailored resume for every job you apply to',
   'Cover letters, fact-checked like your resume',
   'Evidence interview: stronger bullets from your real numbers',
