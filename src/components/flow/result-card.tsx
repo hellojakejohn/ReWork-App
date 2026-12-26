@@ -100,6 +100,8 @@ function Result({
   const [syncedAppId, setSyncedAppId] = useState(application.id)
   if (application.id !== syncedAppId) {
     setSyncedAppId(application.id)
+    // A different result opens on its resume, not on the tab the last one was left on.
+    setTab(requestedTab?.tab ?? "preview")
     setDismissed(false)
     setAdded(0)
     setRetailorError("")
@@ -337,7 +339,7 @@ function Result({
               keywords: keywords.target,
               coverage: { score: application.coverageBefore ?? 0, present: keywords.presentBefore, related: keywords.related, missing: keywords.missing },
             }}
-            saveLabel={(n) => `Add ${n} and update this resume`}
+            saveLabel={(n) => `Add ${n} and update this resume${isPro ? "" : " (uses 1 tailor)"}`}
             onClose={() => setDismissed(true)}
             onSaved={(m, coverage, applied) => {
               onMasterSaved?.(m)
@@ -416,6 +418,7 @@ function Result({
             ticket={ticket}
             garment={application.jobTitle}
             company={application.company}
+            createdAt={application.createdAt}
             shareExtras={
               receipt.fit && receipt.fit.after > receipt.fit.before ? (
                 <ShareSheet card={{ kind: "tailor", before: receipt.fit.before, after: receipt.fit.after, kept: receipt.kept }} applicationId={application.id} isPro={isPro} />
