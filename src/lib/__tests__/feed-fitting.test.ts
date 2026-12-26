@@ -22,6 +22,14 @@ describe('fitting levels', () => {
     expect(suggestLevels(6)).toEqual(['senior'])
     expect(suggestLevels(3, 'Senior Engineer')).toEqual(['senior'])
   })
+  it('a plain "<field> Executive" title is not pre-filled as Senior/Staff', () => {
+    expect(suggestLevels(10, 'Accounting Executive')).toEqual(['mid', 'senior'])
+    expect(suggestLevels(2, 'Accounting Executive')).toEqual(['junior', 'mid'])
+    expect(suggestLevels(12, 'Marketing Executive')).not.toContain('staff')
+    expect(suggestLevels(12, 'Senior Executive')).toEqual(['senior'])
+    expect(suggestLevels(12, 'Executive Director')).toEqual(['director'])
+    expect(suggestLevels(12, 'Software Engineer')).toEqual(['senior', 'staff'])
+  })
   it('a title with no level is never held against you', () => {
     expect(levelFit('Software Engineer', ['senior']).fits).toBe(true)
     expect(levelFit('Staff Engineer', ['senior']).fits).toBe(false)

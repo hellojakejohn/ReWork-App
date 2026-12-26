@@ -39,6 +39,17 @@ export function levelOfTitle(title: string): Level | null {
   return null
 }
 
+/**
+ * "Accounting Executive", "Marketing Executive": in India, the UK and much of Asia-Pacific that is
+ * an entry or mid-level job title, not a senior one. Only a plain "<field> Executive" counts (a
+ * "Senior"/"Chief"/"Executive Director" title already reads as its own level above).
+ */
+function isPlainExecutiveTitle(title: string): boolean {
+  const t = title.trim()
+  if (!/\bexecutive\s*$/i.test(t)) return false
+  return !/\b(senior|sr\.?|chief|head|director|vice president|vp|lead|principal|staff|executive vice)\b/i.test(t)
+}
+
 /** Pre-fill for the level step: from the years on the resume and the latest title. */
 export function suggestLevels(years: number, latestTitle = ''): Level[] {
   const own = levelOfTitle(latestTitle)
@@ -47,6 +58,8 @@ export function suggestLevels(years: number, latestTitle = ''): Level[] {
   if (own === 'staff') return ['staff']
   if (own === 'manager') return ['manager']
   if (own === 'director') return ['director']
+  // A plain "<field> Executive" title never pre-fills Senior/Staff, however many years are on the resume.
+  if (isPlainExecutiveTitle(latestTitle)) return years < 3 ? ['junior', 'mid'] : ['mid', 'senior']
   if (years < 2) return ['junior']
   if (years < 5) return ['mid']
   if (years < 9) return ['senior']
