@@ -112,11 +112,14 @@ describe('workdayQueries and matchRank', () => {
   })
 })
 
+// The list reads twice: a light pass over all matches, then the full rows for the ids it keeps.
+const fakeFind = (rows: Row[]) => async (args: Row) => (args.where?.id?.in ? rows.filter((r) => args.where.id.in.includes(r.id)) : rows)
+
 describe('listMatches reach', () => {
   it('adds what tailoring can reach: its words plus other words, never below the score', async () => {
     const { listMatches } = await import('@/lib/feed/match')
     const row = (over: Row) => ({ id: 'm1', jobId: 'j1', score: 0, present: [], related: [], missing: [], savedAt: null, applicationId: null, seenAt: null, job: { title: 'Executive Assistant', company: 'Acme', location: 'Remote', remote: true, payLabel: null, postedAt: null, url: 'https://x', keywords: ['Excel', 'Word', 'Concur', 'travel'] }, ...over })
-    const db = { jobMatch: { findMany: async () => [row({ related: ['Excel', 'Word'], missing: ['Concur', 'travel'] }), row({ id: 'm2', score: 40, present: ['Excel'] })], count: async () => 2 } }
+    const db = { jobMatch: { findMany: fakeFind([row({ related: ['Excel', 'Word'], missing: ['Concur', 'travel'] }), row({ id: 'm2', score: 40, present: ['Excel'] })]) } }
     const { matches } = await listMatches(db as never, 'u', 'r', 10)
     expect(matches.map((m) => m.reach)).toEqual([61, 40])
     expect('keywords' in matches[0].job).toBe(false)
@@ -125,7 +128,7 @@ describe('listMatches reach', () => {
   it('adds why when it knows the resume', async () => {
     const { listMatches } = await import('@/lib/feed/match')
     const row = { id: 'm1', jobId: 'j1', score: 50, present: ['Excel'], related: [], missing: ['Concur'], savedAt: null, applicationId: null, seenAt: null, job: { title: 'Executive Assistant', company: 'Acme', location: 'Remote', remote: true, payLabel: null, postedAt: null, url: 'https://x', keywords: ['Excel', 'Concur'] } }
-    const db = { jobMatch: { findMany: async () => [row], count: async () => 1 } }
+    const db = { jobMatch: { findMany: fakeFind([row]) } }
     const { matches } = await listMatches(db as never, 'u', 'r', 10, { wanted: ['Executive Assistant'], years: 4 })
     expect(matches[0].why).toEqual({ title: { fit: 'close', wanted: 'Executive Assistant' }, skills: { have: 1, other: 0, of: 2 }, level: { fits: true, note: 'No level in the title' } })
     expect((await listMatches(db as never, 'u', 'r', 10)).matches[0].why).toBeUndefined()
@@ -134,9 +137,29 @@ describe('listMatches reach', () => {
   it('leaves out matches that share nothing with the resume, unless saved', async () => {
     const { listMatches } = await import('@/lib/feed/match')
     let seen: Row = {}
-    const db = { jobMatch: { findMany: async ({ where }: Row) => ((seen = where), []), count: async () => 0 } }
+    const db = { jobMatch: { findMany: async ({ where }: Row) => (seen.OR ? [] : ((seen = where), [])) } }
     await listMatches(db as never, 'u', 'r', 10)
-    expect(seen.OR).toEqual([{ score: { gt: 0 } }, { related: { isEmpty: false } }, { savedAt: { not: null } }])
+    expect(seen.OR).toEqual([{ score: { gt: 0 } }, { related: { isEmpty: false } }, { savedAt: { not: null } }, { applicationId: { not: null } }])
+  })
+
+  it('leaves out a job with one stray related word, but keeps it once tailored or saved', async () => {
+    const { listMatches } = await import('@/lib/feed/match')
+    const kw = ['Delivery', 'Agile', 'Scrum', 'Jira', 'Budgeting', 'Vendor', 'SLA', 'Hiring', 'Reporting', 'Python', 'SQL', 'Compliance management']
+    const weak = { id: 'w1', jobId: 'j1', score: 0, present: [], related: ['Compliance management'], missing: kw.slice(0, -1), savedAt: null, applicationId: null, seenAt: null, job: { title: 'Offshore Delivery Manager', company: 'Acme', location: 'Remote', remote: true, payLabel: null, postedAt: null, url: 'https://x', keywords: kw, source: 'x', description: '' } }
+    const who = { wanted: ['Research Director'], years: 10 }
+    const none = await listMatches({ jobMatch: { findMany: fakeFind([weak]) } } as never, 'u', 'r', 10, who)
+    expect(none).toEqual({ matches: [], total: 0 })
+    const kept = await listMatches({ jobMatch: { findMany: fakeFind([{ ...weak, applicationId: 'a1' }]) } } as never, 'u', 'r', 10, who)
+    expect(kept.matches.map((m) => m.id)).toEqual(['w1'])
+  })
+
+  it('worthListing: reach 8+, or a close title with some reach, or saved', async () => {
+    const { worthListing } = await import('@/lib/feed/match')
+    expect(worthListing({ reach: 0, saved: false, titleClose: true })).toBe(false)
+    expect(worthListing({ reach: 3, saved: false, titleClose: false })).toBe(false)
+    expect(worthListing({ reach: 3, saved: false, titleClose: true })).toBe(true)
+    expect(worthListing({ reach: 8, saved: false, titleClose: false })).toBe(true)
+    expect(worthListing({ reach: 0, saved: true, titleClose: false })).toBe(true)
   })
 })
 
