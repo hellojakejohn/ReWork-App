@@ -58,7 +58,11 @@ const HOLDOUT_FLOOR = 0.95
 // targets not in a family (Transaction/Leasing Coordinator), non-US remote titles
 // (Client Operations Manager in Lahore, Remote - EMEA), "Customer Success Engineer" for a CSM.
 // Raise the floor as those get fixed; write set 5 before trusting the number.
-const FLOORS: Record<string, number> = { 'held-out 4 (messy)': 0.85 }
+// Dec 27 fixes (executive as a role word, engineer/developer veto, real estate families) took it to
+// 49/51. The two left are not gate bugs: an on-site job in another city is no "remote" pick (region.ts
+// test says so), and Pakistan is APAC in our table, so "Remote - EMEA" stays out until we know which
+// employers mean it.
+const FLOORS: Record<string, number> = { 'held-out 4 (messy)': 0.95 }
 
 // Known misses we have not fixed yet: "personaId|job title|location".
 // Misses we have not fixed: "personaId|job title|location". Empty after the title families.

@@ -65,7 +65,7 @@ const SAME: Record<string, string> = {
 const ROLE_WORDS = new Set([
   'coordinator', 'assistant', 'specialist', 'analyst', 'representative', 'rep', 'administrator', 'officer', 'consultant',
   'advisor', 'agent', 'technician', 'clerk', 'partner', 'generalist', 'supervisor', 'owner', 'strategist', 'planner',
-  'producer', 'operator', 'worker', 'professional', 'designer', 'instructor', 'trainer', 'coach',
+  'producer', 'operator', 'worker', 'professional', 'designer', 'instructor', 'trainer', 'coach', 'executive',
 ])
 // Not role words on purpose: engineer, scientist, support. "Backend Engineer" is in the field
 // of "Software Engineer", which shares only "engineer" with it. Designer is: a Product
@@ -295,7 +295,10 @@ export function titleRelevant(jobTitle: string, profile: ResumeProfile): boolean
   const job = new Set(titleWords(jobTitle))
   const jobRoles = roleWords(jobTitle)
   return (profile.titles ?? [[...profile.titleWords]]).some((t, i) => {
-    const field = t.filter((w) => !ROLE_WORDS.has(w))
+    // "Executive" is the role of "Accounting Executive" (so "Executive Assistant" shares no field
+    // with it), but the whole field of "Executive Assistant".
+    const withExec = t.filter((w) => !ROLE_WORDS.has(w) || w === 'executive')
+    const field = withExec.length > 1 ? withExec.filter((w) => w !== 'executive') : withExec
     // Same work in other words ("Curriculum Developer" for "Instructional Designer").
     const raw = profile.raw?.[i]
     if (raw && (vetoedFor(jobTitle, raw) || conflicts(jobTitle, raw))) return false
@@ -304,6 +307,9 @@ export function titleRelevant(jobTitle: string, profile: ResumeProfile): boolean
     // An engineering title is only that kind of engineering ("Systems Engineer" is no "Software
     // Engineer"); and "engineer" alone says nothing about a target like "Curriculum Developer".
     if (raw && [...familiesOf(raw)].some((f) => f.startsWith('eng-'))) return false
+    // The same field word with an engineer or developer attached is another job: "Customer Success
+    // Engineer" is no "Customer Success Manager", "Data Engineer" no "Data Analyst".
+    if (raw && BUILDER_RE.test(jobTitle) && !BUILDER_RE.test(raw)) return false
     const shared = (field.length ? field : t).filter((w) => job.has(w) && w !== 'engineer')
     if (!shared.length) return false
     // Two or more field words: sharing only the first ("Customer Growth Account Executive" for
@@ -318,6 +324,8 @@ export function titleRelevant(jobTitle: string, profile: ResumeProfile): boolean
     return !want.length || !jobRoles.length || want.some((r) => jobRoles.includes(r) || (r === 'coordinator' && jobRoles.includes('specialist')) || (r === 'specialist' && jobRoles.includes('coordinator')))
   })
 }
+
+const BUILDER_RE = /\b(?:engineer|developer)s?\b/i
 
 /** A title's role words, including the "manager" that titleWords() drops as a level. */
 function roleWords(title: string): string[] {
