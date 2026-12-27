@@ -62,6 +62,15 @@ describe('abroadFit', () => {
   })
 })
 
+describe('Anywhere in <country>', () => {
+  it('means that country, not the world', () => {
+    expect(abroadFit({ location: 'Anywhere in Belgium, Remote', remote: true }, 'pk', 'both')).toBeNull()
+    expect(abroadFit({ location: 'Anywhere in Belgium, Remote', remote: true }, 'be', 'both')).toBe('sure')
+    expect(openTo('Anywhere in the world').global).toBe(true)
+    expect(openTo('Remote, Anywhere').global).toBe(true)
+  })
+})
+
 describe('skillTerms', () => {
   it('keeps plain skills as they are', () => {
     expect(skillTerms('Python')).toEqual(['Python'])
