@@ -41,7 +41,21 @@ export interface DigestData {
   dbMb: number | null
   /** Seven days ago, for a "vs last week" signups line. */
   signups7d: number
+  /** People whose first match run landed yesterday and came out weak (see WEAK_*). No emails, ids only. */
+  weakFirst: WeakFirst[]
 }
+
+export interface WeakFirst {
+  userId: string
+  /** Matches scoring at least WEAK_SCORE that are still open. */
+  good: number
+  best: number | null
+  targets: string
+}
+
+/** A first list is weak when fewer than WEAK_GOOD matches score WEAK_SCORE+ (this caught all 4 bad lists of Dec 2026). */
+export const WEAK_SCORE = 40
+export const WEAK_GOOD = 3
 
 /** What needs a look, worst first. Pure. */
 export function digestAlerts(d: DigestData, now: Date): string[] {
@@ -51,6 +65,10 @@ export function digestAlerts(d: DigestData, now: Date): string[] {
     const ageH = (now.getTime() - new Date(d.pull.at).getTime()) / 3_600_000
     if (ageH > 26) out.push(`Last job pull was ${Math.round(ageH)} hours ago (the cron runs daily at 12:30 UTC).`)
     if (d.pull.failed > 3) out.push(`${d.pull.failed} job boards failed in the last pull.`)
+  }
+  if (d.weakFirst.length) {
+    const who = d.weakFirst.map((w) => `${w.userId} (${w.good} at ${WEAK_SCORE}+, best ${w.best ?? 'none'}, wants ${w.targets || 'unknown'})`).join('; ')
+    out.push(`${d.weakFirst.length} new ${d.weakFirst.length === 1 ? 'person' : 'people'} got a weak first match list: ${who}. Look at /admin before they churn.`)
   }
   if (d.errors >= 10) out.push(`${d.errors} errors yesterday.`)
   if (d.aiUsd >= 10) out.push(`AI spend was $${d.aiUsd.toFixed(2)} yesterday.`)
@@ -127,7 +145,7 @@ export async function gatherDigest(now = new Date()): Promise<DigestData> {
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
   const start = new Date(end.getTime() - DAY)
   const window = { createdAt: { gte: start, lt: end } }
-  const [grouped, signupRows, signups7d, errorRows, spend, active, openJobs, lastPull, db] = await Promise.all([
+  const [grouped, signupRows, signups7d, errorRows, spend, active, openJobs, lastPull, db, weakFirst] = await Promise.all([
     prisma.event.groupBy({ by: ['name'], where: window, _count: { _all: true } }),
     prisma.event.findMany({ where: { name: 'signed_up', ...window }, select: { props: true } }),
     prisma.event.count({ where: { name: 'signed_up', createdAt: { gte: new Date(end.getTime() - 7 * DAY), lt: end } } }),
@@ -144,6 +162,7 @@ export async function gatherDigest(now = new Date()): Promise<DigestData> {
     prisma.job.count({ where: { closedAt: null } }).catch(() => 0),
     prisma.event.findFirst({ where: { name: 'feed_pull' }, orderBy: { createdAt: 'desc' }, select: { props: true, createdAt: true } }),
     prisma.$queryRaw<{ mb: number }[]>`SELECT (pg_database_size(current_database()) / 1048576)::float8 AS mb`.catch(() => []),
+    gatherWeakFirst(start, end),
   ])
   const count = (name: string) => grouped.find((g) => g.name === name)?._count._all ?? 0
   const bySource = new Map<string, number>()
@@ -191,6 +210,34 @@ export async function gatherDigest(now = new Date()): Promise<DigestData> {
       : null,
     dbMb: db[0] ? Math.round(db[0].mb) : null,
     signups7d,
+    weakFirst,
+  }
+}
+
+/**
+ * Real people whose FIRST successful match run happened in [start, end) and whose list is weak.
+ * Left out: admins (Jake, family on ADMIN_EMAILS) and the live check's throwaway users.
+ * Unreadable means no alert, never a failed digest.
+ */
+async function gatherWeakFirst(start: Date, end: Date): Promise<WeakFirst[]> {
+  try {
+    const admins = getAdminEmails()
+    const rows = await prisma.$queryRaw<{ uid: string; good: number; best: number | null; targets: string | null }[]>`
+      WITH firsts AS (
+        SELECT DISTINCT ON (e."userId") e."userId" AS uid, e.props->>'resumeId' AS rid, e."createdAt" AS at
+        FROM "events" e JOIN "users" u ON u.id = e."userId"
+        WHERE e.name = 'feed_match' AND e.props->>'ok' = 'true'
+          AND u.email NOT LIKE 'loop-test+%' AND lower(u.email) <> ALL(${admins})
+        ORDER BY e."userId", e."createdAt"
+      )
+      SELECT f.uid,
+        (SELECT count(*) FROM "job_matches" m JOIN "jobs" j ON j.id = m."jobId" WHERE m."resumeId" = f.rid AND j."closedAt" IS NULL AND m.score >= ${WEAK_SCORE})::int AS good,
+        (SELECT max(m.score) FROM "job_matches" m WHERE m."resumeId" = f.rid)::int AS best,
+        (SELECT left(array_to_string(p."targetTitles", ' / '), 80) FROM "feed_prefs" p WHERE p."resumeId" = f.rid) AS targets
+      FROM firsts f WHERE f.at >= ${start} AND f.at < ${end}`
+    return rows.filter((r) => r.good < WEAK_GOOD).map((r) => ({ userId: r.uid, good: r.good, best: r.best, targets: r.targets ?? '' }))
+  } catch {
+    return []
   }
 }
 

@@ -36,6 +36,7 @@ const base: DigestData = {
   pull: { at: '2026-11-23T12:35:00Z', ok: 175, boards: 177, failed: 2, added: 900, closed: 300, usajobs: 9000, failedBoards: 'greenhouse:foo: HTTP 404' },
   dbMb: 160,
   signups7d: 5,
+  weakFirst: [],
 }
 
 describe('admin digest content', () => {
@@ -57,6 +58,14 @@ describe('admin digest content', () => {
     expect(alerts[0]).toContain('50 hours ago')
     expect(digestEmail(bad, NOW).subject).toBe('ReWork 2026-11-22: 2 signups, 1 tailor, 1 paid (5 to check)')
     expect(digestAlerts({ ...base, pull: null }, NOW)).toEqual(['No job pull on record.'])
+  })
+
+  it('flags a weak first match list without emails', () => {
+    const d = { ...base, weakFirst: [{ userId: 'u1', good: 0, best: 37, targets: 'Accounting Executive' }] }
+    const alerts = digestAlerts(d, NOW)
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]).toContain('u1 (0 at 40+, best 37, wants Accounting Executive)')
+    expect(digestEmail(d, NOW).subject).toContain('(1 to check)')
   })
 
   it('escapes anything odd in the HTML', () => {
