@@ -159,6 +159,8 @@ describe('listMatches reach', () => {
     expect(worthListing({ reach: 3, saved: false, titleClose: false })).toBe(false)
     expect(worthListing({ reach: 3, saved: false, titleClose: true })).toBe(true)
     expect(worthListing({ reach: 8, saved: false, titleClose: false })).toBe(true)
+    expect(worthListing({ reach: 6, saved: false, titleClose: false, titlePartial: true })).toBe(true)
+    expect(worthListing({ reach: 5, saved: false, titleClose: false, titlePartial: true })).toBe(false)
     expect(worthListing({ reach: 0, saved: true, titleClose: false })).toBe(true)
   })
 })

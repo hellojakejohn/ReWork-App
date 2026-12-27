@@ -415,6 +415,8 @@ export interface MatchDTO {
 
 /** Below this reach (its words plus other words, 0-100) a job shares too little with the resume to list. */
 export const MIN_LIST_REACH = 8
+/** A partly matching title ("Client Operations Manager" for "Operations Director") lists from here. */
+export const MIN_PARTIAL_REACH = 6
 
 /**
  * Is a saved match worth showing? Saved or tailored ones always stay. Otherwise the resume must
@@ -422,10 +424,11 @@ export const MIN_LIST_REACH = 8
  * list with a little less, but never with nothing. One stray related word is not a match: it
  * showed a 0% "Offshore Delivery Manager" to a research director, and they spent a tailor on it.
  */
-export function worthListing(m: { reach: number; saved: boolean; titleClose: boolean }): boolean {
+export function worthListing(m: { reach: number; saved: boolean; titleClose: boolean; titlePartial?: boolean }): boolean {
   if (m.saved) return true
   if (m.reach >= MIN_LIST_REACH) return true
-  return m.titleClose && m.reach > 0
+  if (m.titleClose && m.reach > 0) return true
+  return !!m.titlePartial && m.reach >= MIN_PARTIAL_REACH
 }
 
 /**
@@ -471,8 +474,8 @@ export async function listMatches(
   const worthyIds = light
     .filter((m) => {
       const reach = Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related]))
-      const titleClose = !!who && matchWhy(m.job.title, m, who.wanted, who.years, who.levels).title.fit === 'close'
-      return worthListing({ reach, saved: !!m.savedAt || !!m.applicationId, titleClose })
+      const fit = who ? matchWhy(m.job.title, m, who.wanted, who.years, who.levels).title.fit : null
+      return worthListing({ reach, saved: !!m.savedAt || !!m.applicationId, titleClose: fit === 'close', titlePartial: fit === 'partly' })
     })
     .map((m) => m.id)
   const total = worthyIds.length
