@@ -400,9 +400,24 @@ export interface MatchDTO {
   job: { title: string; company: string; location: string; remote: boolean; payLabel: string | null; postedAt: string | null; url: string; via: string | null }
 }
 
+/** Below this reach (its words plus other words, 0-100) a job shares too little with the resume to list. */
+export const MIN_LIST_REACH = 8
+
+/**
+ * Is a saved match worth showing? Saved or tailored ones always stay. Otherwise the resume must
+ * reach a real share of the job's key skills; a close title (the same job in other words) may
+ * list with a little less, but never with nothing. One stray related word is not a match: it
+ * showed a 0% "Offshore Delivery Manager" to a research director, and they spent a tailor on it.
+ */
+export function worthListing(m: { reach: number; saved: boolean; titleClose: boolean }): boolean {
+  if (m.saved) return true
+  if (m.reach >= MIN_LIST_REACH) return true
+  return m.titleClose && m.reach > 0
+}
+
 /**
  * This resume's matches, best first (matchRank): open jobs only, dismissed ones hidden, and
- * none that share nothing with the resume (0% and nothing in other words), unless saved.
+ * none that share (almost) nothing with the resume (worthListing), unless saved.
  */
 export async function listMatches(
   db: Pick<PrismaClient, 'jobMatch'>,
@@ -429,17 +444,32 @@ export async function listMatches(
     dismissedAt: null,
     job: { closedAt: null },
     ...(skipIds.length ? { id: { notIn: skipIds } } : {}),
-    OR: [{ score: { gt: 0 } }, { related: { isEmpty: false } }, { savedAt: { not: null } }],
+    OR: [{ score: { gt: 0 } }, { related: { isEmpty: false } }, { savedAt: { not: null } }, { applicationId: { not: null } }],
   }
-  const [rows, total] = await Promise.all([
-    db.jobMatch.findMany({
-      where,
-      orderBy: [{ rank: 'desc' }, { score: 'desc' }, { prescore: 'desc' }],
-      take,
+  // One resume holds at most a run or two of matches (25-50 each). A light read of all of them
+  // (no job text: egress) decides which are worth showing (worthListing); only the ones shown
+  // are read in full. The total counts what is worth showing.
+  const light = await db.jobMatch.findMany({
+    where,
+    orderBy: [{ rank: 'desc' }, { score: 'desc' }, { prescore: 'desc' }],
+    take: 200,
+    select: { id: true, score: true, present: true, related: true, missing: true, savedAt: true, applicationId: true, job: { select: { title: true, keywords: true } } },
+  })
+  const worthyIds = light
+    .filter((m) => {
+      const reach = Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related]))
+      const titleClose = !!who && matchWhy(m.job.title, m, who.wanted, who.years, who.levels).title.fit === 'close'
+      return worthListing({ reach, saved: !!m.savedAt || !!m.applicationId, titleClose })
+    })
+    .map((m) => m.id)
+  const total = worthyIds.length
+  const order = new Map(worthyIds.slice(0, take).map((id, i) => [id, i]))
+  const rows = (
+    await db.jobMatch.findMany({
+      where: { id: { in: [...order.keys()] } },
       include: { job: { select: { title: true, company: true, location: true, remote: true, payLabel: true, postedAt: true, url: true, keywords: true, source: true, description: true } } },
-    }),
-    db.jobMatch.count({ where }),
-  ])
+    })
+  ).sort((x, y) => (order.get(x.id) ?? 0) - (order.get(y.id) ?? 0))
   return {
     total,
     matches: rows.map(({ job: { keywords, source, description, ...job }, ...m }) => {
