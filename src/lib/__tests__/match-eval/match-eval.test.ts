@@ -6,6 +6,7 @@ import { PERSONAS, type EvalJob, type Persona } from './cases'
 import { HOLDOUT } from './holdout'
 import { HOLDOUT2 } from './holdout2'
 import { HOLDOUT3 } from './holdout3'
+import { HOLDOUT4 } from './holdout4'
 import { expandTitles } from '@/lib/feed/match'
 import { resumeProfile, titleRelevant, usState, locationCountry, isRemote, wantsEntry, levelAdjust } from '@/lib/feed/prefilter'
 import { levelFit } from '@/lib/feed/fitting-shared'
@@ -51,6 +52,13 @@ export function makesList(p: Persona, j: EvalJob): boolean {
 // Sets 2 and 3 scored 48/64 and 23/33 the first time they ran; the fixes after that were general
 // (families, vetoes, groups, head noun), so these now pass but prove less than a fresh set would.
 const HOLDOUT_FLOOR = 0.95
+// Set 4 (messy resumes) was written fresh on Dec 27 and scored 44/51 (86%) on its first run, untuned.
+// Its floor is that first score, so it only catches regressions. Misses at that run: "Account
+// Executive" and "Executive Assistant" for an "Accounting Executive" (shared word), real estate ops
+// targets not in a family (Transaction/Leasing Coordinator), non-US remote titles
+// (Client Operations Manager in Lahore, Remote - EMEA), "Customer Success Engineer" for a CSM.
+// Raise the floor as those get fixed; write set 5 before trusting the number.
+const FLOORS: Record<string, number> = { 'held-out 4 (messy)': 0.85 }
 
 // Known misses we have not fixed yet: "personaId|job title|location".
 // Misses we have not fixed: "personaId|job title|location". Empty after the title families.
@@ -77,7 +85,7 @@ describe('match eval (free gate)', () => {
 })
 
 // Held-out set: reported, and gated by a floor so a regression shows. Never tune cases to pass.
-describe.each([['held-out 1', HOLDOUT], ['held-out 2', HOLDOUT2], ['held-out 3', HOLDOUT3]] as const)('match eval (%s)', (_name, SET) => {
+describe.each([['held-out 1', HOLDOUT], ['held-out 2', HOLDOUT2], ['held-out 3', HOLDOUT3], ['held-out 4 (messy)', HOLDOUT4]] as const)('match eval (%s)', (_name, SET) => {
   const rows: string[] = []
   let ok = 0
   let total = 0
@@ -91,6 +99,6 @@ describe.each([['held-out 1', HOLDOUT], ['held-out 2', HOLDOUT2], ['held-out 3',
   }
   it('scorecard', () => {
     console.log(`${_name}: ${ok}/${total} pass\n` + rows.join('\n'))
-    expect(ok / total).toBeGreaterThanOrEqual(HOLDOUT_FLOOR)
+    expect(ok / total).toBeGreaterThanOrEqual(FLOORS[_name] ?? HOLDOUT_FLOOR)
   })
 })
