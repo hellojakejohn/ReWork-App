@@ -188,7 +188,8 @@ export function openTo(location: string): OpenTo {
   if (/\blatam\b|latin america|south america/.test(l)) regions.push('latam')
   if (/\bamer\b|\bamericas\b|north america/.test(l)) regions.push('americas')
   return {
-    global: /\b(global|worldwide|anywhere|international|any location)\b/.test(l),
+    // "Anywhere in Belgium" is Belgium, not the world (it showed Belgian jobs to someone in Pakistan).
+    global: /\b(global|worldwide|anywhere|international|any location)\b/.test(l.replace(/\banywhere in (?!the world\b)/g, 'in ')),
     us: !!usState(location) || US_WORDS.test(location),
     countries: namedCountries(location),
     regions,

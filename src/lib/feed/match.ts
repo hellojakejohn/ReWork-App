@@ -117,6 +117,19 @@ export function expandTitles(titles: string[]): string[] {
   const out: string[] = []
   for (const raw of titles) {
     const t = raw.replace(/&\s*or(?=[A-Z\s])/g, '&').replace(/\s+/g, ' ').trim()
+    // "Consultant / Director – Research, Operations & Web Delivery": roles before the dash, the
+    // fields after it. Each field gets each role ("Research Consultant", "Operations Director"),
+    // not the last word glued onto every part ("Consultant Delivery", which matched Amazon
+    // delivery drivers and gave a research director a list of delivery jobs).
+    const dash = t.match(/^([^,]+?)\s+[\u2013\u2014-]\s+(.+)$/)
+    if (dash) {
+      const roles = dash[1].split(/\s*(?:\/|&|\band\b|\bor\b)\s*/i).map((p) => p.trim()).filter(Boolean)
+      const fields = dash[2].split(/\s*(?:,|&|\/|\band\b|\bor\b)\s*/i).map((p) => p.trim()).filter(Boolean)
+      if (roles.length && roles.every((r) => r.split(' ').length <= 2) && fields.length >= 2) {
+        for (const f of fields.slice(0, 3)) for (const r of roles) out.push(`${f} ${r}`)
+        continue
+      }
+    }
     const parts = t.split(/\s*(?:,|&|\/|\band\b|\bor\b)\s*/i).map((p) => p.trim()).filter(Boolean)
     // Only a comma or slash says "several roles": "Health & Safety Manager" is one.
     if (parts.length < 2 || !/[,/]/.test(t)) {

@@ -294,6 +294,8 @@ describe('expandTitles', () => {
     const { expandTitles } = await import('@/lib/feed/match')
     expect(expandTitles(['Marketing, Website &orCRM Operations'])).toEqual(['Marketing Operations', 'Website Operations', 'CRM Operations'])
     expect(expandTitles(['Sales / Account Manager'])).toEqual(['Sales Manager', 'Account Manager'])
+    expect(expandTitles(['Consultant / Director – Research, Operations & Web Delivery'])).toEqual(['Research Consultant', 'Research Director', 'Operations Consultant', 'Operations Director', 'Web Delivery Consultant', 'Web Delivery Director'])
+    expect(expandTitles(['Software Engineer - Backend'])).toEqual(['Software Engineer - Backend'])
     expect(expandTitles(['Software developer'])).toEqual(['Software developer'])
     expect(expandTitles(['Health & Safety Manager'])).toEqual(['Health & Safety Manager'])
   })
