@@ -99,7 +99,7 @@ async function loadPostAge(): Promise<PostAge | null> {
   return summarizePostAge(rows, new Date())
 }
 
-const cachedPostAge = dayCache('post-age-v1', loadPostAge)
+const cachedPostAge = dayCache('post-age-v2', loadPostAge, { afterPull: true })
 
 export async function getPostAge(): Promise<PostAge | null> {
   try {

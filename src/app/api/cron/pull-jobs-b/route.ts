@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { cronAuthorized } from '@/lib/cron-auth'
+import { refreshAfterPull } from '@/lib/day-cache'
 import { prisma } from '@/lib/prisma'
 import { runPull, type PullPart } from '@/lib/feed/pull'
 import { track } from '@/lib/track'
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
   }
   try {
     const summary = await runPull(prisma, PART)
+    refreshAfterPull()
     // The first few failures by name, so /admin can say which board and why.
     await track('feed_pull', { ...summary, failed: summary.failed.length, failedBoards: summary.failed.slice(0, 5).join(' | ').slice(0, 500) })
     return NextResponse.json({ ok: true, summary, at: new Date().toISOString() })
