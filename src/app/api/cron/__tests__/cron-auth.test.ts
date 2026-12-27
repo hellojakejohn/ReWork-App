@@ -5,6 +5,7 @@ vi.mock('@/lib/entitlements', () => ({ expireEntitlements: vi.fn(async () => ({ 
 vi.mock('@/lib/feed/pull', () => ({ runPull: vi.fn(async () => ({ failed: [] })) }))
 vi.mock('@/lib/feed/discover', () => ({ discoverBoards: vi.fn(async () => ({ names: 0, probed: 0, found: [], ms: 0 })) }))
 vi.mock('@/lib/track', () => ({ track: vi.fn(async () => {}) }))
+vi.mock('next/cache', () => ({ revalidateTag: vi.fn(), unstable_cache: vi.fn() }))
 
 import { GET as keepalive } from '@/app/api/keepalive/route'
 import { GET as expire } from '@/app/api/cron/expire-entitlements/route'

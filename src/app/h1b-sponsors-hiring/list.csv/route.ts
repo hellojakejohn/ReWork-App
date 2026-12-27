@@ -13,7 +13,8 @@ export async function GET() {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
       'content-disposition': 'inline; filename="h1b-sponsors-hiring.csv"',
-      'cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      // No stale-while-revalidate: the GitHub copy reads this once a day and would always get yesterday's.
+      'cache-control': 'public, s-maxage=3600',
       // The page is the one that should rank, not the file.
       'x-robots-tag': 'noindex',
     },
