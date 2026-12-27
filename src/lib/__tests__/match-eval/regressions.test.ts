@@ -129,3 +129,25 @@ describe('real-posting fixes (round 3)', () => {
     expect(titleRelevant('Flutter Developer', profileFor('Software Engineer'))).toBe(true)
   })
 })
+
+describe('executive is a role word, engineer and developer are another job (eval set 4)', () => {
+  const acct = profileFor('Accounting Executive')
+  it('Account Executive and Executive Assistant are no Accounting Executive', () => {
+    expect(titleRelevant('Account Executive, SaaS', acct)).toBe(false)
+    expect(titleRelevant('Executive Assistant', acct)).toBe(false)
+    expect(titleRelevant('Staff Accountant', acct)).toBe(true)
+  })
+  it('Executive Assistant still matches Executive Assistant', () => expect(titleRelevant('Executive Assistant to the CEO', profileFor('Executive Assistant'))).toBe(true))
+  it('Customer Success Engineer is no Customer Success Manager, Data Engineer no Data Analyst', () => {
+    expect(titleRelevant('Customer Success Engineer', profileFor('Customer Success Manager'))).toBe(false)
+    expect(titleRelevant('Customer Success Associate', profileFor('Customer Success Manager'))).toBe(true)
+    expect(titleRelevant('Data Engineer', profileFor('Data Analyst'))).toBe(false)
+    expect(titleRelevant('Software Developer', profileFor('Software Engineer'))).toBe(true)
+  })
+  it('real estate operations targets reach transaction and leasing coordinators', () => {
+    const re = profileFor('Real Estate Operations Coordinator')
+    expect(titleRelevant('Transaction Coordinator', re)).toBe(true)
+    expect(titleRelevant('Leasing Coordinator', re)).toBe(true)
+    expect(titleRelevant('Operations Manager, Fulfillment', re)).toBe(false)
+  })
+})
