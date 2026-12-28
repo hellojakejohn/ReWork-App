@@ -5,6 +5,8 @@
 // (a few thousand tokens in, ~100 out); any failure returns [] and the splitter stands.
 import { callOverrides, generateStructured, type AICallOptions } from '@/lib/ai'
 import { LEVEL_LABEL, type Level } from './fitting-shared'
+import { yearsOf } from './prefilter'
+import { levelOfTitle } from './fitting-shared'
 import type { ParsedResume } from '@/types/parsed-resume'
 
 export const MAX_PICKED = 4
@@ -65,6 +67,16 @@ const LEVEL_WORDS: Record<Level, string[]> = {
   founding: ['founding'],
 }
 
+const ENTRY_WORD = /\b(intern|internship|trainee|apprentice|junior|jr|entry[- ]level|assistant|associate|sales development representative|business development representative|sdr|bdr)\b/gi
+const entryWords = (text: string): string[] => [...text.matchAll(ENTRY_WORD)].map((m) => m[1].toLowerCase())
+
+/** Entry-level words a person with 3+ years should not be searched under, unless they use them themselves. */
+export function allowedEntryWords({ resume, own, want }: Pick<PickInput, 'resume' | 'own' | 'want'>): Set<string> {
+  const latest = levelOfTitle(resume.experience[0]?.title ?? '')
+  if (yearsOf(resume) < 3 && (!latest || latest === 'junior' || latest === 'mid')) return new Set(['*'])
+  return new Set(entryWords([...resume.experience.map((e) => e.title), ...own, want ?? ''].join(' | ')))
+}
+
 const leadWords = (text: string): string[] => [...text.matchAll(LEAD_WORD)].map((m) => m[1].toLowerCase())
 
 /**
@@ -78,7 +90,7 @@ export function allowedLeadWords({ resume, own, levels, want }: Pick<PickInput, 
 }
 
 /** Model output to clean titles: trimmed, one role each, short, no duplicates, no step up in level. */
-export function cleanPicked(raw: unknown, exclude: string[] = [], allowed: Set<string> = new Set(['*'])): string[] {
+export function cleanPicked(raw: unknown, exclude: string[] = [], allowed: Set<string> = new Set(['*']), entry: Set<string> = new Set(['*'])): string[] {
   if (!Array.isArray(raw)) return []
   const seen = new Set(exclude.map((t) => t.trim().toLowerCase()))
   const out: string[] = []
@@ -88,6 +100,7 @@ export function cleanPicked(raw: unknown, exclude: string[] = [], allowed: Set<s
     if (!title || title.length > 50 || title.split(' ').length > 6) continue
     if (/[/&,;|]|\band\b/i.test(title)) continue
     if (!allowed.has('*') && leadWords(title).some((w) => !allowed.has(w))) continue
+    if (!entry.has('*') && entryWords(title).some((w) => !entry.has(w))) continue
     const key = title.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
@@ -112,7 +125,7 @@ export async function pickSearchTitles(input: PickInput, options: AICallOptions 
       effort: 'low',
       ...callOverrides('jobExtract', options),
     })
-    return cleanPicked(result.data.titles, input.own, allowedLeadWords(input))
+    return cleanPicked(result.data.titles, input.own, allowedLeadWords(input), allowedEntryWords(input))
   } catch {
     return []
   }
