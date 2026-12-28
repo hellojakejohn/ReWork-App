@@ -14,7 +14,7 @@ import { weightedScore } from '@/lib/keyword-coverage'
 import type { ParsedResume } from '@/types/parsed-resume'
 import { parseWorkdaySearch, roleKey, workdaySearchRequest, type WorkdayBoard } from './boards'
 import { WORKDAY_BOARDS } from './board-list'
-import { blendedFit, fitLabel, matchWhy, type FitLabel, type MatchWhy } from './match-reasons'
+import { blendedFit, capThin, fitLabel, isThinAd, matchWhy, type FitLabel, type MatchWhy } from './match-reasons'
 import { fallbackTitles, levelAdjust, prescore, resumeProfile, stateName, titleFit, titleRelevant, usState, wantsEntry } from './prefilter'
 import { abroadFit, personCountry } from './region'
 import { titleHasWord } from './filters'
@@ -538,17 +538,18 @@ export async function listMatches(
     matches: rows.map(({ job: { keywords, source, description, ...job }, ...m }) => {
       const reach = Math.max(m.score, weightedScore(keywords, [...m.present, ...m.related]))
       const why = who ? matchWhy(job.title, m, who.wanted, who.years, who.levels) : undefined
+      const thin = isThinAd(description, source)
       const lic = who ? licenseCheck(licenseNeed({ title: job.title, description: description ?? '', remote: job.remote }), who.license ?? null) : null
       return {
       id: m.id,
       jobId: m.jobId,
       // Both on the blended fit scale (blendedFit); the raw skill share stays in the DB.
-      score: blendedFit(m.score, why),
+      score: capThin(blendedFit(m.score, why), thin),
       present: m.present,
       related: m.related,
       missing: m.missing,
-      reach: Math.max(blendedFit(m.score, why), blendedFit(reach, why)),
-      fit: fitLabel(blendedFit(m.score, why)),
+      reach: capThin(Math.max(blendedFit(m.score, why), blendedFit(reach, why)), thin),
+      fit: fitLabel(capThin(blendedFit(m.score, why), thin)),
       savedAt: m.savedAt?.toISOString() ?? null,
       applicationId: m.applicationId,
       isNew: !m.seenAt,

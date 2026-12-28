@@ -38,6 +38,8 @@ export function levelOfTitle(title: string): Level | null {
   // A school principal is not a principal engineer.
   const schoolPrincipal = /\b(school|academy|elementary|middle|high|k-?12|charter)\b/i.test(title)
   if (new RegExp(String.raw`\b(${PLAIN_STAFF}|distinguished|architect)\b`, 'i').test(title) || (!schoolPrincipal && /\bprincipal\b/i.test(title))) return 'staff'
+  // A sales/retail/service associate is an entry-level job; "Associate Attorney" is not.
+  if (/\b(sales|retail|store|customer (?:service|care)|guest service|stock|warehouse|floor|team) associate\b/i.test(title)) return 'junior'
   const managerial = /\b(manager|supervisor)\b/i.test(title) && !/\b(assistant|associate)\s+(\w+\s+)?manager\b/i.test(title)
   // "Junior Social Media Manager" is a junior job; "Senior Engineering Manager" is a manager one.
   if (JUNIOR_RE.test(title)) return 'junior'
