@@ -53,8 +53,32 @@ EDUCATION: ${edu || '(none)'}
 CERTIFICATIONS/LICENSES: ${certs || '(none)'}`
 }
 
-/** Model output to clean titles: trimmed, one role each, short, no duplicates. */
-export function cleanPicked(raw: unknown, exclude: string[] = []): string[] {
+const LEAD_WORD = /\b(manager|supervisor|foreman|forewoman|chief|head|director|lead|principal|vp|vice president|senior|sr|founding)\b/gi
+/** A level the person picked allows these words ("manager" lets Supervisor and Foreman through). */
+const LEVEL_WORDS: Record<Level, string[]> = {
+  junior: [],
+  mid: [],
+  senior: ['senior', 'sr', 'lead'],
+  manager: ['manager', 'supervisor', 'foreman', 'forewoman', 'lead'],
+  staff: ['principal', 'lead'],
+  director: ['director', 'head', 'chief', 'vp', 'vice president'],
+  founding: ['founding'],
+}
+
+const leadWords = (text: string): string[] => [...text.matchAll(LEAD_WORD)].map((m) => m[1].toLowerCase())
+
+/**
+ * Leadership words the person has earned or asked for: in a title on their resume, a title they
+ * chose, their own words, or a level they picked. A pick with any other leadership word (Manager,
+ * Supervisor, Foreman, Head, Senior...) is a step up the model had no basis for, and is dropped.
+ */
+export function allowedLeadWords({ resume, own, levels, want }: Pick<PickInput, 'resume' | 'own' | 'levels' | 'want'>): Set<string> {
+  const text = [...resume.experience.map((e) => e.title), ...own, want ?? ''].join(' | ')
+  return new Set([...leadWords(text), ...(levels ?? []).flatMap((l) => LEVEL_WORDS[l] ?? [])])
+}
+
+/** Model output to clean titles: trimmed, one role each, short, no duplicates, no step up in level. */
+export function cleanPicked(raw: unknown, exclude: string[] = [], allowed: Set<string> = new Set(['*'])): string[] {
   if (!Array.isArray(raw)) return []
   const seen = new Set(exclude.map((t) => t.trim().toLowerCase()))
   const out: string[] = []
@@ -63,6 +87,7 @@ export function cleanPicked(raw: unknown, exclude: string[] = []): string[] {
     const title = t.replace(/\s+/g, ' ').replace(/^[-*\d.)\s]+/, '').trim()
     if (!title || title.length > 50 || title.split(' ').length > 6) continue
     if (/[/&,;|]|\band\b/i.test(title)) continue
+    if (!allowed.has('*') && leadWords(title).some((w) => !allowed.has(w))) continue
     const key = title.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
@@ -87,7 +112,7 @@ export async function pickSearchTitles(input: PickInput, options: AICallOptions 
       effort: 'low',
       ...callOverrides('jobExtract', options),
     })
-    return cleanPicked(result.data.titles, input.own)
+    return cleanPicked(result.data.titles, input.own, allowedLeadWords(input))
   } catch {
     return []
   }
