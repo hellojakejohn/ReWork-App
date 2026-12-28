@@ -25,6 +25,7 @@ import { syncBoard, toJobRow } from './sync'
 import { payFromText } from '@/lib/pay'
 import { ghostSignals, scamSignals } from '@/lib/job-checks'
 import { searchUsajobs, usajobsConfigured, usajobsQueries } from './usajobs'
+import { pickSearchTitles, type PickInput } from './pick-titles'
 import { adzunaConfigured, adzunaCountry, adzunaErrorLabel, adzunaQueries, searchAdzuna, type AdzunaAuth } from './adzuna'
 
 export type Workplace = 'remote' | 'near' | 'both'
@@ -65,6 +66,8 @@ export interface MatchDeps {
   adzuna?: AdzunaAuth | null
   /** false turns Himalayas off (tests). Default on. */
   himalayas?: boolean
+  /** The model's search titles for this person (src/lib/feed/pick-titles.ts); null turns it off (tests). */
+  pickTitles?: ((input: PickInput) => Promise<string[]>) | null
   now?: Date
 }
 
@@ -144,11 +147,16 @@ export function expandTitles(titles: string[]): string[] {
 }
 
 /** What we search for: their target titles, else their latest job title. */
-export function searchTitles(resume: ParsedResume, prefs: MatchPrefs): string[] {
+/** Titles a run searches the boards for (2 when only the person's own, up to this with the model's). */
+export const MAX_SEARCH = 4
+/** Titles kept on a resume's saved prefs and counted as "the job they want" when listing. */
+export const MAX_SAVED_TITLES = 6
+
+export function searchTitles(resume: ParsedResume, prefs: MatchPrefs, max = MAX_SAVED_TITLES): string[] {
   const own = prefs.targetTitles.map((t) => t.trim()).filter(Boolean)
   const titles = own.length ? own : resume.experience.slice(0, 1).map((e) => e.title.trim()).filter(Boolean)
   if (!titles.length) return fallbackTitles(resume)
-  return [...new Set(titles)].slice(0, 2)
+  return [...new Set(titles)].slice(0, max)
 }
 
 async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -266,8 +274,16 @@ export async function fetchDescription(job: { url: string }, fetchFn: typeof fet
 export async function runMatch(deps: MatchDeps, input: { userId: string; resumeId: string; resume: ParsedResume; prefs: MatchPrefs }): Promise<MatchRun> {
   const started = Date.now()
   const { db, fetchFn = fetch, extract = (j) => extractJobKeywords(j), canSpend = () => true, now = new Date() } = deps
-  const { userId, resumeId, resume, prefs } = input
-  const run: MatchRun = { searched: searchTitles(resume, prefs), workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, himalayasJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
+  const { userId, resumeId, resume } = input
+  // Titles they picked stay first; the model adds real titles for their field. If the call fails
+  // or spending is paused, the splitter's titles (searchTitles) stand alone.
+  const own = input.prefs.targetTitles.map((t) => t.trim()).filter(Boolean)
+  const pick = deps.pickTitles === undefined ? pickSearchTitles : deps.pickTitles
+  const picked = pick && (await canSpend()) ? await pick({ resume, own, levels: input.prefs.levels, workplace: input.prefs.workplace }).catch(() => []) : []
+  // Saved with their prefs so the list (which reads them back) counts the model's titles as close too.
+  const savedTitles = picked.length ? [...new Set([...own, ...picked])].slice(0, MAX_SAVED_TITLES) : input.prefs.targetTitles
+  const prefs: MatchPrefs = { ...input.prefs, targetTitles: savedTitles }
+  const run: MatchRun = { searched: searchTitles(resume, prefs).slice(0, picked.length ? MAX_SEARCH : 2), workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, himalayasJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
 
   const country = personCountry(resume.contact.location)
   const abroad = country && country !== 'us' ? country : null
@@ -280,9 +296,9 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   const adzunaFailures: Record<string, number> = {}
   const adzunaCc = abroad ? adzunaCountry(abroad) : 'us'
   // Search engines get one title per role ("Marketing, Website & CRM Operations" is three).
-  const queries = expandTitles(run.searched).slice(0, 3)
+  const queries = (picked.length ? run.searched : expandTitles(run.searched)).slice(0, picked.length ? MAX_SEARCH : 3)
   const [workday, federal, adzuna, remoteBoard] = await Promise.all([
-    abroad ? 0 : searchWorkday(db, workdayQueries(run.searched, prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now, failures: workdayFailures }),
+    abroad ? 0 : searchWorkday(db, workdayQueries(run.searched.slice(0, 3), prefs.workplace, homeState), { fetchFn, boards: deps.workdayBoards ?? WORKDAY_BOARDS, now, failures: workdayFailures }),
     abroad ? 0 : searchUsajobs(db, usajobsQueries(run.searched, prefs.workplace, homeState), { fetchFn, now, auth: deps.usajobs === undefined ? usajobsConfigured() : deps.usajobs }),
     adzunaCc ? searchAdzuna(db, adzunaQueries(queries, prefs.workplace, homeState, adzunaCc), { fetchFn, now, auth: deps.adzuna === undefined ? adzunaConfigured() : deps.adzuna, errors: adzunaFailures }) : 0,
     // Remote jobs open to their country (theirs or the US). Not for near-only.
@@ -296,7 +312,7 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   run.himalayasJobs = remoteBoard
 
   // Step 2a: titles only, everything open in their area.
-  const profilePrefs = { targetTitles: expandTitles(prefs.targetTitles.filter((t) => t.trim())) }
+  const profilePrefs = { targetTitles: picked.length ? [...expandTitles(own), ...picked].slice(0, MAX_SAVED_TITLES) : expandTitles(prefs.targetTitles.filter((t) => t.trim())) }
   const profile = resumeProfile(resume, profilePrefs)
   const entry = wantsEntry(profilePrefs.targetTitles, profile.years)
   // Rank points for where the job is: 0, or MAYBE_PLACE for a bare "Remote" shown to someone abroad.
@@ -385,8 +401,8 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   }
   await db.feedPrefs.upsert({
     where: { resumeId },
-    create: { resumeId, userId, targetTitles: prefs.targetTitles, workplace: prefs.workplace, matchedAt: now },
-    update: { matchedAt: now },
+    create: { resumeId, userId, targetTitles: savedTitles, workplace: prefs.workplace, matchedAt: now },
+    update: { matchedAt: now, ...(picked.length ? { targetTitles: savedTitles } : {}) },
   })
   run.ms = Date.now() - started
   return run
