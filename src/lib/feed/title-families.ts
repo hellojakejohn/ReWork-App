@@ -34,10 +34,47 @@ export const TITLE_FAMILIES: TitleFamily[] = [
   { id: 'project-coordination', terms: ['project coordinator', 'project manager', 'project specialist', 'project administrator', 'project analyst', 'program coordinator', 'delivery coordinator'], not: ['construction'] },
   { id: 'procurement', terms: ['procurement', 'purchasing', 'buyer', 'sourcing specialist', 'sourcing analyst', 'sourcing manager', 'category specialist', 'vendor manager'], not: ['media buyer', 'recruiter'] },
   { id: 'transaction-coordination', terms: ['transaction coordinator', 'closing coordinator', 'real estate coordinator', 'real estate assistant', 'real estate operations', 'listing coordinator', 'listing assistant', 'escrow assistant', 'title coordinator', 'leasing coordinator', 'leasing assistant', 'property coordinator', 'property operations coordinator', 'property administrator'] },
-  { id: 'nursing-rn', terms: ['registered nurse', 'staff nurse', 'charge nurse', 'clinical nurse', 'rn'], not: ['assistant', 'aide', 'practical', 'tech', 'technician', 'student', 'enrolled', 'practitioner', 'vocational', 'licensed', 'lpn', 'lvn'] },
-  { id: 'nursing-assistant', terms: ['certified nursing assistant', 'nursing assistant', 'nurse aide', 'nurse assistant', 'cna', 'patient care technician', 'patient care tech', 'patient care assistant', 'home health aide', 'personal care aide', 'caregiver', 'personal care assistant'] },
-  { id: 'care-coordination', terms: ['case manager', 'care coordinator', 'care manager', 'patient navigator', 'care navigator', 'patient care coordinator', 'utilization review'], not: ['legal', 'law', 'attorney', 'litigation', 'immigration', 'claims', 'insurance', 'loan', 'mortgage', 'probation', 'court'] },
-  { id: 'pharmacy-tech', terms: ['pharmacy technician', 'pharmacy tech', 'pharmacy assistant', 'pharmacy clerk', 'pharmacy aide'] },
+  { id: 'nursing-rn', group: 'health', terms: ['registered nurse', 'registered general nurse', 'rgn', 'staff nurse', 'charge nurse', 'clinical nurse', 'graduate nurse', 'nurse', 'rn'], not: ['recruiter', 'recruiting', 'sales', 'liaison', 'attorney', 'legal', 'assistant', 'aide', 'practical', 'tech', 'technician', 'student', 'enrolled', 'practitioner', 'vocational', 'licensed', 'lpn', 'lvn', 'nurse manager', 'nursing manager', 'clinical nurse manager', 'nurse director', 'nursing director', 'director of nursing', 'manager of nursing', 'supervisor', 'nurse educator', 'nursing educator', 'clinical educator', 'nurse leader', 'advanced practice', 'aprn', 'cnp', 'midwife', 'anesthetist', 'crna'] },
+  { id: 'nursing-assistant', group: 'health', terms: ['certified nursing assistant', 'nursing assistant', 'nurse aide', 'nursing aide', 'nurse assistant', 'cna', 'patient care technician', 'patient care tech', 'patient care assistant', 'home health aide', 'personal care aide', 'caregiver', 'personal care assistant', 'healthcare assistant', 'health care assistant', 'resident assistant', 'nurse tech', 'nursing tech', 'care assistant', 'senior care assistant', 'care worker', 'support worker'], not: ['supervisor', 'manager', 'director', 'instructor', 'customer', 'client', 'guest', 'sales'] },
+  { id: 'care-coordination', group: 'health', terms: ['case manager', 'care coordinator', 'care manager', 'patient navigator', 'care navigator', 'patient care coordinator', 'utilization review'], not: ['legal', 'law', 'attorney', 'litigation', 'immigration', 'claims', 'insurance', 'loan', 'mortgage', 'probation', 'court'] },
+  { id: 'pharmacy-tech', group: 'health', terms: ['pharmacy technician', 'pharmacy tech', 'pharmacy assistant', 'pharmacy clerk', 'pharmacy aide'] },
+  // Health care by license and job. All in group 'health': a title in one of these and a wanted
+  // title in another (an LPN for an RN, a PA for an NP, a coder for a biller) are different jobs
+  // with different licenses, so conflicts() keeps them apart unless they share a family.
+  { id: 'nursing-lpn', group: 'health', terms: ['licensed practical nurse', 'lpn', 'licensed vocational nurse', 'lvn', 'practical nurse', 'vocational nurse'], not: ['manager', 'director', 'supervisor', 'instructor', 'educator', 'student'] },
+  { id: 'nursing-np', group: 'health', terms: ['nurse practitioner', 'family nurse practitioner', 'aprn', 'advanced practice registered nurse', 'advanced practice nurse', 'cnp', 'np', 'fnp', 'pmhnp', 'agacnp', 'pnp', 'whnp', 'nnp'], not: ['manager', 'director', 'recruiter', 'recruiting', 'student'] },
+  { id: 'nursing-leadership', group: 'health', terms: ['nurse manager', 'nursing manager', 'clinical nurse manager', 'assistant nurse manager', 'nurse director', 'nursing director', 'director of nursing', 'manager of nursing', 'nursing supervisor', 'nurse supervisor', 'rn supervisor', 'house supervisor', 'nurse educator', 'nursing educator', 'clinical nurse educator', 'nursing instructor', 'nurse faculty', 'chief nursing officer', 'nurse executive', 'nurse leader'] },
+  { id: 'nursing-advanced', group: 'health', terms: ['nurse anesthetist', 'crna', 'nurse midwife', 'certified nurse midwife'] },
+  { id: 'physician-assistant', group: 'health', terms: ['physician assistant', 'physician associate', 'pa c'], not: ['recruiter', 'recruiting'] },
+  { id: 'physician', group: 'health', terms: ['physician', 'hospitalist', 'medical director', 'surgeon', 'radiologist', 'pathologist', 'anesthesiologist', 'psychiatrist', 'pediatrician', 'cardiologist', 'dermatologist', 'oncologist', 'internist', 'family medicine doctor'], not: ['assistant', 'associate', 'recruiter', 'recruiting', 'liaison', 'scheduler', 'advisor', 'sales', 'nurse'] },
+  { id: 'medical-assistant', group: 'health', terms: ['medical assistant', 'clinical medical assistant', 'certified medical assistant', 'medical assisting', 'clinic assistant'], not: ['receptionist', 'administrative', 'billing', 'biller', 'records', 'scheduler', 'secretary', 'front', 'manager', 'director', 'dental', 'veterinary', 'instructor'] },
+  { id: 'medical-front-office', group: 'health', terms: ['medical receptionist', 'medical secretary', 'patient access', 'patient registration', 'patient service representative', 'patient services representative', 'health unit coordinator', 'unit secretary', 'medical front desk', 'medical office assistant', 'medical scheduler'] },
+  { id: 'medical-coding', group: 'health', terms: ['medical coder', 'medical coding', 'certified professional coder', 'cpc', 'inpatient coder', 'outpatient coder', 'coding specialist', 'coding auditor', 'risk adjustment coder', 'hcc coder', 'profee coder'], not: ['software', 'engineer', 'developer'] },
+  { id: 'medical-billing', group: 'health', terms: ['medical biller', 'medical billing', 'healthcare billing', 'health care billing', 'patient billing', 'charge entry', 'claims specialist healthcare'] },
+  { id: 'health-records', group: 'health', terms: ['medical records', 'health information', 'medical transcriptionist', 'medical transcription', 'medical scribe', 'release of information'] },
+  { id: 'radiology-tech', group: 'health', terms: ['radiologic technologist', 'radiology technologist', 'radiographer', 'x ray technologist', 'x ray tech', 'xray technologist', 'xray tech', 'rad tech', 'radiology tech', 'ct technologist', 'mri technologist', 'mammography technologist', 'nuclear medicine technologist'], not: ['manager', 'director', 'supervisor', 'scheduler', 'instructor'] },
+  { id: 'sonography', group: 'health', terms: ['sonographer', 'ultrasound technologist', 'ultrasound tech', 'diagnostic medical sonographer', 'echocardiographer', 'echo technologist'] },
+  { id: 'surgical-tech', group: 'health', terms: ['surgical technologist', 'surgical tech', 'operating room technician', 'scrub tech', 'surgical technician', 'sterile processing technician', 'sterile processing tech'] },
+  { id: 'respiratory-therapy', group: 'health', terms: ['respiratory therapist', 'respiratory care practitioner', 'rrt', 'respiratory therapy'], not: ['technician', 'tech', 'aide'] },
+  { id: 'respiratory-tech', group: 'health', terms: ['respiratory therapy technician', 'respiratory technician', 'respiratory therapy tech', 'respiratory care technician', 'respiratory aide'] },
+  { id: 'lab-tech', group: 'health', terms: ['medical laboratory technologist', 'medical laboratory scientist', 'medical technologist', 'clinical laboratory scientist', 'laboratory technician', 'laboratory technologist', 'lab technician', 'lab tech', 'medical laboratory technician', 'histotechnologist', 'cytotechnologist'], not: ['sales', 'manager', 'director', 'supervisor', 'dental'] },
+  { id: 'phlebotomy', group: 'health', terms: ['phlebotomist', 'phlebotomy technician', 'phlebotomy tech', 'phlebotomy'] },
+  { id: 'physical-therapy', group: 'health', terms: ['physical therapist', 'physiotherapist', 'doctor of physical therapy'], not: ['assistant', 'aide', 'tech', 'technician', 'director', 'manager', 'rehabilitation'] },
+  { id: 'physical-therapy-assistant', group: 'health', terms: ['physical therapist assistant', 'physical therapy assistant', 'pta', 'physical therapy aide', 'rehab aide', 'rehabilitation aide', 'therapy aide'] },
+  { id: 'occupational-therapy', group: 'health', terms: ['occupational therapist', 'occupational therapy assistant', 'cota', 'occupational therapy'] },
+  { id: 'speech-pathology', group: 'health', terms: ['speech language pathologist', 'speech-language pathologist', 'speech pathologist', 'slp', 'speech therapist', 'speech language pathology'] },
+  { id: 'rehab-leadership', group: 'health', terms: ['director of rehabilitation', 'rehabilitation director', 'rehab director', 'director of rehab', 'rehab manager', 'rehabilitation manager'] },
+  { id: 'massage-therapy', group: 'health', terms: ['massage therapist', 'massage therapy', 'licensed massage therapist'] },
+  { id: 'pharmacist', group: 'health', terms: ['pharmacist', 'clinical pharmacist', 'staff pharmacist', 'staff pharmacist'], not: ['technician', 'tech', 'intern', 'manager', 'assistant', 'clerk', 'aide', 'director', 'sales'] },
+  { id: 'pharmacy-student', group: 'health', terms: ['pharmacy intern', 'pharmacy student', 'pharmacy resident'] },
+  { id: 'pharmacy-leadership', group: 'health', terms: ['pharmacy manager', 'pharmacy supervisor', 'pharmacy director', 'pharmacist in charge', 'director of pharmacy', 'pharmacy lead'] },
+  { id: 'dietitian', group: 'health', terms: ['dietitian', 'dietician', 'registered dietitian', 'nutritionist', 'clinical nutrition'], not: ['manager', 'director', 'aide', 'technician', 'tech'] },
+  { id: 'psychologist', group: 'health', terms: ['psychologist', 'clinical psychologist', 'neuropsychologist'], not: ['recruiter', 'assistant', 'technician'] },
+  { id: 'counseling', group: 'health', terms: ['mental health counselor', 'licensed professional counselor', 'lpc', 'clinical counselor', 'marriage and family therapist', 'substance abuse counselor', 'addiction counselor', 'behavioral health counselor', 'school counselor'], not: ['recruiter', 'camp', 'sales'] },
+  { id: 'behavioral-tech', group: 'health', terms: ['mental health technician', 'behavioral health technician', 'psychiatric technician', 'psych tech', 'behavioral health tech', 'mental health tech'] },
+  { id: 'optometry', group: 'health', terms: ['optometrist', 'optician', 'ophthalmic technician', 'ophthalmic assistant'], not: ['sales'] },
+  { id: 'audiology', group: 'health', terms: ['audiologist'] },
+  { id: 'ems', group: 'health', terms: ['paramedic', 'emergency medical technician', 'emt', 'emergency medical responder', 'ambulance attendant', 'flight paramedic', 'critical care paramedic'], not: ['dispatcher', 'instructor', 'recruiter'] },
   { id: 'teaching', terms: ['teacher', 'educator', 'tutor', 'lecturer'], not: ['assistant', 'teaching assistant', 'aide', 'principal', 'head', 'director', 'substitute'] },
   { id: 'warehouse', terms: ['warehouse associate', 'warehouse worker', 'material handler', 'materials handler', 'order picker', 'picker packer', 'fulfillment associate', 'stock associate', 'forklift operator', 'warehouse operator', 'shipping and receiving', 'shipper receiver'] },
   { id: 'driving', terms: ['truck driver', 'delivery driver', 'cdl driver', 'class a driver', 'class b driver', 'courier', 'route driver', 'local driver', 'driver'], not: ['recruiter', 'recruiting', 'dispatcher', 'safety', 'trainer'] },
@@ -55,7 +92,9 @@ export const TITLE_FAMILIES: TitleFamily[] = [
   { id: 'eng-electrical', group: 'engineering', terms: ['electrical engineer', 'electronics engineer', 'hardware engineer', 'firmware engineer', 'embedded engineer', 'power engineer'] },
   { id: 'eng-civil', group: 'engineering', terms: ['civil engineer', 'structural engineer', 'geotechnical engineer', 'site engineer'] },
   { id: 'eng-sales', group: 'engineering', terms: ['sales engineer', 'solutions engineer', 'pre sales engineer', 'presales engineer', 'field applications engineer'] },
-  { id: 'dental', terms: ['dental hygienist', 'dental hygiene', 'dental assistant', 'registered dental hygienist'], not: ['receptionist', 'sales', 'representative', 'front', 'office', 'manager', 'billing', 'insurance', 'lab technician'] },
+  { id: 'dental', group: 'health', terms: ['dental hygienist', 'dental hygiene', 'registered dental hygienist'], not: ['receptionist', 'sales', 'representative', 'front', 'office', 'manager', 'billing', 'insurance', 'lab technician'] },
+  { id: 'dental-assistant', group: 'health', terms: ['dental assistant', 'dental assisting'], not: ['receptionist', 'sales', 'representative', 'front', 'office', 'manager', 'billing', 'insurance', 'lab technician'] },
+  { id: 'dentist', group: 'health', terms: ['dentist', 'orthodontist', 'periodontist', 'endodontist'], not: ['assistant', 'hygienist', 'recruiter', 'sales'] },
   { id: 'cooking', terms: ['line cook', 'prep cook', 'grill cook', 'fry cook', 'short order cook', 'sous chef', 'chef de partie', 'commis chef', 'kitchen assistant', 'cook'], not: ['county', 'auditor', 'executive', 'head', 'dishwasher', 'server', 'sales'] },
   { id: 'marketing-specialist', terms: ['marketing specialist', 'marketing coordinator', 'marketing associate', 'marketing analyst', 'marketing executive', 'digital marketing', 'growth marketing', 'seo specialist', 'sem specialist', 'email marketing', 'performance marketing', 'content marketing', 'marketing assistant'], not: ['director', 'vp', 'head', 'chief', 'sales', 'software'] },
   { id: 'construction-management', terms: ['construction project manager', 'construction manager', 'superintendent', 'assistant project manager construction', 'site manager', 'project engineer construction', 'construction project engineer', 'construction coordinator'], not: ['it', 'software', 'digital', 'technology', 'product', 'estimator', 'school', 'hotel'] },
@@ -77,7 +116,7 @@ export function cleanTitle(title: string): string {
     .trim()
 }
 
-const norm = (t: string) => ` ${cleanTitle(t).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9+#/ ]+/g, ' ').replace(/\s+/g, ' ').trim()} `
+const norm = (t: string) => ` ${cleanTitle(t).toLowerCase().replace(/&/g, ' and ').replace(/\//g, ' ').replace(/[^a-z0-9+# ]+/g, ' ').replace(/\s+/g, ' ').trim()} `
 // "learning & development" is written both ways; normalise the terms the same way as titles.
 const COMPILED = TITLE_FAMILIES.map((f) => ({ id: f.id, group: f.group, terms: f.terms.map(norm), not: new Set((f.not ?? []).map((w) => w.toLowerCase())) }))
 
@@ -134,4 +173,16 @@ export function conflicts(jobTitle: string, wantedTitle: string): boolean {
   const wantGroups = new Set([...want].map((f) => groupOf.get(f)).filter(Boolean))
   const sameGroup = [...job].some((f) => groupOf.get(f) && wantGroups.has(groupOf.get(f)))
   return sameGroup && ![...job].some((f) => want.has(f))
+}
+
+/** Is this a health care title (a family of group 'health')? */
+export function inHealth(title: string): boolean {
+  const groupOf = new Map(COMPILED.map((f) => [f.id, f.group]))
+  return [...familiesOf(title)].some((f) => groupOf.get(f) === 'health')
+}
+
+/** The family ids of a title in a given group (for the specialty check). */
+export function familiesInGroup(title: string, group: string): string[] {
+  const groupOf = new Map(COMPILED.map((f) => [f.id, f.group]))
+  return [...familiesOf(title)].filter((f) => groupOf.get(f) === group)
 }

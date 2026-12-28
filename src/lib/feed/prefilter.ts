@@ -3,6 +3,7 @@
 // keyword extraction. Deliberately loose: it ranks, the Job match decides.
 import { hasKeyword } from '@/lib/keyword-coverage'
 import { cleanTitle, conflicts, familiesOf, sameFamily, vetoedFor } from './title-families'
+import { certifiedMismatch, specialtyMismatch } from './specialties'
 import type { ParsedResume } from '@/types/parsed-resume'
 
 export interface FeedPrefs {
@@ -237,7 +238,14 @@ const FIELD_TITLES: [RegExp, string][] = [
   [/computer science|software|informatics|information technology/i, 'Software Engineer'],
   [/^marketing$|^communications?$/i, 'Marketing Coordinator'],
   [/^accounting$|^finance$/i, 'Accountant'],
-  [/^nursing$/i, 'Registered Nurse'],
+  [/^(?:nursing|registered nursing|nursing science)$/i, 'Registered Nurse'],
+  [/^(?:practical|vocational) nursing$/i, 'Licensed Practical Nurse'],
+  [/^medical assist(?:ing|ant)$/i, 'Medical Assistant'],
+  [/^physical therapy$/i, 'Physical Therapist'],
+  [/^(?:radiologic technology|radiography|radiology)$/i, 'Radiologic Technologist'],
+  [/^respiratory (?:care|therapy)$/i, 'Respiratory Therapist'],
+  [/^pharmacy technology$/i, 'Pharmacy Technician'],
+  [/^(?:medical coding|health information (?:management|technology))$/i, 'Medical Coder'],
   [/^(?:human resources|hr)$/i, 'HR Coordinator'],
   [/data science|statistics|analytics/i, 'Data Analyst'],
   [/graphic design|visual (?:arts|communication)/i, 'Graphic Designer'],
@@ -294,6 +302,8 @@ export function titleFit(jobTitle: string, profile: ResumeProfile): number {
 export function titleRelevant(jobTitle: string, profile: ResumeProfile): boolean {
   const job = new Set(titleWords(jobTitle))
   const jobRoles = roleWords(jobTitle)
+  // A psychiatric or neonatal NP job needs its own certification: out unless a wanted title names it.
+  if (profile.raw?.length && certifiedMismatch(jobTitle, profile.raw)) return false
   return (profile.titles ?? [[...profile.titleWords]]).some((t, i) => {
     // "Executive" is the role of "Accounting Executive" (so "Executive Assistant" shares no field
     // with it), but the whole field of "Executive Assistant".
@@ -302,6 +312,8 @@ export function titleRelevant(jobTitle: string, profile: ResumeProfile): boolean
     // Same work in other words ("Curriculum Developer" for "Instructional Designer").
     const raw = profile.raw?.[i]
     if (raw && (vetoedFor(jobTitle, raw) || conflicts(jobTitle, raw))) return false
+    // They asked for ICU nursing: Labor and Delivery or a dermatology clinic is another unit.
+    if (raw && specialtyMismatch(jobTitle, raw)) return false
     const family = !!raw && sameFamily(jobTitle, raw)
     if (family) return true
     // An engineering title is only that kind of engineering ("Systems Engineer" is no "Software
