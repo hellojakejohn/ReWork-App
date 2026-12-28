@@ -5,6 +5,8 @@ import { notFound } from "next/navigation"
 import { ArrowRight } from "lucide-react"
 import { JobRow } from "@/components/site/job-row"
 import { SiteHeader } from "@/components/site/site-header"
+import { AlertCard } from "@/components/site/alert-card"
+import { ROLES } from "@/lib/role-pages"
 import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
 import { companyH1b, spellYears } from "@/lib/company-pages"
@@ -193,7 +195,8 @@ export default async function CompanyPage({ params }: Params) {
           </section>
         )}
 
-        <p className="mt-10 text-xs text-text-muted">
+        <AlertCard heading={`Email me new jobs like the ones at ${d.company}`} roles={ROLES.map((r) => ({ slug: r.slug, title: r.title }))} className="mt-10" />
+        <p className="mt-6 text-xs text-text-muted">
           Counted from the public job board we read for {d.company}, which may not list every opening. Tracked since{" "}
           {new Date(d.trackedSince).toLocaleDateString("en-US", { month: "long", year: "numeric" })}, updated{" "}
           {new Date(d.updatedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}. ReWork is not affiliated with {d.company}.

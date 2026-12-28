@@ -6,6 +6,8 @@ import { InfoPage, Section, Src, VisaCta, type Faq } from "@/components/site/inf
 import { MIN_SPONSOR_APPROVALS, sponsorsHiring, spellYears } from "@/lib/company-pages"
 import { getCompanyIndex } from "@/lib/company-pages-server"
 import { h1bRecord } from "@/lib/visa/h1b"
+import { AlertCard } from "@/components/site/alert-card"
+import { ROLES } from "@/lib/role-pages"
 import { OG_DEFAULTS, TWITTER_DEFAULTS } from "@/lib/site"
 
 export const dynamic = "force-dynamic"
@@ -83,6 +85,7 @@ export default async function H1bSponsorsHiring() {
           <li>On OPT? Check <Link href="/opt-unemployment-days" className="text-text underline underline-offset-4">how your unemployment days are counted</Link> before you plan the search.</li>
         </ul>
       </Section>
+      <AlertCard heading="Get new jobs from employers like these by email" roles={ROLES.map((r) => ({ slug: r.slug, title: r.title }))} className="mb-4" />
       <VisaCta />
     </InfoPage>
   )
