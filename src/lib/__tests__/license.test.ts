@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { licenseCheck, licenseNeed, NLC_STATES, personLicense } from '@/lib/feed/license'
+import { HIDE_UNCOVERED, licenseCheck, licenseNeed, NLC_STATES, personLicense } from '@/lib/feed/license'
 import type { ParsedResume } from '@/types/parsed-resume'
 
 const rn = (description: string, remote = true, title = 'Registered Nurse - Remote Case Manager') => ({ title, description, remote })
@@ -49,9 +49,10 @@ describe('licenseCheck', () => {
     expect(licenseCheck(tx, { states: ['OH'], compact: false, home: 'OH' }).status).toBe('ok')
     expect(licenseCheck(tx, { states: ['TX'], compact: false, home: 'TX' }).status).toBe('ok')
   })
-  it('hides only a named-state job for a license we read on the resume that cannot cover it', () => {
-    expect(licenseCheck(tx, { states: ['MN'], compact: false, home: 'MN' }).status).toBe('out')
-    expect(licenseCheck(tx, { states: ['CA'], compact: false, home: 'CA' }).status).toBe('out')
+  it('does not hide while the compact list is unverified against the official map (HIDE_UNCOVERED off)', () => {
+    expect(HIDE_UNCOVERED).toBe(false)
+    expect(licenseCheck(tx, { states: ['MN'], compact: false, home: 'MN' })).toEqual({ status: 'note', note: 'Needs an active license in TX' })
+    expect(licenseCheck(tx, { states: ['CA'], compact: false, home: 'CA' }).status).toBe('note')
   })
   it('keeps the job with a note when the road in is open or we do not know', () => {
     expect(licenseCheck(compact, { states: ['MN'], compact: false, home: 'MN' }).status).toBe('note')

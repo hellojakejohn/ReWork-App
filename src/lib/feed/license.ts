@@ -6,8 +6,8 @@
 //  - What the person holds comes from their resume (personLicense): license states named in
 //    certifications, headline or summary. Not named: we use their home state as a guess.
 //  - licenseCheck says 'ok', 'note' (show it with a plain line about the license) or 'out'.
-//    Only a license we READ on the resume, against a job that names states and offers no compact
-//    or "any state" way in, is 'out'. A guess or an unknown only ever adds a note.
+//    'out' (HIDE_UNCOVERED, off for now) would be only a license we READ on the resume, against a
+//    job that names states and offers no compact or "any state" way in. Otherwise a note.
 // No model, no network. The compact list changes a few times a year: re-check nursecompact.com.
 import { familiesInGroup } from './title-families'
 import { US_STATE_CODES, usState } from './prefilter'
@@ -44,6 +44,15 @@ export interface PersonLicense {
   /** Home state, a guess at the license state. */
   home: string | null
 }
+
+/**
+ * Hiding a job rests on the compact list, and the official page (nursecompact.com) only gives
+ * the count (43 jurisdictions), not the states: the list here matches NCSBN-sourced pages
+ * (compactstates.com reviewed Jun 17 2026, vivian.com Dec 4 2026, nurseslabs.com Nov 24 2026)
+ * but not the official map PDF. Until someone checks it there, a license that can't cover a
+ * job only adds a note. Flip to true to hide named-state jobs again.
+ */
+export const HIDE_UNCOVERED = false
 
 export type LicenseResult = { status: 'ok' } | { status: 'note'; note: string } | { status: 'out' }
 
@@ -146,7 +155,7 @@ export function licenseCheck(need: LicenseNeed | null, person: PersonLicense | n
     if (eligible(need, person.states)) return { status: 'ok' }
     // Out only when the ad names states and has no compact or any-state way in. Otherwise the
     // compact road may still exist (a MN nurse can get a TX license), so show it with the note.
-    return need.states.length && !need.compact && !need.anyState ? { status: 'out' } : { status: 'note', note }
+    return HIDE_UNCOVERED && need.states.length && !need.compact && !need.anyState ? { status: 'out' } : { status: 'note', note }
   }
   // Only a guess (home state) or nothing: never hide, say what it needs.
   if (person?.home && eligible(need, [person.home])) return { status: 'ok' }
