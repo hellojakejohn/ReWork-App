@@ -100,6 +100,15 @@ function payLine(r: Json): string {
   return `Pay: ${range} ${hourly ? 'an hour' : 'a year'}`
 }
 
+/**
+ * "Remote" in a title or the start of the ad. Workday-style ads print a form field,
+ * "Remote Type On-site" (a CT technologist at Rush read as remote), which says the opposite.
+ */
+export function saysRemote(text: string): boolean {
+  const t = text.replace(/\bremote\s+(?:type|status|work)\s*:?\s*(?:on-?site|hybrid|in[- ]office|no)\b/gi, ' ').replace(/\bremote\s*:\s*(?:no|none|n\/a)\b/gi, ' ')
+  return /\bremote\b/i.test(t)
+}
+
 /** The search answer as feed jobs. */
 export function parseAdzuna(data: Json): (Omit<FeedJob, 'facts'> & { postedAt: Date | null; facts: FeedJob['facts'] })[] {
   const results: Json[] = Array.isArray(data?.results) ? data.results : []
@@ -111,7 +120,7 @@ export function parseAdzuna(data: Json): (Omit<FeedJob, 'facts'> & { postedAt: D
     if (!id || !title || !/^https:\/\//.test(url)) continue
     const where = place(r?.location)
     const pay = payLine(r)
-    const remote = /\bremote\b/i.test(`${title} ${str(r?.description).slice(0, 300)}`)
+    const remote = saysRemote(`${title} ${str(r?.description).slice(0, 300)}`)
     const created = str(r?.created)
     const postedAt = created && !Number.isNaN(new Date(created).getTime()) ? new Date(created) : null
     out.push({

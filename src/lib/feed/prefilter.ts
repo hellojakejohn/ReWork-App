@@ -198,15 +198,28 @@ export function locationCountry(location: string): 'us' | 'other' | 'unknown' {
 }
 
 export function yearsOf(resume: ParsedResume, now = new Date()): number {
-  let months = 0
+  // Month-less dates ("2019 - 2022") count from mid-year to mid-year, not January to December:
+  // adjacent roles would each gain most of a year. Overlapping roles count once.
+  const spans: Array<[number, number]> = []
   for (const e of resume.experience) {
     const start = e.startDate.match(/(\d{4})(?:-(\d{2}))?/)
     if (!start) continue
     const end = e.current || /present/i.test(e.endDate) ? null : e.endDate.match(/(\d{4})(?:-(\d{2}))?/)
-    const s = Number(start[1]) * 12 + Number(start[2] ?? 1)
-    const f = end ? Number(end[1]) * 12 + Number(end[2] ?? 12) : now.getFullYear() * 12 + now.getMonth() + 1
-    if (f > s) months += f - s
+    const s = Number(start[1]) * 12 + Number(start[2] ?? 6)
+    const f = end ? Number(end[1]) * 12 + Number(end[2] ?? 6) : now.getFullYear() * 12 + now.getMonth() + 1
+    if (f > s) spans.push([s, f])
   }
+  spans.sort((a, b) => a[0] - b[0])
+  let months = 0
+  let [curS, curF] = spans[0] ?? [0, 0]
+  for (const [s, f] of spans.slice(1)) {
+    if (s <= curF) curF = Math.max(curF, f)
+    else {
+      months += curF - curS
+      ;[curS, curF] = [s, f]
+    }
+  }
+  months += curF - curS
   return Math.round(months / 12)
 }
 
