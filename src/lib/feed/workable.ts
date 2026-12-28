@@ -28,6 +28,26 @@ export const WORKABLE_BOARDS: WorkableBoard[] = [
   { account: 'epignosis', company: 'Epignosis' },
   { account: 'skroutz', company: 'Skroutz' },
   { account: 'helium-health', company: 'Helium Health' },
+  // Dec 28 (Duet healthcare sheet): home care, clinics, behavioral health.
+  { account: 'advisacare-2', company: 'AdvisaCare' },
+  { account: 'aurora-behavioral-charter-oak', company: 'Aurora Behavioral Charter Oak' },
+  { account: 'behavioral-health-works', company: 'Behavioral Health Works' },
+  { account: 'brightharbor', company: 'Bright Harbor Healthcare' },
+  { account: 'circlelink-health', company: 'CircleLink Health' },
+  { account: 'esperta-health', company: 'Esperta Health' },
+  { account: 'huntsville-memorial-hospital', company: 'Huntsville Memorial Hospital' },
+  { account: 'la-vita-bella-home-health-and-hospice', company: 'La Vita Bella Home Health and Hospice' },
+  { account: 'madrona-hospice-care', company: 'Madrona Hospice Care' },
+  { account: 'summit-home-healthand-hospice', company: 'Mi Familia & Summit Home Health and Hospice' },
+  { account: 'pro-med-healthcare-services', company: 'Pro Med Healthcare Services' },
+  { account: 'reno-behavioral-healthcare-hospital-1', company: 'Reno Behavioral Healthcare Hospital' },
+  { account: 'riccobene-associates-family-dentistry', company: 'Riccobene Associates Family Dentistry' },
+  { account: 'sanantoniobehavioral', company: 'San Antonio Behavioral Healthcare Hospital' },
+  { account: 'usa-vein-clinics', company: 'USA Clinics Group' },
+  { account: 'dr-julian-medical-group', company: 'Dr Julian Medical Group' },
+  { account: 'ems-group', company: 'EMS Healthcare' },
+  { account: 'nurses-uk-group', company: 'Nurses UK' },
+  { account: 'unilabs', company: 'Unilabs' },
 ]
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '')
