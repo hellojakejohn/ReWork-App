@@ -99,9 +99,9 @@ export function looksGerman(text: string): boolean {
 }
 
 /** "Jahren" is in a resume that says "Jahre": the first letters agree. Only used for German prose. */
-function stemAllowed(term: string, allowedText: string): boolean {
+export function stemAllowed(term: string, allowedText: string): boolean {
   const t = term.toLowerCase()
-  const stem = t.slice(0, Math.max(4, t.length - 3))
+  const stem = t.slice(0, Math.max(4, Math.min(7, t.length - 3)))
   return allowedText.toLowerCase().includes(stem)
 }
 
@@ -154,4 +154,11 @@ export function dropUnsupportedSentences(text: string, allowedText: string, name
 
 export function describeFacts(f: UnsupportedFacts): string {
   return [...f.numbers, ...f.terms].join(', ')
+}
+
+/** Every longer word of a phrase has its stem somewhere in German source text ("Beatmung" for "beatmeter"). */
+export function germanPhraseSupported(phrase: string, sourceText: string): boolean {
+  if (!looksGerman(sourceText)) return false
+  const words = phrase.match(/[A-Za-zÄÖÜäöüß]{4,}/g) ?? []
+  return words.length > 0 && words.every((w) => stemAllowed(w, sourceText))
 }

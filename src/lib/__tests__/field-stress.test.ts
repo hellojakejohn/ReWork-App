@@ -80,3 +80,24 @@ describe('saysRemote', () => {
     expect(saysRemote('This is a fully remote position. Remote Type Remote')).toBe(true)
   })
 })
+
+import { newNames } from '@/lib/fact-guard'
+import { germanPhraseSupported } from '@/lib/text-facts'
+
+describe('German in the tailor fact guard', () => {
+  const master = 'Gesundheits- und Krankenpflegerin (staatlich examiniert), 6 Jahre Berufserfahrung auf Intensiv- und Intermediate-Care-Stationen. Pflege beatmeter Patienten, Anleitung von Auszubildenden.'
+  const summary = 'Staatlich examinierte Gesundheits- und Krankenpflegerin mit 6 Jahren Berufserfahrung auf Intensivstationen. Erfahrung in Beatmung und Anleitung von Auszubildenden und Pflege.'
+  it('does not flag German nouns whose stem is in the resume', () => {
+    expect(newNames(summary, master)).toEqual([])
+  })
+  it('still flags a new proper name', () => {
+    expect(newNames(summary + ' Zuletzt am Klinikum Mayo tätig.', master)).toContain('Mayo')
+  })
+  it('keeps a German skill the resume supports', () => {
+    expect(germanPhraseSupported('Anleitung von Auszubildenden', master)).toBe(true)
+    expect(germanPhraseSupported('Notaufnahme', master)).toBe(false)
+  })
+  it('English is unchanged', () => {
+    expect(newNames('Led the migration to Kubernetes for the team.', 'Led the migration for the team.')).toContain('Kubernetes')
+  })
+})
