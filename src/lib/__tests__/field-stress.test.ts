@@ -158,3 +158,16 @@ describe('levels: associates and manager step-ups', () => {
     expect(matchWhy('Accounting Manager', m, ['Accounting Manager'], 8, ['manager']).level.fits).toBe(true)
   })
 })
+
+import { subjectMismatch } from '@/lib/feed/grade-bands'
+
+describe('teaching subjects', () => {
+  it('flags another subject, keeps same or unnamed', () => {
+    expect(subjectMismatch('English Teacher', ['High School Math Teacher', 'AP Statistics Teacher'])).toBe(true)
+    expect(subjectMismatch('Algebra Teacher', ['High School Math Teacher'])).toBe(false)
+    expect(subjectMismatch('Teacher', ['Math Teacher'])).toBe(false)
+    expect(subjectMismatch('Math Teacher', ['Teacher'])).toBe(false)
+    expect(subjectMismatch('Art Director', ['Math Teacher'])).toBe(false)
+    expect(subjectMismatch('Spanish Teacher', ['Math Teacher', 'Spanish Teacher'])).toBe(false)
+  })
+})

@@ -35,3 +35,32 @@ export function bandMismatch(jobTitle: string, wanted: string[]): boolean {
   if (!want.size) return false
   return ![...job].some((b) => want.has(b))
 }
+
+// School subjects in teaching titles: an English teacher job is no match for a math teacher.
+const SUBJECTS: Array<{ id: string; re: RegExp }> = [
+  { id: 'math', re: /\b(math|maths|mathematics|algebra|geometry|calculus|statistics)\b/i },
+  { id: 'english', re: /\b(english|ela|language arts|literacy|reading|writing)\b/i },
+  { id: 'science', re: /\b(science|biology|chemistry|physics|earth science|anatomy)\b/i },
+  { id: 'history', re: /\b(history|social studies|geography|civics|government|economics)\b/i },
+  { id: 'arts', re: /\b(art|music|band|choir|orchestra|drama|theat(?:er|re)|dance)\b/i },
+  { id: 'pe', re: /\b(physical education|pe|health education|p\.e\.)\b/i },
+  { id: 'language', re: /\b(spanish|french|german|chinese|latin|world language|foreign language|esl|ell)\b/i },
+  { id: 'sped', re: /\b(special education|sped|special ed|resource teacher|intervention(?:ist)?)\b/i },
+  { id: 'cs', re: /\b(computer science|coding|programming|technology education)\b/i },
+]
+
+export function subjectsOf(title: string): Set<string> {
+  return new Set(SUBJECTS.filter((s) => s.re.test(title)).map((s) => s.id))
+}
+
+/** Both name a school subject and no wanted title shares the job's ("English Teacher" for "Math Teacher"). Teaching titles only. */
+export function subjectMismatch(jobTitle: string, wanted: string[]): boolean {
+  const teaching = /\b(teacher|instructor|educator|tutor|faculty)\b/i
+  if (!teaching.test(jobTitle)) return false
+  const job = subjectsOf(jobTitle)
+  if (!job.size) return false
+  const want = new Set<string>()
+  for (const t of wanted) if (teaching.test(t)) for (const s of subjectsOf(t)) want.add(s)
+  if (!want.size) return false
+  return ![...job].some((s) => want.has(s))
+}
