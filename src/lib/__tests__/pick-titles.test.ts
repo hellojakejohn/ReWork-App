@@ -21,3 +21,14 @@ describe('buildPickPrompt', () => {
     expect(p).toContain('Policy research')
   })
 })
+
+import { carryTitles } from '@/lib/feed/match'
+describe('carryTitles', () => {
+  const mk = (title: string) => ({ contact: { fullName: 'X', headline: '', email: '', phone: '', location: 'Minneapolis, MN', links: [] }, summary: '', skills: [], experience: [{ id: 'e', title, company: 'Co', location: '', startDate: '', endDate: '', current: true, bullets: [] }], projects: [], education: [], certifications: [], extraSections: [] }) as ParsedResume
+  it('drops titles from another field, keeps ones that fit the new resume', () => {
+    const nurse = mk('Registered Nurse, Telemetry')
+    expect(carryTitles(['Software Engineer', 'Junior Developer', 'Telemetry Registered Nurse', 'Charge Nurse'], nurse)).toEqual(['Telemetry Registered Nurse', 'Charge Nurse'])
+    const dev = mk('Senior Software Engineer')
+    expect(carryTitles(['Software Engineer', 'Junior Developer', 'Registered Nurse'], dev)).toEqual(['Software Engineer'])
+  })
+})

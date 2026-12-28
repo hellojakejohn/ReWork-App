@@ -147,6 +147,23 @@ export function expandTitles(titles: string[]): string[] {
   return [...new Set(out)]
 }
 
+/**
+ * Target titles to carry to a replacement resume: only those that fit the NEW resume's field
+ * (the same role in other words counts), whether they typed them or the model picked them. A
+ * nurse who replaces a developer's resume must not keep "Software Engineer"; a developer who
+ * replaces it with a newer developer resume keeps theirs. Nothing fits (or no titles on the new
+ * resume): [], and the next run picks fresh ones.
+ */
+export function carryTitles(titles: string[], resume: ParsedResume): string[] {
+  const profile = resumeProfile(resume, {})
+  const mine = new Set((profile.raw ?? []).map((t) => t.trim().toLowerCase()))
+  return titles.filter((t) => {
+    const title = t.trim()
+    if (!title) return false
+    return mine.has(title.toLowerCase()) || [title, ...expandTitles([title])].some((x) => titleRelevant(x, profile))
+  })
+}
+
 /** What we search for: their target titles, else their latest job title. */
 /** Titles a run searches the boards for (2 when only the person's own, up to this with the model's). */
 export const MAX_SEARCH = 4
@@ -284,7 +301,10 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // Saved with their prefs so the list (which reads them back) counts the model's titles as close too.
   const savedTitles = picked.length ? [...new Set([...own, ...picked])].slice(0, MAX_SAVED_TITLES) : input.prefs.targetTitles
   const prefs: MatchPrefs = { ...input.prefs, targetTitles: savedTitles }
-  const run: MatchRun = { searched: searchTitles(resume, prefs).slice(0, picked.length ? MAX_SEARCH : 2), workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, himalayasJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
+  // What the boards are asked for: the model's titles first (a combined resume title like "Consultant / Director
+  // - Research, Operations & Web Delivery" is a poor query), then their own split into single roles.
+  const searched = picked.length ? [...new Set([...picked.slice(0, 3), ...expandTitles(own), ...picked.slice(3)])].slice(0, MAX_SEARCH) : searchTitles(resume, prefs).slice(0, 2)
+  const run: MatchRun = { searched, workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, himalayasJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
 
   const country = personCountry(resume.contact.location)
   const abroad = country && country !== 'us' ? country : null

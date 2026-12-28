@@ -314,7 +314,7 @@ describe('model-picked search titles', () => {
     const pickTitles = vi.fn(async () => ['Operations Manager', 'Research Consultant'])
     const run = await runMatch({ db, extract: async () => keywords, pickTitles, workdayBoards: [], usajobs: null, adzuna: null, himalayas: false }, { userId: 'u', resumeId: 'r', resume, prefs })
     expect(pickTitles).toHaveBeenCalledWith(expect.objectContaining({ own: ['Operations Coordinator'] }))
-    expect(run.searched).toEqual(['Operations Coordinator', 'Operations Manager', 'Research Consultant'])
+    expect(run.searched).toEqual(['Operations Manager', 'Research Consultant', 'Operations Coordinator'])
     expect(saved.get('r')?.targetTitles).toEqual(['Operations Coordinator', 'Operations Manager', 'Research Consultant'])
   })
 
