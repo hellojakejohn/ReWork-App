@@ -26,6 +26,7 @@ import { payFromText } from '@/lib/pay'
 import { ghostSignals, scamSignals } from '@/lib/job-checks'
 import { searchUsajobs, usajobsConfigured, usajobsQueries } from './usajobs'
 import { pickSearchTitles, type PickInput } from './pick-titles'
+import { licenseCheck, licenseNeed, personLicense, type PersonLicense } from './license'
 import { adzunaConfigured, adzunaCountry, adzunaErrorLabel, adzunaQueries, searchAdzuna, type AdzunaAuth } from './adzuna'
 
 export type Workplace = 'remote' | 'near' | 'both'
@@ -340,8 +341,9 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // Step 2b: title + skills, with the text. Workday jobs have no text yet: they ride on title.
   const full = await db.job.findMany({
     where: { id: { in: byTitle.map((x) => x.j.id) } },
-    select: { id: true, title: true, company: true, location: true, description: true, keywords: true, url: true, source: true, postedAt: true },
+    select: { id: true, title: true, company: true, location: true, remote: true, description: true, keywords: true, url: true, source: true, postedAt: true },
   })
+  const license = personLicense(resume)
   const top = full
     .map((j) => {
       const s = prescore({ title: j.title, location: j.location, description: j.description }, profile, { abroad: !!abroad })
@@ -383,6 +385,9 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
     // Scams never make the list; old, "talent pool" and agency ads sink (same checks as /check).
     const fresh = freshness(description, j.postedAt, now)
     if (fresh === null) return
+    // A remote nursing job that names states and offers no compact way in, for a license we read
+    // on their resume that can't cover it. Unknown or guessed licenses never hide a job.
+    if (licenseCheck(licenseNeed({ title: j.title, description, remote: j.remote }), license).status === 'out') return
     ready.push({ id: j.id, prescore: score, titleFit, adj: adj + fresh, keywords })
   })
 
@@ -424,6 +429,8 @@ export interface MatchDTO {
   visa: { post: PostSponsorship; h1b: H1bRecord | null }
   /** Title, skills and level, in short (when the list knows the resume). */
   why?: MatchWhy
+  /** A remote nursing job's license ask, when the resume can't settle it ("Needs an active license in TX or a multistate license"). */
+  license?: string
   /** Strong / Good / Stretch, from reach and why. */
   fit: FitLabel
   job: { title: string; company: string; location: string; remote: boolean; payLabel: string | null; postedAt: string | null; url: string; via: string | null }
@@ -456,7 +463,7 @@ export async function listMatches(
   userId: string,
   resumeId: string,
   take: number,
-  who?: { wanted: string[]; years: number; levels?: Level[] },
+  who?: { wanted: string[]; years: number; levels?: Level[]; license?: PersonLicense },
   /** Jobs whose title has any of these words are left out (the person's own filter). */
   excludeWords: string[] = []
 ): Promise<{ matches: MatchDTO[]; total: number }> {
@@ -507,6 +514,7 @@ export async function listMatches(
     matches: rows.map(({ job: { keywords, source, description, ...job }, ...m }) => {
       const reach = Math.max(m.score, weightedScore(keywords, [...m.present, ...m.related]))
       const why = who ? matchWhy(job.title, m, who.wanted, who.years, who.levels) : undefined
+      const lic = who ? licenseCheck(licenseNeed({ title: job.title, description: description ?? '', remote: job.remote }), who.license ?? null) : null
       return {
       id: m.id,
       jobId: m.jobId,
@@ -522,6 +530,7 @@ export async function listMatches(
       isNew: !m.seenAt,
       visa: { post: postSponsorship(description ?? ''), h1b: h1bRecord(job.company) },
       ...(why ? { why } : {}),
+      ...(lic?.status === 'note' ? { license: lic.note } : {}),
       // Ads found through a job search engine say where they came from (Adzuna's terms).
       job: { ...job, postedAt: job.postedAt?.toISOString() ?? null, via: viaOf(source) },
       }

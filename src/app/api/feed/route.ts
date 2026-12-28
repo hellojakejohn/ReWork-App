@@ -7,6 +7,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { checkRateLimit, rateLimitResponseBody } from '@/lib/rate-limit'
+import { personLicense } from '@/lib/feed/license'
 import { listMatches, loadPrefs, matchForResume, matchLimit, readPrefs, savePrefs } from '@/lib/feed/feed-server'
 import { searchTitles } from '@/lib/feed/match'
 import { yearsOf } from '@/lib/feed/prefilter'
@@ -35,7 +36,7 @@ async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.res
   const [exclude, fitting] = await Promise.all([loadExclude(userId), loadFitting(userId)])
   const parsed = masterToParsed(resume)
   const wanted = searchTitles(parsed, { targetTitles: saved?.targetTitles ?? [], workplace: 'both' })
-  const { matches, total } = await listMatches(prisma, userId, resume.id, limit, { wanted, years: yearsOf(parsed), levels: fitting.levels }, exclude)
+  const { matches, total } = await listMatches(prisma, userId, resume.id, limit, { wanted, years: yearsOf(parsed), levels: fitting.levels, license: personLicense(parsed) }, exclude)
   // Never asked yet: suggest their latest title, so one tap confirms it.
   const own = [...new Set(parsed.experience.slice(0, 3).map((e) => e.title.replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean))]
   const suggested = own.length ? own : searchTitles(parsed, { targetTitles: [], workplace: 'both' })
