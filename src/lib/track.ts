@@ -65,6 +65,10 @@ export type EventName =
   | 'lead_captured' // { source: check | fit, ref } a new email from the card under a free-tool result (src/lib/leads.ts)
   | 'lead_email' // { source, status: sent | dry | off | failed, resendId?, error? } the one email that lead asked for
   | 'lead_unsubscribed' // { source }
+  | 'alert_requested' // { role, place, ref, from: page | fit } a job alert sign-up (unconfirmed)
+  | 'alert_confirmed' // { role, place }
+  | 'alert_sent' // { status: sent | dry | failed, n } one alert email (n = jobs in it)
+  | 'alert_unsubscribed' // { role }
   | 'indexnow' // { ok, status, urls, error? } the daily IndexNow ping (src/app/api/cron/indexnow)
   | 'testimonial' // { text, role, firstName, avatarUrl, approved } a user-written line for the landing page; the one event with a name, shown only after an admin approves it (src/lib/testimonials.ts)
   | 'resume_share' // { applicationId, example, approved } an opt-in anonymized before/after, public on /proof only after an admin approves (src/lib/share-example.ts); no name or contact info

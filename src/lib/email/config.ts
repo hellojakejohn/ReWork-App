@@ -10,6 +10,7 @@
 //   EMAIL_LEADS             off (default: store free-tool leads, send nothing) | dry (log
 //                           and track what would send) | on: the one email a /check or /fit
 //                           lead asked for (src/lib/leads.ts)
+//   EMAIL_ALERTS            off (default) | dry | on: job alert confirm + daily emails (src/lib/alerts.ts)
 //   EMAIL_ADMIN_DIGEST      off (default) | dry | on: the daily numbers email to ADMIN_EMAILS
 //                           (src/lib/email/admin-digest.ts)
 export type WeeklyMode = 'off' | 'dry' | 'admins' | 'live'
@@ -24,6 +25,12 @@ export function weeklyMode(): WeeklyMode {
 export type LeadsMode = 'off' | 'dry' | 'on'
 export function leadsMode(): LeadsMode {
   const m = env('EMAIL_LEADS').toLowerCase()
+  return m === 'dry' || m === 'on' ? m : 'off'
+}
+
+/** EMAIL_ALERTS: off (default: alerts are stored, nothing sends) | dry (log what would send) | on. */
+export function alertsMode(): LeadsMode {
+  const m = env('EMAIL_ALERTS').toLowerCase()
   return m === 'dry' || m === 'on' ? m : 'off'
 }
 

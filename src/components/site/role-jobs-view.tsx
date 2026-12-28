@@ -12,6 +12,8 @@ import { companySlug } from "@/lib/company-pages"
 import { getCompanyIndex } from "@/lib/company-pages-server"
 import type { RolePageData } from "@/lib/role-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
+import { AlertCard } from "@/components/site/alert-card"
+import { alertLabel } from "@/lib/alerts-shared"
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 export async function RoleJobsView({ data }: { data: RolePageData }) {
@@ -101,6 +103,8 @@ export async function RoleJobsView({ data }: { data: RolePageData }) {
             </Link>
           </Button>
         </div>
+
+        <AlertCard role={role.slug} place={state?.slug ?? country?.slug ?? ""} label={alertLabel(role.title, state?.name ?? country?.name ?? null)} className="mt-6" />
 
         <section className="mt-8">
           <h2 className="font-serif text-2xl font-semibold text-text">Newest {role.title} jobs{where}</h2>

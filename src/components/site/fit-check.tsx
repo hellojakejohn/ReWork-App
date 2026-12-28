@@ -15,6 +15,8 @@ import { Stitching, TapeMeasure, stitchedEdge } from "@/components/ui/tailor"
 import { ShareButtons } from "@/components/ui/share-button"
 import { capture } from "@/lib/client-track"
 import { LeadCard } from "@/components/site/lead-card"
+import { AlertCard } from "@/components/site/alert-card"
+import { ROLES } from "@/lib/role-pages"
 import { FIT_HANDOFF_MAX_FILE_BYTES, clearFitHandoff, fileToBase64, stashFitHandoff } from "@/lib/fit-handoff"
 
 interface FitResult {
@@ -24,6 +26,8 @@ interface FitResult {
   related: string[]
   missing: string[]
 }
+
+const ALERT_ROLES = ROLES.map((r) => ({ slug: r.slug, title: r.title }))
 
 const piece = `relative rounded-panel ${stitchedEdge} bg-surface p-5 sm:p-6`
 
@@ -206,6 +210,7 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
         <div ref={resultRef} className="mt-12 scroll-mt-6 motion-safe:animate-rise-in">
           <Result result={result} />
           <LeadCard source="fit" missing={result.missing} className="mt-6" />
+          <AlertCard from="fit" roles={ALERT_ROLES} className="mt-4" />
         </div>
       )}
     </div>

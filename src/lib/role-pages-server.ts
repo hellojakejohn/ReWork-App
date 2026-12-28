@@ -247,3 +247,19 @@ async function loadJobList(slug: string, kind: string, place: string, page: numb
 }
 
 export const getRoleJobList = dayCache('role-job-list-v3', loadJobList)
+
+/**
+ * Jobs for one role (and optionally one state or country) first seen after `since`, newest first.
+ * For the job alert emails. Not cached: it runs once per distinct alert a day.
+ */
+export async function freshRoleJobs(roleSlug: string, place: string, since: Date): Promise<RoleJob[]> {
+  const role = roleBySlug(roleSlug)
+  if (!role) return []
+  const state = place ? stateBySlug(place) : null
+  const country = place && !state ? countryBySlug(place) : null
+  if (place && !state && !country) return []
+  let jobs: RoleJob[]
+  if (country) jobs = (await jobsForRoleAbroad(role, country.code)).filter((j) => openToPerson(openTo(j.location), country.code))
+  else jobs = await jobsFor(role, state?.code)
+  return jobs.filter((j) => j.firstSeenAt > since).sort((a, b) => b.firstSeenAt.getTime() - a.firstSeenAt.getTime())
+}
