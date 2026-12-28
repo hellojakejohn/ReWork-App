@@ -14,7 +14,7 @@ import { weightedScore } from '@/lib/keyword-coverage'
 import { skillDemand } from '@/lib/skill-demand'
 import { matchForResume } from '@/lib/feed/feed-server'
 import { isWorkplace, searchTitles } from '@/lib/feed/match'
-import { blendedFit, fitLabel, matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
+import { blendedFit, capThin, fitLabel, matchWhy, matchWhyText } from '@/lib/feed/match-reasons'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { loadFitting } from '@/lib/feed/fitting'
 import type { Level } from '@/lib/feed/fitting-shared'
@@ -131,9 +131,10 @@ export async function buildWeekly(userId: string, resumeId: string, name: string
     adzuna: m.job.source === 'adzuna',
     himalayas: m.job.source === 'himalayas',
     jobicy: m.job.source === 'jobicy',
-    score: blendedFit(m.score, why1(m)),
-    reach: Math.max(blendedFit(m.score, why1(m)), blendedFit(Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])), why1(m))),
-    fit: fitLabel(blendedFit(m.score, why1(m))),
+    // Adzuna sends a short preview of the ad: never Strong (capThin).
+    score: capThin(blendedFit(m.score, why1(m)), m.job.source === 'adzuna'),
+    reach: capThin(Math.max(blendedFit(m.score, why1(m)), blendedFit(Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related])), why1(m))), m.job.source === 'adzuna'),
+    fit: fitLabel(capThin(blendedFit(m.score, why1(m)), m.job.source === 'adzuna')),
     present: m.present,
     why: who ? matchWhyText(matchWhy(m.job.title, m, who.wanted, who.years, who.levels)) : undefined,
     missing: (m.missing ?? []).slice(0, 2),

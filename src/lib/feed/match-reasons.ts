@@ -2,6 +2,7 @@
 // loads (no model, nothing stored), from the same rules the matcher ranks with.
 import { JUNIOR_RE, SENIOR_RE, titleWords } from './prefilter'
 import { sameFamily } from './title-families'
+import { bandMismatch } from './grade-bands'
 import { LEVEL_LABEL, levelFit, type Level } from './fitting-shared'
 
 export interface MatchWhy {
@@ -29,7 +30,7 @@ export function matchWhy(
     const fit = sameFamily(jobTitle, t) ? 1 : words.length ? words.filter((w) => job.has(w)).length / words.length : 0
     if (fit > best) [best, bestTitle] = [fit, t]
   }
-  const fit = best >= 0.99 ? 'close' : best > 0 ? 'partly' : 'different'
+  const fit = bandMismatch(jobTitle, wanted) ? 'different' : best >= 0.99 ? 'close' : best > 0 ? 'partly' : 'different'
 
   const of = m.present.length + m.related.length + m.missing.length
   const skills = { have: m.present.length, other: m.related.length, of }
@@ -39,7 +40,12 @@ export function matchWhy(
   const picked = levels.length ? levelFit(jobTitle, levels) : null
   if (picked?.level) {
     const name = LEVEL_LABEL[picked.level]
-    level = picked.fits ? { fits: true, note: `${name} role, a level you picked` } : { fits: false, note: `${name} role, not a level you picked` }
+    // Manager jobs rank with senior picks (levelFit) but are a step up: a person who picked only
+    // Senior is not at Manager yet, so the fit shows it ("Senior Manager, Technical Accounting").
+    const stepUp = picked.fits && picked.level === 'manager' && !levels.some((l) => l === 'manager' || l === 'staff' || l === 'director')
+    level = stepUp
+      ? { fits: false, note: `${name} role, a step up from the level you picked` }
+      : picked.fits ? { fits: true, note: `${name} role, a level you picked` } : { fits: false, note: `${name} role, not a level you picked` }
   } else if (picked) level = { fits: true, note: 'No level in the title' }
   else if (SENIOR_RE.test(jobTitle)) level = years >= 5 ? { fits: true, note: `Senior role, fits your ${yrs}` } : { fits: false, note: `Senior role, your resume shows ${yrs}` }
   else if (JUNIOR_RE.test(jobTitle)) level = years >= 3 ? { fits: false, note: `Entry level, below your ${yrs}` } : { fits: true, note: 'Entry level, fits where you are' }
@@ -90,4 +96,18 @@ export function fitFrom(base: number, keywordShare: number): number {
 /** A plain word next to the %, from the blended fit: 80+ Strong, 60+ Good, else Stretch. */
 export function fitLabel(blended: number): FitLabel {
   return blended >= 80 ? 'Strong' : blended >= 60 ? 'Good' : 'Stretch'
+}
+
+/** An ad shorter than this (or a search engine's preview) is a stub: a handful of words, not the job. */
+export const THIN_AD_CHARS = 700
+/** The most a stub can score. Strong (80+) takes the whole ad: a few matching words in a 500 character preview is not earned. */
+export const THIN_AD_CAP = 79
+
+export function isThinAd(description: string | null | undefined, source?: string | null): boolean {
+  return source === 'adzuna' || (description ?? '').length < THIN_AD_CHARS
+}
+
+/** The fit % of a job whose full ad we have not read: never past THIN_AD_CAP. */
+export function capThin(fit: number, thin: boolean): number {
+  return thin ? Math.min(fit, THIN_AD_CAP) : fit
 }

@@ -101,3 +101,60 @@ describe('German in the tailor fact guard', () => {
     expect(newNames('Led the migration to Kubernetes for the team.', 'Led the migration for the team.')).toContain('Kubernetes')
   })
 })
+
+import { capThin, isThinAd, THIN_AD_CAP } from '@/lib/feed/match-reasons'
+
+describe('thin ads', () => {
+  it('treats search-engine previews and stubs as thin', () => {
+    expect(isThinAd('x'.repeat(2000), 'adzuna')).toBe(true)
+    expect(isThinAd('x'.repeat(500), 'greenhouse')).toBe(true)
+    expect(isThinAd('x'.repeat(1500), 'greenhouse')).toBe(false)
+    expect(isThinAd(null, null)).toBe(true)
+  })
+  it('never lets a stub reach Strong', () => {
+    expect(capThin(97, true)).toBe(THIN_AD_CAP)
+    expect(THIN_AD_CAP).toBeLessThan(80)
+    expect(capThin(60, true)).toBe(60)
+    expect(capThin(97, false)).toBe(97)
+  })
+})
+
+import { bandMismatch, bandsOf } from '@/lib/feed/grade-bands'
+import { levelOfTitle } from '@/lib/feed/fitting-shared'
+import { matchWhy } from '@/lib/feed/match-reasons'
+
+describe('grade bands', () => {
+  it('reads bands from titles', () => {
+    expect([...bandsOf('High School Math Teacher')]).toEqual(['high'])
+    expect([...bandsOf('Middle School - Instructional Coach')]).toEqual(['middle'])
+    expect([...bandsOf('Secondary Math Teacher')].sort()).toEqual(['high', 'middle'])
+    expect(bandsOf('K-12 Math Teacher').size).toBe(0)
+    expect(bandsOf('Math Teacher').size).toBe(0)
+  })
+  it('flags another band only when both name one', () => {
+    expect(bandMismatch('Elementary School Math Teacher (Remote)', ['High School Math Teacher', 'Math Teacher'])).toBe(true)
+    expect(bandMismatch('Middle School Math Teacher', ['High School Math Teacher'])).toBe(true)
+    expect(bandMismatch('High School Math Teacher with ESL Endorsement', ['High School Math Teacher'])).toBe(false)
+    expect(bandMismatch('Math Teacher', ['High School Math Teacher'])).toBe(false)
+    expect(bandMismatch('Elementary Teacher', ['Math Teacher'])).toBe(false)
+  })
+  it('shows as a different title in the match reasons', () => {
+    const m = { present: [], related: [], missing: [] }
+    expect(matchWhy('Elementary School Math Teacher', m, ['High School Math Teacher'], 8).title.fit).toBe('different')
+    expect(matchWhy('High School Math Teacher', m, ['High School Math Teacher'], 8).title.fit).toBe('close')
+  })
+})
+
+describe('levels: associates and manager step-ups', () => {
+  it('a sales associate is entry level, an associate attorney is not', () => {
+    expect(levelOfTitle('Sales Associate')).toBe('junior')
+    expect(levelOfTitle('Customer Service Associate')).toBe('junior')
+    expect(levelOfTitle('Associate Attorney')).toBeNull()
+  })
+  it('a Senior-only pick sees a manager job as a step up, a Manager or Staff pick does not', () => {
+    const m = { present: [], related: [], missing: [] }
+    expect(matchWhy('Senior Manager, Technical Accounting', m, ['Senior Accountant'], 8, ['senior']).level.fits).toBe(false)
+    expect(matchWhy('Senior Manager, Technical Accounting', m, ['Senior Accountant'], 8, ['senior', 'staff']).level.fits).toBe(true)
+    expect(matchWhy('Accounting Manager', m, ['Accounting Manager'], 8, ['manager']).level.fits).toBe(true)
+  })
+})
