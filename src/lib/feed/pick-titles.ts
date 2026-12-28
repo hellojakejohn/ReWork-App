@@ -27,7 +27,7 @@ export interface PickInput {
 export function buildPickPrompt({ resume, own, levels, workplace }: PickInput): string {
   const jobs = resume.experience.slice(0, 4).map((e) => `- ${e.title} at ${e.company}${e.current ? ' (current)' : ''}: ${(e.bullets ?? []).slice(0, 2).join('; ').slice(0, 220)}`)
   const skills = resume.skills.flatMap((g) => g.items).slice(0, 25).join(', ')
-  const edu = (resume.education ?? []).slice(0, 2).map((e) => [e.degree, e.field].filter(Boolean).join(' ')).filter(Boolean).join('; ')
+  const edu = (resume.education ?? []).slice(0, 2).map((e) => [e.credential, e.field].filter(Boolean).join(' ')).filter(Boolean).join('; ')
   const certs = (resume.certifications ?? []).slice(0, 5).map((c) => c.name).filter(Boolean).join(', ')
   return `Pick the job titles to search job boards for this person. Use real, common job titles that employers post, in any field (nursing, trades, finance, tech, operations, teaching...).
 
