@@ -22,6 +22,7 @@ import { incrementResumeCount } from '@/lib/resume-count'
 import { generateStorageKey, uploadToStorage } from '@/lib/storage'
 import { detectResumeKind } from '@/lib/upload-kind'
 import { parseResume, ResumeParseError, type ParseInput } from '@/lib/parse-resume'
+import { carryTitles } from '@/lib/feed/match'
 import { parsedToMaster } from '@/lib/master-resume'
 import { CURRENT_PARSER_VERSION, toMasterDTO } from '@/lib/master-dto'
 import { ndjsonResponse } from '@/lib/ndjson'
@@ -187,7 +188,7 @@ export async function POST(request: NextRequest) {
     if (carried && replaces && replaces !== row.id) {
       const prefs = await tx.feedPrefs.findUnique({ where: { resumeId: replaces } })
       if (prefs) {
-        await tx.feedPrefs.create({ data: { resumeId: row.id, userId, targetTitles: prefs.targetTitles, workplace: prefs.workplace, matchedAt: prefs.matchedAt } })
+        await tx.feedPrefs.create({ data: { resumeId: row.id, userId, targetTitles: carryTitles(prefs.targetTitles, result.resume), workplace: prefs.workplace, matchedAt: prefs.matchedAt } })
       }
       // The new row has no matches yet, so moving them can't hit the [resumeId, jobId] unique.
       await tx.jobMatch.updateMany({ where: { userId, resumeId: replaces }, data: { resumeId: row.id } })

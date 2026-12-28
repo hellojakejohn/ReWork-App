@@ -146,6 +146,23 @@ export function expandTitles(titles: string[]): string[] {
   return [...new Set(out)]
 }
 
+/**
+ * Target titles to carry to a replacement resume: only those that fit the NEW resume's field
+ * (the same role in other words counts), whether they typed them or the model picked them. A
+ * nurse who replaces a developer's resume must not keep "Software Engineer"; a developer who
+ * replaces it with a newer developer resume keeps theirs. Nothing fits (or no titles on the new
+ * resume): [], and the next run picks fresh ones.
+ */
+export function carryTitles(titles: string[], resume: ParsedResume): string[] {
+  const profile = resumeProfile(resume, {})
+  const mine = new Set((profile.raw ?? []).map((t) => t.trim().toLowerCase()))
+  return titles.filter((t) => {
+    const title = t.trim()
+    if (!title) return false
+    return mine.has(title.toLowerCase()) || [title, ...expandTitles([title])].some((x) => titleRelevant(x, profile))
+  })
+}
+
 /** What we search for: their target titles, else their latest job title. */
 /** Titles a run searches the boards for (2 when only the person's own, up to this with the model's). */
 export const MAX_SEARCH = 4
