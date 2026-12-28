@@ -2,7 +2,7 @@
 // loads (no model, nothing stored), from the same rules the matcher ranks with.
 import { JUNIOR_RE, SENIOR_RE, titleWords } from './prefilter'
 import { sameFamily } from './title-families'
-import { bandMismatch } from './grade-bands'
+import { bandMismatch, subjectMismatch } from './grade-bands'
 import { LEVEL_LABEL, levelFit, type Level } from './fitting-shared'
 
 export interface MatchWhy {
@@ -30,7 +30,7 @@ export function matchWhy(
     const fit = sameFamily(jobTitle, t) ? 1 : words.length ? words.filter((w) => job.has(w)).length / words.length : 0
     if (fit > best) [best, bestTitle] = [fit, t]
   }
-  const fit = bandMismatch(jobTitle, wanted) ? 'different' : best >= 0.99 ? 'close' : best > 0 ? 'partly' : 'different'
+  const fit = bandMismatch(jobTitle, wanted) || subjectMismatch(jobTitle, wanted) ? 'different' : best >= 0.99 ? 'close' : best > 0 ? 'partly' : 'different'
 
   const of = m.present.length + m.related.length + m.missing.length
   const skills = { have: m.present.length, other: m.related.length, of }
