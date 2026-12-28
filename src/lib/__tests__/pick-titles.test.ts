@@ -39,3 +39,18 @@ describe('carryTitles', () => {
     expect(carryTitles(['Software Engineer', 'Junior Developer', 'Registered Nurse'], dev)).toEqual(['Software Engineer'])
   })
 })
+
+import { allowedLeadWords } from '@/lib/feed/pick-titles'
+describe('no step up in level', () => {
+  const mk = (...titles: string[]) => ({ contact: { fullName: 'X', headline: '', email: '', phone: '', location: '', links: [] }, summary: '', skills: [], experience: titles.map((title, i) => ({ id: `e${i}`, title, company: 'Co', location: '', startDate: '', endDate: '', current: i === 0, bullets: [] })), projects: [], education: [], certifications: [], extraSections: [] }) as ParsedResume
+  it('drops leadership words their titles, words or picked levels do not back', () => {
+    const picks = ['Imaging Manager', 'Lead CT Technologist', 'CT Technologist', 'Radiologic Technologist', 'Head of Sales']
+    expect(cleanPicked(picks, [], allowedLeadWords({ resume: mk('Radiologic Technologist'), own: [] }))).toEqual(['CT Technologist', 'Radiologic Technologist'])
+    expect(cleanPicked(['Nurse Manager', 'Clinical Nurse Supervisor', 'Charge Nurse', 'ICU Registered Nurse'], [], allowedLeadWords({ resume: mk('ICU Nurse'), own: [] }))).toEqual(['Charge Nurse', 'ICU Registered Nurse'])
+  })
+  it('allows them when their resume, words or level say so', () => {
+    expect(cleanPicked(['Operations Manager'], [], allowedLeadWords({ resume: mk('Operations Manager'), own: [] }))).toEqual(['Operations Manager'])
+    expect(cleanPicked(['Electrical Foreman'], [], allowedLeadWords({ resume: mk('Electrician'), own: [], levels: ['manager'] }))).toEqual(['Electrical Foreman'])
+    expect(cleanPicked(['Head of Sales'], [], allowedLeadWords({ resume: mk('Sales Rep'), own: [], want: 'a head of sales job' }))).toEqual(['Head of Sales'])
+  })
+})
