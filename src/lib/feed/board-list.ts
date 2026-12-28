@@ -44,6 +44,21 @@ const GREENHOUSE = [
     'mirakl', 'algolia', 'dataiku', 'bybit', 'okx', 'binance', 'canonical', 'fireblocks',
     'catawiki', 'wise', 'tamara', 'flix', 'wolt', 'agoda', 'xendit', 'vtex', 'grafanalabs',
     'vercel', 'cultureamp', 'careem', 'appen', 'turing', 'contentstack', 'commercetools',
+    // Dec 28 (Duet healthcare sheet, listed live that day or recently; dead ones are skipped by the pull): clinics, home health, dental, therapy, telehealth
+    'join3yhealth', '42northdental', 'abilitypath', 'archivehealth', 'ascendhealthcare',
+    'bouldercare', 'bythebayhealth', 'cabrillohospice', 'cadencehealth', 'cadrehospice',
+    'cardioone', 'centriaautism', 'cortica', 'dental365', 'drayerpt', 'engageseniortherapy',
+    'ennoblecare', 'evergreennephrology', 'firsthand', 'foresightmentalhealth', 'forgehealth',
+    'fusionjobs', 'geissmedhospice', 'gracent', 'greathillsdental', 'greenbrookmedical',
+    'growtherapy', 'healthlink', 'hopehospiceandhealthservices', 'hopscotchprimarycare',
+    'instridehealth', 'interwellhealth', 'kins', 'luminaryhospice', 'nomadhealth', 'nspt',
+    'usenourish', 'nvnaandhospice', 'onepeakmedical', 'oosmanagementcorp', 'openfertility',
+    'osptofcapecodcareers', 'overstoryhealth', 'parallellearning', 'parsleyhealth',
+    'peregrinehealth', 'pct', 'pineparkhealth', 'pomelocare', 'resultspt', 'riviamind1',
+    'sanfranciscocampusforjewishliving', 'sensiblecare', 'silverado', 'solmentalhealth',
+    'mathersplendido', 'sportandspinephysicaltherapy', 'springhealth66', 'strivehealth',
+    'talkspacetherapist', 'hellotend', 'theplaceforchildrenwithautism', 'urpt', 'adahealth',
+    'avimedical', 'doccla',
 ]
 const LEVER = [
     'palantir', 'spotify', 'zoox', 'gopuff', 'jumpcloud', 'anchorage', 'ro', 'veeva', 'tala',
@@ -53,6 +68,15 @@ const LEVER = [
     'includedhealth', 'wealthfront', 'rover',
     // Dec 12 (checked live): India payments and shopping, Turkey retail, fashion, cross-border pay.
     'paytm', 'meesho', 'zeta', 'nium', 'trendyol', 'farfetch', 'toptal', 'cred', 'blablacar',
+    // Dec 28 (Duet healthcare sheet, listed live that day or recently; dead ones are skipped by the pull): clinics, home health, dental, therapy, telehealth
+    '21hhs', 'abtaba', 'appletreedental', 'ahschc', 'celerion', 'circadiahealth',
+    'circlecareservices', 'coloradocoalition', 'dabsinc', 'EnaraHealth', 'er-meds', 'fyzicalhq',
+    'getlabs', 'givinghhc', 'guidestareldercare', 'heyjane', 'kidsdentalbrands',
+    'carolinacenterforaba', 'koalahealth', 'lifeforce', 'lifestance', 'max-ssm',
+    'medcarepediatric', 'mhnchicago', 'meds', 'momentshospice-2', 'mylaurelhealth', 'next-health',
+    'nurtureandnatureaba', 'paradigm-health', 'ppwi', 'porter', 'roshalimaging', 'simonmed',
+    'spear', 'spineandsportsmed', 'springoakliving', 'synapticure', 'thrive-therapies', 'vida',
+    'vivo-care', 'vohra', 'wc-br', 'willowhealth', '32Co', 'nekohealth', 'numan',
 ]
 const ASHBY = [
     'ramp', 'notion', 'linear', 'openai', 'supabase', 'posthog', 'replit', 'ashby',
@@ -70,6 +94,10 @@ const ASHBY = [
     'rohlik', 'qonto', 'mollie', 'sarvam', 'carwow', 'lemfi', 'incident', 'glia', 'anyscale',
     'motorway', 'paxos', 'pleo', 'synthesia', 'phantom', 'zilch', 'ledger', 'pika', 'oyster',
     'safe', 'alchemy', 'bitvavo', 'primer', 'flink', 'paddle', 'stellar',
+    // Dec 28 (Duet healthcare sheet, listed live that day or recently; dead ones are skipped by the pull): clinics, home health, dental, therapy, telehealth
+    'fira-health', 'bravehealth', 'hellobrightline', 'color-health', 'compass-surgical-partners',
+    'elevare-health', 'flaglerhealth', 'hightop-health', 'knownwell', 'pharmacy1sthealth',
+    'Prava%20Therapy', 'sailorhealth', 'salma-health', 'vynca', 'oviva',
 ]
 
 export const LIST_BOARDS: Board[] = [
