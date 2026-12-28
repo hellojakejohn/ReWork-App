@@ -67,3 +67,16 @@ describe('German text in the fact guard', () => {
     expect(unsupportedFacts('Led migration to Kubernetes for the platform team.', 'Led migration for the platform team.').terms).toContain('Kubernetes')
   })
 })
+
+import { saysRemote } from '@/lib/feed/adzuna'
+
+describe('saysRemote', () => {
+  it('reads a Workday form field "Remote Type On-site" as not remote', () => {
+    expect(saysRemote('CT Technologist Work Location 2000 Ogden Ave Aurora, IL Standard Remote Type On-site Work Shift Evening')).toBe(false)
+    expect(saysRemote('Remote: No. Bedside role.')).toBe(false)
+  })
+  it('still sees real remote jobs', () => {
+    expect(saysRemote('Customer Success Manager (Remote)')).toBe(true)
+    expect(saysRemote('This is a fully remote position. Remote Type Remote')).toBe(true)
+  })
+})
