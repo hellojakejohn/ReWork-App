@@ -1,6 +1,7 @@
 // Job sources whose terms allow showing their jobs only inside the app (matches and the
 // weekly email): never on public pages, feeds or JobPosting data (/jobs, /fit, the job drop).
-export const SEARCH_ONLY_SOURCES = ['adzuna', 'himalayas', 'jobicy']
+// Oracle career sites are here by choice, not by terms: they are the sites' own undocumented calls.
+export const SEARCH_ONLY_SOURCES = ['adzuna', 'himalayas', 'jobicy', 'oracle']
 /** Prisma filter: jobs we may show in public. */
 export const publicSource = { source: { notIn: SEARCH_ONLY_SOURCES } }
 

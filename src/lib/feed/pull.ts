@@ -10,6 +10,7 @@ import { pullAllSmartRecruiters } from './smartrecruiters'
 import { pullUsajobs } from './usajobs'
 import { pullJobicy } from './jobicy'
 import { pullAllWorkable } from './workable'
+import { pullAllOracle } from './oracle'
 import { boardId, type Board } from './boards'
 import { deadBoards, discoveredBoards, recordBoardFailures } from './board-health'
 
@@ -35,27 +36,28 @@ export async function runPull(db: PrismaClient, part: PullPart, now = new Date()
           (e) => ({ listed: 0, added: 0, closed: 0, failed: String((e as Error)?.message ?? e).slice(0, 120) })
         )
       : Promise.resolve({ listed: 0, added: 0, closed: 0, failed: '' })
-  const [pulled, smartRecruiters, usajobs, remote, workable] = await Promise.all([
+  const [pulled, smartRecruiters, usajobs, remote, workable, oracle] = await Promise.all([
     pullListBoards(db, boards, { now }),
     part === 'a' ? pullAllSmartRecruiters(db, { now }) : Promise.resolve(none),
     part === 'b' ? pullUsajobs(db) : Promise.resolve({ listed: 0, added: 0, failed: '' }),
     jobicy,
     part === 'b' ? pullAllWorkable(db, { now }) : Promise.resolve(none),
+    part === 'b' ? pullAllOracle(db, { now }) : Promise.resolve(none),
   ])
-  const failed = [...pulled.failed, ...smartRecruiters.failed, ...workable.failed, ...(usajobs.failed ? [`usajobs: ${usajobs.failed}`] : []), ...(remote.failed ? [`jobicy: ${remote.failed}`] : [])]
+  const failed = [...pulled.failed, ...smartRecruiters.failed, ...workable.failed, ...oracle.failed, ...(usajobs.failed ? [`usajobs: ${usajobs.failed}`] : []), ...(remote.failed ? [`jobicy: ${remote.failed}`] : [])]
   // Board failures are remembered per board, so a week of them takes a board out (board-health.ts).
-  await recordBoardFailures(db, [...pulled.failed, ...smartRecruiters.failed, ...workable.failed], now)
+  await recordBoardFailures(db, [...pulled.failed, ...smartRecruiters.failed, ...workable.failed, ...oracle.failed], now)
   return {
     ...pulled,
     part,
     deadSkipped: mine.length - boards.length,
     discovered: all.length - LIST_BOARDS.length,
     failed,
-    listed: pulled.listed + smartRecruiters.listed + usajobs.listed + remote.listed + workable.listed,
-    added: pulled.added + smartRecruiters.added + usajobs.added + remote.added + workable.added,
+    listed: pulled.listed + smartRecruiters.listed + usajobs.listed + remote.listed + workable.listed + oracle.listed,
+    added: pulled.added + smartRecruiters.added + usajobs.added + remote.added + workable.added + oracle.added,
     usajobs: usajobs.listed,
     jobicy: remote.listed,
-    closed: pulled.closed + smartRecruiters.closed + remote.closed + workable.closed,
+    closed: pulled.closed + smartRecruiters.closed + remote.closed + workable.closed + oracle.closed,
     staleClosed: part === 'b' ? await closeStaleSearched(db, now) : 0,
     purged: part === 'b' ? await purgeClosedJobs(db, now) : 0,
   }
