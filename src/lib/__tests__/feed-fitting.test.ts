@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanLevels, levelChoices, levelFit, levelOfTitle, levelRankAdjust, suggestLevels } from '@/lib/feed/fitting-shared'
+import { cleanWant, MAX_WANT, cleanLevels, levelChoices, levelFit, levelOfTitle, levelRankAdjust, suggestLevels } from '@/lib/feed/fitting-shared'
 import { blendedFit, matchWhy } from '@/lib/feed/match-reasons'
 
 const m = { present: ['react', 'node'], related: [], missing: [] }
@@ -89,5 +89,13 @@ describe('levels outside software', () => {
     expect(levelChoices(['Registered Nurse'], [])).not.toContain('founding')
     expect(levelChoices(['Software Engineer'], [])).toContain('founding')
     expect(levelChoices(['Registered Nurse'], ['founding'])).toContain('founding')
+  })
+})
+
+describe('cleanWant', () => {
+  it('keeps one tidy line of their words, capped', () => {
+    expect(cleanWant('  remote   ops\n job ')).toBe('remote ops job')
+    expect(cleanWant(5)).toBe('')
+    expect(cleanWant('x'.repeat(MAX_WANT + 50))).toHaveLength(MAX_WANT)
   })
 })

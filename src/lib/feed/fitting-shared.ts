@@ -15,6 +15,15 @@ export type FittingStatus = 'done' | 'skipped'
 export interface Fitting {
   levels: Level[]
   status: FittingStatus | null
+  /** The job they're after, in their own words ("remote ops job, open to research"). Outranks the resume's titles. */
+  want: string
+}
+
+export const MAX_WANT = 300
+
+/** Their own words, trimmed to one tidy line of at most MAX_WANT characters. */
+export function cleanWant(input: unknown): string {
+  return typeof input === 'string' ? input.replace(/\s+/g, ' ').trim().slice(0, MAX_WANT) : ''
 }
 
 export function cleanLevels(input: unknown): Level[] {

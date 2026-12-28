@@ -485,6 +485,8 @@ export interface FittingAnswers {
   levels?: string[]
   exclude?: string[]
   fitting?: "done" | "skipped"
+  /** The job they're after, in their own words. */
+  want?: string
 }
 export interface FeedMatchDTO {
   id: string
@@ -524,7 +526,7 @@ export interface FeedDTO {
   /** Saved filter: jobs with these words in the title are left out. */
   filters?: { exclude: string[] }
   /** The saved fitting: levels, how it ended (null = never done), and the levels we'd pre-fill. */
-  fitting?: { levels: string[]; status: "done" | "skipped" | null; suggestedLevels: string[] }
+  fitting?: { levels: string[]; status: "done" | "skipped" | null; suggestedLevels: string[]; want?: string }
   /** The one-time gift tailor of the top Strong match (pending while it runs). */
   autoTailor?: { state: "pending" | "done"; matchId: string; applicationId: string | null } | null
   /** The feed tables aren't there yet: hide the feed. */

@@ -38,6 +38,8 @@ export interface MatchPrefs {
   workplace: Workplace
   /** The levels they picked in the fitting (src/lib/feed/fitting.ts). Empty/absent: judge by the resume's years. */
   levels?: Level[]
+  /** What they said they're after, in their own words. The title picker puts it ahead of the resume. */
+  want?: string
 }
 
 /** How many jobs get the real Job match per run (each may need one model call the first time). */
@@ -297,7 +299,7 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // or spending is paused, the splitter's titles (searchTitles) stand alone.
   const own = input.prefs.targetTitles.map((t) => t.trim()).filter(Boolean)
   const pick = deps.pickTitles === undefined ? pickSearchTitles : deps.pickTitles
-  const picked = pick && (await canSpend()) ? await pick({ resume, own, levels: input.prefs.levels, workplace: input.prefs.workplace }).catch(() => []) : []
+  const picked = pick && (await canSpend()) ? await pick({ resume, own, levels: input.prefs.levels, workplace: input.prefs.workplace, want: input.prefs.want }).catch(() => []) : []
   // Saved with their prefs so the list (which reads them back) counts the model's titles as close too.
   const savedTitles = picked.length ? [...new Set([...own, ...picked])].slice(0, MAX_SAVED_TITLES) : input.prefs.targetTitles
   const prefs: MatchPrefs = { ...input.prefs, targetTitles: savedTitles }

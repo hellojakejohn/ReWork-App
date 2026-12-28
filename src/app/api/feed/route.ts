@@ -14,7 +14,7 @@ import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
 import { cleanExclude, loadExclude, saveExclude } from '@/lib/feed/filters'
 import { loadFitting, saveFitting } from '@/lib/feed/fitting'
-import { cleanLevels, suggestLevels } from '@/lib/feed/fitting-shared'
+import { cleanLevels, cleanWant, suggestLevels } from '@/lib/feed/fitting-shared'
 import { track } from '@/lib/track'
 import { autoTailorState, claimAutoTailor, finishAutoTailor } from '@/lib/auto-tailor'
 
@@ -50,7 +50,7 @@ async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.res
     limit,
     isPro,
     filters: { exclude },
-    fitting: { levels: fitting.levels, status: fitting.status, suggestedLevels: suggestLevels(yearsOf(parsed), parsed.experience[0]?.title ?? '') },
+    fitting: { levels: fitting.levels, status: fitting.status, suggestedLevels: suggestLevels(yearsOf(parsed), parsed.experience[0]?.title ?? ''), want: fitting.want },
     autoTailor: await autoTailorState(userId, resume.id).catch(() => null),
   }
 }
@@ -82,13 +82,15 @@ export async function POST(request: NextRequest) {
     await savePrefs(ctx.userId, ctx.resume.id, prefs)
     // The fitting's other answers ride along: levels, words to skip, and how it ended.
     const before = await loadFitting(ctx.userId)
-    const sent = input as { levels?: unknown; exclude?: unknown; fitting?: unknown }
+    const sent = input as { levels?: unknown; exclude?: unknown; fitting?: unknown; want?: unknown }
     const levels = Array.isArray(sent.levels) ? cleanLevels(sent.levels) : before.levels
     const status = sent.fitting === 'done' || sent.fitting === 'skipped' ? sent.fitting : before.status
-    if (Array.isArray(sent.levels) || status !== before.status) await saveFitting(ctx.userId, { levels, status })
+    const want = typeof sent.want === 'string' ? cleanWant(sent.want) : before.want
+    if (Array.isArray(sent.levels) || status !== before.status || want !== before.want) await saveFitting(ctx.userId, { levels, status, want })
     if (Array.isArray(sent.exclude)) await saveExclude(ctx.userId, cleanExclude(sent.exclude))
     prefs.levels = levels
-    if (status && status !== before.status) await track(status === 'done' ? 'onboarding_completed' : 'onboarding_skipped', { levels: levels.length, titles: prefs.targetTitles.length, workplace: prefs.workplace, skip: Array.isArray(sent.exclude) ? sent.exclude.length : undefined }, ctx.userId)
+    prefs.want = want
+    if (status && status !== before.status) await track(status === 'done' ? 'onboarding_completed' : 'onboarding_skipped', { levels: levels.length, hasWant: !!want, titles: prefs.targetTitles.length, workplace: prefs.workplace, skip: Array.isArray(sent.exclude) ? sent.exclude.length : undefined }, ctx.userId)
     const outcome = await matchForResume(ctx.userId, ctx.resume, prefs)
     // A new user's first matches: maybe tailor the top Strong one as a gift, after the response.
     // The claim is taken now so the response already says "tailoring"; the model call runs after it.
