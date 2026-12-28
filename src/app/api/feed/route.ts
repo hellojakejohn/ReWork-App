@@ -96,8 +96,8 @@ export async function POST(request: NextRequest) {
     // The claim is taken now so the response already says "tailoring"; the model call runs after it.
     // The titles the model picked during the run are saved, not in `prefs`: judge the gift the way
     // the list is judged (body() reads the saved titles), or a person who typed none never gets one.
-    const after = outcome.ok ? await loadPrefs(ctx.resume.id) : null
-    const gift = outcome.ok ? await claimAutoTailor(ctx.userId, ctx.resume, after ? { ...prefs, targetTitles: after.targetTitles } : prefs) : null
+    const savedAfter = outcome.ok ? await loadPrefs(ctx.resume.id) : null
+    const gift = outcome.ok ? await claimAutoTailor(ctx.userId, ctx.resume, savedAfter ? { ...prefs, targetTitles: savedAfter.targetTitles } : prefs) : null
     if (gift) after(() => finishAutoTailor(gift))
     const out = await body(ctx.userId, ctx.resume)
     if (!outcome.ok) return NextResponse.json({ ...out, success: false, error: outcome.error }, { status: outcome.status })
