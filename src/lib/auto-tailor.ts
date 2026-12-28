@@ -8,7 +8,8 @@
 //    pause, and skips a downgraded (75%+) budget;
 //  - once per user, ever: an `auto_tailor_started` event is the claim, written BEFORE the model
 //    call, and a failure never clears it. No retries;
-//  - no Strong match, no work: nothing is logged.
+//  - best match = Strong, else a Good one with a close title and a level that fits (Dec 28);
+//    only an ad we hold in full counts (not an Adzuna preview or a stub); none, no work: nothing is logged.
 // Server only. claimAutoTailor runs before the POST /api/feed response, finishAutoTailor inside after().
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
@@ -23,6 +24,7 @@ import { clip, httpUrlOrNull } from '@/lib/input'
 import { INPUT_LIMITS, TAILOR_FIELD_LIMITS as L } from '@/lib/plans'
 import { msSince, track } from '@/lib/track'
 import { listMatches } from '@/lib/feed/match'
+import { isThinAd } from '@/lib/feed/match-reasons'
 import { searchTitles, type MatchPrefs } from '@/lib/feed/match'
 import { yearsOf } from '@/lib/feed/prefilter'
 import { masterToParsed } from '@/lib/master-resume'
@@ -34,11 +36,23 @@ export const MIN_DESCRIPTION_CHARS = 400
 /** A started claim with no outcome after this long counts as dead (the function timed out). */
 export const PENDING_MS = 6 * 60 * 1000
 
-/** Pure: the match to tailor, or null. Only the top match, only if Strong, only untailored. */
-export function pickAutoTailorMatch<T extends { fit?: string; score: number; applicationId: string | null }>(matches: T[]): T | null {
-  const top = matches[0]
-  if (!top || top.applicationId) return null
-  return top.fit === 'Strong' && top.score >= 80 ? top : null
+type Candidate = { fit?: string; score: number; applicationId: string | null; why?: { title: { fit: string }; level: { fits: boolean } } }
+
+/**
+ * Pure: the matches worth a free tailor, best first. Strong ones (80+), then Good ones (60+)
+ * whose title is a close match and whose level fits. Never one already tailored. Order within
+ * each tier is the list's own.
+ */
+export function autoTailorCandidates<T extends Candidate>(matches: T[]): T[] {
+  const open = matches.filter((m) => !m.applicationId)
+  const strong = open.filter((m) => m.fit === 'Strong' && m.score >= 80)
+  const good = open.filter((m) => m.fit === 'Good' && m.score >= 60 && m.why?.title.fit === 'close' && m.why.level.fits)
+  return [...strong, ...good]
+}
+
+/** Pure: the first match worth a free tailor, or null. */
+export function pickAutoTailorMatch<T extends Candidate>(matches: T[]): T | null {
+  return autoTailorCandidates(matches)[0] ?? null
 }
 
 /** Pure: has this user run out of "new user" status? */
@@ -93,13 +107,19 @@ async function claim(userId: string, resume: ResumeRow, prefs: MatchPrefs): Prom
 
   const parsed = masterToParsed(resume)
   const wanted = searchTitles(parsed, prefs)
-  const { matches } = await listMatches(prisma, userId, resume.id, 1, { wanted, years: yearsOf(parsed), levels: prefs.levels })
-  const pick = pickAutoTailorMatch(matches)
-  if (!pick) return null
-
-  const match = await prisma.jobMatch.findFirst({ where: { id: pick.id, userId }, select: { id: true, applicationId: true, job: { select: { title: true, company: true, location: true, description: true, url: true, source: true, closedAt: true } } } })
-  const job = match?.job
-  if (!match || match.applicationId || !job || job.closedAt || job.source === 'adzuna') return null
+  const { matches } = await listMatches(prisma, userId, resume.id, 10, { wanted, years: yearsOf(parsed), levels: prefs.levels })
+  // The best candidate we hold a whole ad for: a search engine's preview or a stub is not enough
+  // to tailor honestly, so those are skipped and the next one is tried.
+  let match: { id: string; job: { title: string; company: string; location: string; description: string | null; url: string | null } } | null = null
+  for (const c of autoTailorCandidates(matches)) {
+    const row = await prisma.jobMatch.findFirst({ where: { id: c.id, userId }, select: { id: true, applicationId: true, job: { select: { title: true, company: true, location: true, description: true, url: true, source: true, closedAt: true } } } })
+    const j = row?.job
+    if (!row || row.applicationId || !j || j.closedAt || isThinAd(j.description, j.source)) continue
+    match = { id: row.id, job: j }
+    break
+  }
+  if (!match) return null
+  const job = match.job
   const description = (job.description ?? '').slice(0, INPUT_LIMITS.jobDescriptionChars)
   if (description.length < MIN_DESCRIPTION_CHARS) return null
 
