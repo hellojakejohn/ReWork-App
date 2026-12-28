@@ -19,6 +19,13 @@ describe('buildPickPrompt', () => {
     expect(p).toContain('Lahore, Pakistan')
     expect(p).toContain('Operations Manager')
     expect(p).toContain('Policy research')
+    expect(p).toContain('(they said nothing)')
+  })
+  it('puts their own words in, ahead of the resume', () => {
+    const resume = { contact: { fullName: 'X', headline: '', email: '', phone: '', location: '', links: [] }, summary: '', skills: [], experience: [], projects: [], education: [], certifications: [], extraSections: [] } as ParsedResume
+    const p = buildPickPrompt({ resume, own: [], want: 'remote ops job, open to research' })
+    expect(p).toContain('"remote ops job, open to research"')
+    expect(p).toContain('outrank the resume')
   })
 })
 

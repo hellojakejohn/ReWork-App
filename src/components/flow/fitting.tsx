@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { cn } from "@/lib/utils"
 import { usState } from "@/lib/feed/prefilter"
-import { LEVELS, LEVEL_LABEL, levelChoices, type Level } from "@/lib/feed/fitting-shared"
+import { LEVELS, LEVEL_LABEL, MAX_WANT, levelChoices, type Level } from "@/lib/feed/fitting-shared"
 import { capture } from "@/lib/client-track"
 import { logFitting, type Workplace } from "./api"
 import { ErrorNote, inputClass } from "./ui"
@@ -40,6 +40,8 @@ const LEVEL_HINT: Record<Level, string> = {
 }
 
 export interface FittingValues {
+  /** The job they're after in their own words ("" = didn't say). */
+  want: string
   titles: string[]
   levels: Level[]
   workplace: Workplace
@@ -101,6 +103,7 @@ export function Fitting({
   suggestedLevels,
   home,
   existing,
+  initialWant = "",
   running,
   stages,
   stage,
@@ -113,6 +116,8 @@ export function Fitting({
   home: string
   /** Opened again by someone who already has matches ("Change" / "Update your fitting"). */
   existing: boolean
+  /** What they said last time, in their own words. */
+  initialWant?: string
   running: boolean
   stages: { id: string; label: string }[]
   stage: string | null
@@ -121,6 +126,7 @@ export function Fitting({
   onCancel?: () => void
 }) {
   const [step, setStep] = useState(0)
+  const [want, setWant] = useState(initialWant)
   const [titles, setTitles] = useState(initial.titles)
   const [levels, setLevels] = useState<Level[]>(initial.levels.length ? initial.levels : suggestedLevels)
   const [workplace, setWorkplace] = useState<Workplace>(initial.workplace)
@@ -132,9 +138,9 @@ export function Fitting({
     logFitting({ event: "started", existing })
   }, [existing])
 
-  const values = (): FittingValues => ({ titles, levels, workplace, exclude })
+  const values = (): FittingValues => ({ want: want.trim(), titles, levels, workplace, exclude })
   const id = STEPS[step].id
-  const canNext = id !== "titles" || titles.length > 0
+  const canNext = id !== "titles" || titles.length > 0 || want.trim().length > 0
   const last = step === STEPS.length - 1
 
   const next = () => {
@@ -152,7 +158,7 @@ export function Fitting({
   const skip = () => {
     capture("onboarding_skipped", { step: id, existing })
     // Defaults: what's pre-filled, with the suggested skip words only if they never saw that step.
-    onFinish({ titles, levels, workplace, exclude: skipSeeded.current ? exclude : initial.exclude }, "skipped")
+    onFinish({ want: want.trim(), titles, levels, workplace, exclude: skipSeeded.current ? exclude : initial.exclude }, "skipped")
   }
   const toggleLevel = (l: Level) => setLevels((cur) => (cur.includes(l) ? cur.filter((x) => x !== l) : LEVELS.filter((x) => x === l || cur.includes(x))))
 
@@ -178,7 +184,7 @@ export function Fitting({
 
       <CustomerCard
         rows={[
-          { label: "Role", value: titles.slice(0, 2).join(", "), active: id === "titles" },
+          { label: "Role", value: want.trim() ? want.trim().slice(0, 60) : titles.slice(0, 2).join(", "), active: id === "titles" },
           { label: "Level", value: step > 0 || existing ? levels.map((l) => LEVEL_LABEL[l]).join(", ") : "", active: id === "level" },
           { label: "Where", value: step > 1 || existing ? (workplace === "remote" || !home ? "Remote" : workplace === "near" ? `Near ${home}` : `Remote + near ${home}`) : "", active: id === "place" },
           { label: "Skip", value: step > 2 || existing ? exclude.slice(0, 3).join(", ") || "nothing" : "", active: id === "skip" },
@@ -187,9 +193,19 @@ export function Fitting({
 
       {id === "titles" && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-text">What roles do you want next?</p>
+          <p className="text-sm font-medium text-text">What job are you actually after?</p>
+          <textarea
+            className={cn(inputClass, "min-h-[4.5rem] resize-y")}
+            value={want}
+            maxLength={MAX_WANT}
+            rows={2}
+            aria-label="The job you want, in your own words"
+            placeholder="In your own words, e.g. a remote operations job, open to research roles"
+            onChange={(e) => setWant(e.target.value)}
+          />
+          <p className="text-xs text-text-muted">Plain words are fine: the kind of work, remote or not, a country. We turn it into the job titles we search for, ahead of your resume. Switching careers? Say the job you want, not the one you had.</p>
+          <p className="pt-1 text-xs font-medium text-text-secondary">{want.trim() ? "Titles from your resume (remove any that aren't it)" : "Roles we'll search for"}</p>
           <ChipInput values={titles} onChange={setTitles} max={3} label="Roles you want" placeholder={titles.length ? "Add another (up to 3)" : "e.g. Operations Coordinator"} />
-          <p className="text-xs text-text-muted">Switching careers? Type the job you want, not the one you had.</p>
         </div>
       )}
 
@@ -253,7 +269,7 @@ export function Fitting({
         <Button onClick={next} loading={running} disabled={!canNext}>
           {!running && last && <Sparkles className="h-4 w-4" />} {running ? "Searching" : last ? "Find my matches" : "Next"}
         </Button>
-        {titles.length > 0 && !running && (
+        {(titles.length > 0 || want.trim()) && !running && (
           <Button variant="text" onClick={skip} title="Use what we filled in">
             Skip, use these
           </Button>
@@ -268,7 +284,7 @@ export function Fitting({
         <div className="space-y-2">
           <MeasuringMoment
             facts={[
-              { label: "Role", value: titles.slice(0, 2).join(", ") },
+              { label: "Role", value: want.trim() ? want.trim().slice(0, 60) : titles.slice(0, 2).join(", ") },
               { label: "Level", value: levels.map((l) => LEVEL_LABEL[l]).join(", ") },
               { label: "Where", value: workplace === "remote" || !home ? "Remote" : workplace === "near" ? `Near ${home}` : `Remote + near ${home}` },
             ]}

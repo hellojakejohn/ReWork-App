@@ -22,9 +22,11 @@ export interface PickInput {
   own: string[]
   levels?: Level[]
   workplace?: string
+  /** Their own words about the job they want. Outranks everything on the resume. */
+  want?: string
 }
 
-export function buildPickPrompt({ resume, own, levels, workplace }: PickInput): string {
+export function buildPickPrompt({ resume, own, levels, workplace, want }: PickInput): string {
   const jobs = resume.experience.slice(0, 4).map((e) => `- ${e.title} at ${e.company}${e.current ? ' (current)' : ''}: ${(e.bullets ?? []).slice(0, 2).join('; ').slice(0, 220)}`)
   const skills = resume.skills.flatMap((g) => g.items).slice(0, 25).join(', ')
   const edu = (resume.education ?? []).slice(0, 2).map((e) => [e.credential, e.field].filter(Boolean).join(' ')).filter(Boolean).join('; ')
@@ -37,8 +39,10 @@ Rules:
 - Seniority: use the level word of their latest title (none = none). Never add Senior, Lead, Principal, Head or Director unless their own titles say so or they have 7+ years. A mid-level "Software Engineer" gets "Software Engineer", not "Senior Software Engineer".
 - Match the level they want (${levels?.length ? levels.map((l) => LEVEL_LABEL[l] ?? l).join(', ') : 'judge from their years and last title'}). Never pick a level above their experience.
 - Do not repeat the titles they already chose: ${own.length ? own.join('; ') : '(none)'}.
-- Only roles their resume supports. Do not invent a career change.
+- THEIR OWN WORDS below say what job they want. They outrank the resume's titles: the first titles you pick follow what they said (field, remote, level, country), as real job titles. Use the resume to judge level and which fields they can credibly do. If their words name a field the resume doesn't support at all, still follow their words, one step down in level.
+- Without their own words, only roles their resume supports. Do not invent a career change.
 
+THEIR OWN WORDS: ${want ? `"${want}"` : '(they said nothing)'}
 HEADLINE: ${resume.contact.headline || '(none)'}
 LOCATION: ${resume.contact.location || '(none)'}   WORKPLACE WANTED: ${workplace ?? 'any'}
 SUMMARY: ${(resume.summary ?? '').slice(0, 400)}

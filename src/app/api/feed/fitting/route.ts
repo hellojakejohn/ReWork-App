@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   if (body?.dismiss === true) {
     const f = await loadFitting(userId)
     if (!f.status) {
-      await saveFitting(userId, { levels: f.levels, status: 'skipped' })
+      await saveFitting(userId, { levels: f.levels, status: 'skipped', want: f.want })
       await track('onboarding_skipped', { existing: true, levels: f.levels.length }, userId)
     }
     return NextResponse.json({ success: true })

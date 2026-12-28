@@ -433,14 +433,15 @@ export function MatchesPanel({
     const finish = (v: FittingValues, how: "done" | "skipped") => {
       setTitles(v.titles)
       setWorkplace(v.workplace)
-      void run(v.titles, v.workplace, { levels: v.levels, exclude: v.exclude, fitting: how })
+      void run(v.titles, v.workplace, { levels: v.levels, exclude: v.exclude, fitting: how, want: v.want })
     }
     return (
       <Fitting
-        initial={{ titles, levels: (feed.fitting?.levels ?? []) as Level[], workplace, exclude }}
+        initial={{ want: feed.fitting?.want ?? "", titles, levels: (feed.fitting?.levels ?? []) as Level[], workplace, exclude }}
         suggestedLevels={(feed.fitting?.suggestedLevels ?? []) as Level[]}
         home={home}
         existing={!!feed.prefs}
+        initialWant={feed.fitting?.want ?? ""}
         running={running}
         stages={SEARCH_STAGES}
         stage={searchStage}
@@ -593,8 +594,13 @@ export function MatchesPanel({
             <div className="rounded-card border border-border bg-surface-raised p-4 text-sm" role="status">
               <p className="font-semibold text-text">Nothing here is a strong fit yet.</p>
               <p className="mt-1 text-text-muted">
-                The % blends how close the job title is, the level, and how many of its key skills your resume already shows, so 60% is a good fit and 80% is strong. Got a job you actually want? Paste it and we&apos;ll tailor for that one.
+                The % blends how close the job title is, the level, and how many of its key skills your resume already shows, so 60% is a good fit and 80% is strong. Tell us the job you&apos;re actually after and we&apos;ll search for that, or paste one you want and we&apos;ll tailor for that one.
               </p>
+              {!compact && (
+                <Button size="sm" className="mt-3 mr-2" onClick={() => setAsking(true)}>
+                  Say what job you want
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 size="sm"
