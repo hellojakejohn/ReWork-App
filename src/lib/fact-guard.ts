@@ -16,6 +16,7 @@
 //   the match score never drops
 //
 // A false positive only reverts to the user's own bullet, so these lean strict.
+import { germanPhraseSupported, looksGerman, stemAllowed } from './text-facts'
 import type {
   FactGuardResult,
   FactGuardWarning,
@@ -82,6 +83,8 @@ const GENERIC_CAPS = new Set([
  */
 export function newNames(text: string, masterText: string): string[] {
   const out = new Set<string>()
+  // German capitalises every noun: compare by stem there ("Jahren" for "Jahre").
+  const german = looksGerman(text)
   for (const sentence of text.split(/(?<=[.!?;:])\s+|\s+[-\u2013\u2014]\s+/)) {
     const tokens = sentence.split(/\s+/)
     for (let i = 1; i < tokens.length; i++) {
@@ -89,7 +92,7 @@ export function newNames(text: string, masterText: string): string[] {
       for (const part of tokens[i].split(/[-/]/)) {
         const word = part.replace(/^[^A-Za-z0-9]+/, '').replace(/[^A-Za-z0-9+#]+$/, '')
         if (word.length < 2 || !/^[A-Z]/.test(word) || GENERIC_CAPS.has(word.toLowerCase())) continue
-        if (!inMaster(masterText, word)) out.add(word)
+        if (!inMaster(masterText, word) && !(german && !/[A-Z]{2}/.test(word) && stemAllowed(word, masterText))) out.add(word)
       }
     }
   }
@@ -390,7 +393,7 @@ function guardSkills(master: TailorInput, output: TailorOutput, masterText: stri
     const key = skill.toLowerCase()
     if (!skill || seen.has(key)) continue
     seen.add(key)
-    const inMaster = master.skills.some((s) => sameText(s, skill)) || containsTerm(masterText, skill) || shown.some((k) => sameText(k, skill))
+    const inMaster = master.skills.some((s) => sameText(s, skill)) || containsTerm(masterText, skill) || shown.some((k) => sameText(k, skill)) || germanPhraseSupported(skill, masterText)
     if (inMaster) kept.push(skill)
     else dropped.push(skill)
   }
