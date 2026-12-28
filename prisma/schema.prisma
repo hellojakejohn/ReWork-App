@@ -309,6 +309,28 @@ model Lead {
   @@map("leads")
 }
 
+// Job alerts, no account: "email me new nurse jobs in St. Paul" on the public job pages and /fit.
+// Double opt-in (confirmedAt), one-tap unsubscribe, one email a day at most and only when
+// there is something new. Never merged with users (docs/sql/paste-2026-12-28-job-alerts.sql, src/lib/alerts.ts).
+model JobAlert {
+  id             String    @id @default(cuid())
+  email          String // lowercased
+  role           String // a role slug from src/lib/role-pages.ts
+  place          String    @default("") // "" = anywhere, else a state or country slug
+  ref            String    @default("direct")
+  landing        String?
+  consentVersion String
+  confirmSentAt  DateTime?
+  confirmedAt    DateTime?
+  lastSentAt     DateTime?
+  unsubscribedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([email, role, place])
+  @@index([confirmedAt])
+  @@map("job_alerts")
+}
+
 // Processed Stripe webhook events, for idempotency.
 model StripeEvent {
   id          String   @id

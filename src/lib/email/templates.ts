@@ -400,3 +400,60 @@ ${tips}
     textFooter(f)
   return { subject, preheader, html: shell(preheader, body, f), text }
 }
+
+// ---------- Job alerts (src/lib/alerts.ts) ----------
+
+export interface AlertConfirmData {
+  label: string
+  confirmUrl: string
+}
+
+export function alertConfirmEmail(d: AlertConfirmData, f: Footer): EmailContent {
+  const subject = `Confirm your ${d.label} alert`
+  const preheader = 'One tap and we start watching. Nothing sends until you confirm.'
+  const body = `<tr><td style="padding:0 4px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${C.forest};">Someone (hopefully you) asked ReWork to email new <strong>${esc(d.label)}</strong>. Tap to turn it on. If that wasn't you, ignore this and nothing will ever send.</td></tr>
+<tr><td style="padding:0 4px 16px;">${button(d.confirmUrl, 'Yes, email me new jobs')}</td></tr>
+<tr><td style="padding:0 4px;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">Jake, who builds ReWork</td></tr>`
+  const text = `Someone (hopefully you) asked ReWork to email new ${d.label}.\n\nTap to turn it on: ${d.confirmUrl}\n\nIf that wasn't you, ignore this and nothing will ever send.\n\nJake, who builds ReWork\n` + textFooter(f)
+  return { subject, preheader, html: shell(preheader, body, f), text }
+}
+
+export interface AlertJob {
+  title: string
+  company: string
+  location: string
+  payLabel: string | null
+  /** Where "Check my fit" goes: /fit?job=... on ReWork. */
+  fitUrl: string
+}
+
+export interface AlertDigestData {
+  label: string
+  jobs: AlertJob[]
+  /** Jobs beyond the ones listed. */
+  more: number
+  pageUrl: string
+  signupUrl: string
+}
+
+export function alertDigestEmail(d: AlertDigestData, f: Footer): EmailContent {
+  const total = d.jobs.length + d.more
+  const subject = `${total} new ${d.label}`
+  const preheader = d.jobs.slice(0, 3).map((j) => `${j.title} at ${j.company}`).join(', ')
+  const rows = d.jobs
+    .map(
+      (j, i) =>
+        `<tr><td style="padding:${i ? '12px' : '0'} 0 0;font-family:${SANS};font-size:14px;line-height:20px;color:${C.forest};"><strong>${esc(j.title)}</strong><br><span style="color:${C.muted};">${esc([j.company, j.location, j.payLabel].filter(Boolean).join(' · '))}</span><br><a href="${esc(j.fitUrl)}" style="color:${C.forest};font-size:13px;">Check my fit</a></td></tr>`
+    )
+    .join('\n')
+  const body = `<tr><td style="padding:0 4px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${C.forest};">${total} new ${esc(d.label)} since your last email, from employers' own job boards.</td></tr>
+<tr><td style="padding:0 0 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border:1px solid ${C.border};border-radius:12px;"><tr><td style="padding:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr></table></td></tr>
+<tr><td style="padding:0 4px 16px;">${button(d.pageUrl, d.more > 0 ? `See all ${total} new` : 'See them on ReWork')}</td></tr>
+<tr><td style="padding:0 4px;font-family:${SANS};font-size:13px;line-height:20px;color:${C.muted};">Want these ranked by how well your resume fits? <a href="${esc(d.signupUrl)}" style="color:${C.forest};">Upload it once, free</a>.<br><br>Jake, who builds ReWork</td></tr>`
+  const text =
+    `${total} new ${d.label} since your last email.\n\n` +
+    d.jobs.map((j) => `- ${j.title}, ${[j.company, j.location, j.payLabel].filter(Boolean).join(', ')}\n  ${j.fitUrl}`).join('\n') +
+    `\n\n${d.pageUrl}\n\nRanked by fit with your resume (free): ${d.signupUrl}\n\nJake, who builds ReWork\n` +
+    textFooter(f)
+  return { subject, preheader, html: shell(preheader, body, f), text }
+}
