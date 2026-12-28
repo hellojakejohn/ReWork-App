@@ -315,7 +315,14 @@ describe('model-picked search titles', () => {
     const run = await runMatch({ db, extract: async () => keywords, pickTitles, workdayBoards: [], usajobs: null, adzuna: null, himalayas: false }, { userId: 'u', resumeId: 'r', resume, prefs: { ...prefs, want: 'remote ops' } })
     expect(pickTitles).toHaveBeenCalledWith(expect.objectContaining({ own: ['Operations Coordinator'], want: 'remote ops' }))
     expect(run.searched).toEqual(['Operations Manager', 'Research Consultant', 'Operations Coordinator'])
-    expect(saved.get('r')?.targetTitles).toEqual(['Operations Coordinator', 'Operations Manager', 'Research Consultant'])
+    expect(saved.get('r')?.targetTitles).toEqual(['Operations Manager', 'Research Consultant', 'Operations Coordinator'])
+  })
+
+  it('puts the model titles first when they said what they want, so a full saved list cannot crowd them out', async () => {
+    const { db, prefs: saved } = fakeDb(rows)
+    const full = ['A One', 'B Two', 'C Three', 'D Four', 'E Five', 'F Six']
+    await runMatch({ db, extract: async () => keywords, pickTitles: async () => ['Operations Manager'], workdayBoards: [], usajobs: null, adzuna: null, himalayas: false }, { userId: 'u', resumeId: 'r', resume, prefs: { targetTitles: full, workplace: 'both', want: 'ops' } })
+    expect(saved.get('r')?.targetTitles).toEqual(['Operations Manager', ...full.slice(0, 5)])
   })
 
   it('falls back to the splitter when the model call fails or spending is paused', async () => {

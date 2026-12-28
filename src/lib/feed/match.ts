@@ -301,7 +301,8 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   const pick = deps.pickTitles === undefined ? pickSearchTitles : deps.pickTitles
   const picked = pick && (await canSpend()) ? await pick({ resume, own, levels: input.prefs.levels, workplace: input.prefs.workplace, want: input.prefs.want }).catch(() => []) : []
   // Saved with their prefs so the list (which reads them back) counts the model's titles as close too.
-  const savedTitles = picked.length ? [...new Set([...own, ...picked])].slice(0, MAX_SAVED_TITLES) : input.prefs.targetTitles
+  // When they said what they want, the model's new titles go first so a full list of older ones can't push them out.
+  const savedTitles = picked.length ? [...new Set(input.prefs.want ? [...picked, ...own] : [...own, ...picked])].slice(0, MAX_SAVED_TITLES) : input.prefs.targetTitles
   const prefs: MatchPrefs = { ...input.prefs, targetTitles: savedTitles }
   // What the boards are asked for: the model's titles first (a combined resume title like "Consultant / Director
   // - Research, Operations & Web Delivery" is a poor query), then their own split into single roles.
