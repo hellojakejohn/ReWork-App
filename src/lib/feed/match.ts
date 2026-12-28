@@ -300,7 +300,10 @@ export async function runMatch(deps: MatchDeps, input: { userId: string; resumeI
   // Saved with their prefs so the list (which reads them back) counts the model's titles as close too.
   const savedTitles = picked.length ? [...new Set([...own, ...picked])].slice(0, MAX_SAVED_TITLES) : input.prefs.targetTitles
   const prefs: MatchPrefs = { ...input.prefs, targetTitles: savedTitles }
-  const run: MatchRun = { searched: searchTitles(resume, prefs).slice(0, picked.length ? MAX_SEARCH : 2), workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, himalayasJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
+  // What the boards are asked for: the model's titles first (a combined resume title like "Consultant / Director
+  // - Research, Operations & Web Delivery" is a poor query), then their own split into single roles.
+  const searched = picked.length ? [...new Set([...picked.slice(0, 3), ...expandTitles(own), ...picked.slice(3)])].slice(0, MAX_SEARCH) : searchTitles(resume, prefs).slice(0, 2)
+  const run: MatchRun = { searched, workdayJobs: 0, usajobsJobs: 0, adzunaJobs: 0, himalayasJobs: 0, pool: 0, scored: 0, extracted: 0, fetched: 0, skippedNoBudget: 0, ms: 0 }
 
   const country = personCountry(resume.contact.location)
   const abroad = country && country !== 'us' ? country : null
