@@ -95,10 +95,10 @@ const SCAM_CHECKS: { id: ScamSignalId; label: string; test: (s: string) => boole
     id: 'pay_to_start',
     label: 'It asks you to pay something or handle a check. Real employers never charge you to start or ask you to deposit their checks.',
     test: (s) =>
-      !/\b(no|not|never|don['’]t|doesn['’]t|won['’]t|will not|free|without|zero|waived?)\b[^.\n]{0,40}\b(fees?|costs?|deposits?|charges?)\b/i.test(s) &&
+      !/\b(no|not|never|don['’]t|doesn['’]t|won['’]t|will not|free|without|zero|waived?|reimburs\w*|(?:employer|company|we|facility) (?:pays?|covers?)|covered by)\b[^.\n]{0,40}\b(fees?|costs?|deposits?|charges?)\b/i.test(s) &&
       // "a training fee", or a cost with a price on it. Not "processing costs" or "GPU training
       // costs", which are the job's own work at fintech and ML companies.
-      (/\b(training|registration|onboarding|starter(?: kit)?|application|processing|equipment|enrollment|certification) (fee|deposit)s?\b/i.test(s) ||
+      (/\b(training|registration|onboarding|starter(?: kit)?|application|processing|equipment|enrollment|certification|licensing|licen[sc]e|credentialing|background check|uniform|scrubs) (fee|deposit)s?\b/i.test(s) ||
         /\b(training|registration|onboarding|starter(?: kit)?|application|processing|equipment|enrollment|certification) (cost|charge)s? (of|is|are)\s*\$\s?\d/i.test(s) ||
         /\b(you will|you'll|you must|you need to|required to|need to|must first)\s+(pay|purchase|buy)\b/i.test(s) ||
         /\b(deposit|cash) (the|a|our) (check|cheque)\b/i.test(s) ||

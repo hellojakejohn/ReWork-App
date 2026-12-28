@@ -241,3 +241,15 @@ describe('matchAgeNote', () => {
     expect(matchAgeNote('2026-08-01T00:00:00Z', now)).toBe('Posted about 4 months ago')
   })
 })
+
+describe('scamSignals: health care', () => {
+  it('flags a nurse ad that charges for licensing, credentialing or scrubs', () => {
+    expect(scamSignals('Remote RN positions. You will pay a one-time credentialing fee of $149 before your first shift.').map((s) => s.id)).toContain('pay_to_start')
+    expect(scamSignals('Applicants cover a $99 background check fee up front.').map((s) => s.id)).toContain('pay_to_start')
+  })
+  it('leaves ads where the employer pays alone', () => {
+    expect(scamSignals('We reimburse your licensing fee and cover credentialing costs. Uniform provided.')).toEqual([])
+    expect(scamSignals('The facility pays the background check fee. BLS and ACLS required.')).toEqual([])
+    expect(scamSignals('No licensing fee. Active RN license in good standing required.')).toEqual([])
+  })
+})
