@@ -15,6 +15,7 @@ export function AlertCard({
   label,
   roles,
   from = "page",
+  heading,
   className = "",
 }: {
   /** Fixed role slug (job pages). Leave out with `roles` to let the person pick (/fit). */
@@ -24,6 +25,8 @@ export function AlertCard({
   label?: string
   roles?: { slug: string; title: string }[]
   from?: "page" | "fit"
+  /** Replaces the default heading (picker mode on pages that are not about one role). */
+  heading?: string
   className?: string
 }) {
   const id = useId()
@@ -68,7 +71,7 @@ export function AlertCard({
         <form onSubmit={(e) => void send(e)} className="relative">
           <label htmlFor={`${id}-email`} className="flex items-start gap-2 font-serif text-lg font-semibold text-text">
             <Bell className="mt-1 h-4 w-4 shrink-0 text-text-muted" aria-hidden />
-            {label ? `Email me new ${label}` : "Email me new jobs like this"}
+            {heading ?? (label ? `Email me new ${label}` : "Email me new jobs like this")}
           </label>
           {roles && (
             <select
