@@ -4,6 +4,7 @@ import { isTestAccountEmail } from '@/lib/test-account'
 describe('isTestAccountEmail', () => {
   it('matches only the loop test address on our domain', () => {
     expect(isTestAccountEmail('loop-test+20261225@rework.careers')).toBe(true)
+    expect(isTestAccountEmail('loop-test+20261228eu_nurse@rework.careers')).toBe(true)
     expect(isTestAccountEmail(' Loop-Test+20261225@Rework.Careers ')).toBe(true)
   })
   it('does not match real people or lookalikes', () => {
