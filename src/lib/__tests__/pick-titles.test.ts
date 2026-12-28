@@ -57,11 +57,13 @@ describe('no step up in level', () => {
 
 import { allowedEntryWords } from '@/lib/feed/pick-titles'
 describe('no step down for experienced people', () => {
-  const rep = (years: number) => ({ contact: { fullName: 'X', headline: '', email: '', phone: '', location: '', links: [] }, summary: '', skills: [], experience: [{ id: 'e', title: 'Sales Team Lead', company: 'Co', location: '', startDate: `${2026 - years}-01`, endDate: 'present', current: true, bullets: [] }], projects: [], education: [], certifications: [], extraSections: [] }) as ParsedResume
+  const rep = (years: number, title = 'Sales Team Lead') => ({ contact: { fullName: 'X', headline: '', email: '', phone: '', location: '', links: [] }, summary: '', skills: [], experience: [{ id: 'e', title, company: 'Co', location: '', startDate: `${2026 - years}-01`, endDate: 'present', current: true, bullets: [] }], projects: [], education: [], certifications: [], extraSections: [] }) as ParsedResume
   it('drops entry-level picks at 3+ years, keeps them for a newcomer', () => {
     const picks = ['Sales Development Representative', 'Account Executive', 'Sales Associate', 'Sales Assistant']
     expect(cleanPicked(picks, [], new Set(['*']), allowedEntryWords({ resume: rep(6), own: [] }))).toEqual(['Account Executive'])
-    expect(cleanPicked(picks, [], new Set(['*']), allowedEntryWords({ resume: rep(1), own: [] }))).toHaveLength(4)
+    expect(cleanPicked(picks, [], new Set(['*']), allowedEntryWords({ resume: rep(1, 'Sales Representative'), own: [] }))).toHaveLength(4)
+    // A lead-level title restricts even with under 3 years.
+    expect(cleanPicked(picks, [], new Set(['*']), allowedEntryWords({ resume: rep(1), own: [] }))).toEqual(['Account Executive'])
     expect(cleanPicked(picks, [], new Set(['*']), allowedEntryWords({ resume: rep(6), own: [], want: 'a sales development representative role' }))).toEqual(['Sales Development Representative', 'Account Executive'])
   })
 })
