@@ -34,6 +34,7 @@ export function buildPickPrompt({ resume, own, levels, workplace }: PickInput): 
 Rules:
 - ${MAX_PICKED} titles at most, best fit first. Different jobs they could win, not the same job reworded.
 - A title must name ONE role, plain words ("Operations Manager", "Registered Nurse", "Research Consultant"). Never join roles with / & or "and", and never glue a field word onto a role word that makes a different job ("Operations Delivery").
+- Seniority: use the level word of their latest title (none = none). Never add Senior, Lead, Principal, Head or Director unless their own titles say so or they have 7+ years. A mid-level "Software Engineer" gets "Software Engineer", not "Senior Software Engineer".
 - Match the level they want (${levels?.length ? levels.map((l) => LEVEL_LABEL[l] ?? l).join(', ') : 'judge from their years and last title'}). Never pick a level above their experience.
 - Do not repeat the titles they already chose: ${own.length ? own.join('; ') : '(none)'}.
 - Only roles their resume supports. Do not invent a career change.
