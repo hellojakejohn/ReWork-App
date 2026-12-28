@@ -156,7 +156,7 @@ export async function closeStaleSearched(db: Db, now = new Date()): Promise<numb
   const federal = await db.job.updateMany({ where: { source: 'usajobs', closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
   // Adzuna and Himalayas jobs are short-lived and re-found by the next search when still up.
   const adzuna = await db.job.updateMany({ where: { source: { in: ['adzuna', 'himalayas'] }, closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
-  // SmartRecruiters companies read only in part (Domino's: newest 2,000 of 25k). Fully read
+  // SmartRecruiters companies read only in part (none now that Domino's is a sample). Fully read
   // ones are seen daily, so this never touches them.
   const partial = await db.job.updateMany({ where: { source: 'smartrecruiters', closedAt: null, lastSeenAt: { lt: daysAgo(14) }, ...kept }, data: { closedAt: now } })
   // Board jobs whose board stopped answering (404, taken out by board-health, removed from the

@@ -11,7 +11,7 @@ const NOT_A_COMPANY = /:(search|all)$/
 
 /**
  * Boards we don't read in full each morning, so we can't honestly say how many jobs they have open:
- * Workday jobs turn up only when a match search finds them, and Domino's is read 2,000 at a time.
+ * Workday jobs turn up only when a match search finds them, and Domino's is a small sample.
  */
 const READ_IN_PART = /^(workday:|smartrecruiters:Dominos$)/
 

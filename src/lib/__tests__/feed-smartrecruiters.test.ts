@@ -52,4 +52,23 @@ describe('SmartRecruiters', () => {
     const r = await pullSmartRecruiters(db, b, { fetchFn })
     expect(r).toMatchObject({ listed: 6000, closed: 0 })
   })
+
+  it('keeps a small varied sample of a huge board and closes the rest', async () => {
+    const content = [...Array.from({ length: 30 }, (_, i) => post(`d${i}`, { name: 'Delivery Driver' })), ...Array.from({ length: 3 }, (_, i) => post(`m${i}`, { name: 'Store Manager' }))]
+    const urls: string[] = []
+    const fetchFn = (async (u: string) => (urls.length === 0 ? (urls.push(u), new Response(JSON.stringify({ totalFound: 25000, content }))) : (urls.push(u), new Response(JSON.stringify({ totalFound: 25000, content: [post('x9', { name: 'Store Manager' })] }))))) as never
+    const created: any[] = []
+    const closedIds: string[] = []
+    const db: any = {
+      job: {
+        findMany: async () => [{ id: 'smartrecruiters:Dominos:old', closedAt: null }],
+        createMany: async ({ data }: any) => (created.push(...data), { count: data.length }),
+        updateMany: async ({ where, data }: any) => (data.closedAt && closedIds.push(...(where.id?.in ?? [])), { count: 1 }),
+      },
+    }
+    await pullSmartRecruiters(db, { id: 'Dominos', company: "Domino's", usOnly: true, sample: { pages: 2, perRole: 5 } }, { fetchFn })
+    expect(urls).toHaveLength(2)
+    expect(created).toHaveLength(9)
+    expect(closedIds).toContain('smartrecruiters:Dominos:old')
+  })
 })

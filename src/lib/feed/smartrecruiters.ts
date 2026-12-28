@@ -5,7 +5,7 @@
 // https://developers.smartrecruiters.com/docs/posting-api
 import type { PrismaClient } from '@prisma/client'
 import { syncBoard, toJobRow, type SyncResult } from './sync'
-import type { FeedJob } from './boards'
+import { roleKey, type FeedJob } from './boards'
 
 type Json = any // eslint-disable-line @typescript-eslint/no-explicit-any
 type Db = Pick<PrismaClient, 'job'>
@@ -14,8 +14,14 @@ export interface SmartRecruitersBoard {
   /** The company id in jobs.smartrecruiters.com/{id}/... */
   id: string
   company: string
-  /** Read US postings only (Domino's: 25k US stores, the window would be all US anyway). */
+  /** Read US postings only. */
   usOnly?: boolean
+  /**
+   * A company with far more postings than the pool should hold: read only the newest
+   * `pages` pages and keep at most `perRole` of each role. The sample is the whole board
+   * as far as we care, so everything outside it closes (saved/applied jobs are kept).
+   */
+  sample?: { pages: number; perRole: number }
 }
 
 // Checked live Nov 14 (US postings): fitness clubs, car rental, manufacturing, media, credit, tech.
@@ -31,7 +37,8 @@ export const SMARTRECRUITERS_BOARDS: SmartRecruitersBoard[] = [
   { id: 'Continental', company: 'Continental' },
   // Nov 19 (checked live): pizza delivery and stores (25k US postings; the newest pages are
   // pulled), restaurants, pharma.
-  { id: 'Dominos', company: "Domino's", usOnly: true },
+  // Dec 28: 25k near-identical store postings were 36% of the pool. Keep a small varied sample.
+  { id: 'Dominos', company: "Domino's", usOnly: true, sample: { pages: 5, perRole: 10 } },
   { id: 'RaisingCanes', company: "Raising Cane's" },
   // Nov 22 (checked live, 231 US postings): retail stores.
   { id: 'Primark', company: 'Primark' },
@@ -96,14 +103,14 @@ export function parseSmartRecruitersList(b: SmartRecruitersBoard, data: Json): (
 
 /**
  * Every posting of one company (newest first, up to 6,000). Closes what's gone only when
- * every posting was read: Domino's has 25k, so its newest 2,000 are a window, not the list,
- * and jobs that slid out of it are still open. Those close after 14 days unseen
- * (`closeStaleSearched`).
+ * every posting was read. A `sample` board (Domino's, 25k) is a deliberate small sample, so
+ * it counts as fully read and whatever is outside the sample closes.
  */
 export async function pullSmartRecruiters(db: Db, b: SmartRecruitersBoard, { fetchFn = fetch, now = new Date() }: { fetchFn?: typeof fetch; now?: Date } = {}): Promise<SyncResult> {
   const jobs: ReturnType<typeof parseSmartRecruitersList> = []
   let total = Infinity
-  for (let page = 0; page < MAX_PAGES && page * PAGE < total; page++) {
+  const maxPages = b.sample ? Math.min(b.sample.pages, MAX_PAGES) : MAX_PAGES
+  for (let page = 0; page < maxPages && page * PAGE < total; page++) {
     const res = await fetchFn(`https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(b.id)}/postings?${b.usOnly ? 'country=us&' : ''}limit=${PAGE}&offset=${page * PAGE}`, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(20_000),
@@ -113,11 +120,21 @@ export async function pullSmartRecruiters(db: Db, b: SmartRecruitersBoard, { fet
     total = Number(data?.totalFound) || 0
     jobs.push(...parseSmartRecruitersList(b, data))
   }
-  const complete = jobs.length > 0 && jobs.length >= total
+  let kept = jobs
+  if (b.sample) {
+    const perRole = new Map<string, number>()
+    kept = jobs.filter((j) => {
+      const k = roleKey(j)
+      const n = perRole.get(k) ?? 0
+      perRole.set(k, n + 1)
+      return n < b.sample!.perRole
+    })
+  }
+  const complete = jobs.length > 0 && (!!b.sample || jobs.length >= total)
   return syncBoard(
     db,
     srBoardId(b),
-    jobs.map((j) => toJobRow(j, now)),
+    kept.map((j) => toJobRow(j, now)),
     { complete, now }
   )
 }
