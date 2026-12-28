@@ -23,7 +23,7 @@ import { levelRankAdjust, type Level } from './fitting-shared'
 import { himalayasQueries, searchHimalayas } from './himalayas'
 import { syncBoard, toJobRow } from './sync'
 import { payFromText } from '@/lib/pay'
-import { ghostSignals, scamSignals } from '@/lib/job-checks'
+import { ghostSignals, scamSignals, staleYearTitle, stripReqNumber } from '@/lib/job-checks'
 import { searchUsajobs, usajobsConfigured, usajobsQueries } from './usajobs'
 import { pickSearchTitles, type PickInput } from './pick-titles'
 import { licenseCheck, licenseNeed, personLicense, type PersonLicense } from './license'
@@ -520,6 +520,7 @@ export async function listMatches(
     .filter((m) => {
       const reach = Math.max(m.score, weightedScore(m.job.keywords, [...m.present, ...m.related]))
       const fit = who ? matchWhy(m.job.title, m, who.wanted, who.years, who.levels).title.fit : null
+      if (staleYearTitle(m.job.title) && !m.savedAt && !m.applicationId) return false
       return worthListing({ reach, saved: !!m.savedAt || !!m.applicationId, titleClose: fit === 'close', titlePartial: fit === 'partly' })
     })
     .map((m) => m.id)
@@ -554,7 +555,7 @@ export async function listMatches(
       ...(why ? { why } : {}),
       ...(lic?.status === 'note' ? { license: lic.note } : {}),
       // Ads found through a job search engine say where they came from (Adzuna's terms).
-      job: { ...job, postedAt: job.postedAt?.toISOString() ?? null, via: viaOf(source) },
+      job: { ...job, title: stripReqNumber(job.title), postedAt: job.postedAt?.toISOString() ?? null, via: viaOf(source) },
       }
     }),
   }

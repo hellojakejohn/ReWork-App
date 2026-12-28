@@ -16,6 +16,28 @@ export function sameCompany(a: string, b: string): boolean {
 }
 
 /** "Senior Designer - Acme" with company "Acme" -> "Senior Designer". Also "|", "at", "@". */
+/**
+ * Requisition numbers some boards put on the end of a title ("RN - 19808988", "LVN Charge
+ * Nurse (75633)"). Shown to a person they read as noise. Years ("Intern 2027") stay.
+ */
+export function stripReqNumber(title: string): string {
+  const t = title
+    .replace(/\s*[-\u2013\u2014]?\s*[(#]\s*\d{3,}\s*\)?\s*$/, '')
+    .replace(/\s+[-\u2013\u2014]\s+\d{5,}\s*$/, '')
+    .trim()
+  return t.length >= 2 ? t : title
+}
+
+/**
+ * A title that names a past year ("Virtual Math Teacher - Fall 2021"): a post that was never
+ * taken down, or an aggregator that re-dated it. Not a live job. A later year in the same title
+ * ("2026/2027") keeps it.
+ */
+export function staleYearTitle(title: string, now = new Date()): boolean {
+  const years = (title.match(/\b(?:19|20)\d{2}\b/g) ?? []).map(Number)
+  return years.length > 0 && Math.max(...years) < now.getFullYear()
+}
+
 export function cleanJobTitle(title: string, company: string): string {
   const t = title.trim()
   if (!company.trim()) return t

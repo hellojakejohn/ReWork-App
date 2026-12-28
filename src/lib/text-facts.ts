@@ -88,6 +88,23 @@ function termAllowed(term: string, allowedText: string): boolean {
   return false
 }
 
+const GERMAN_WORDS = new Set(['und', 'der', 'die', 'das', 'mit', 'für', 'auf', 'von', 'bei', 'im', 'zu', 'ein', 'eine', 'den', 'dem', 'des', 'ist', 'als', 'auch', 'sowie', 'nach', 'zur', 'zum', 'in', 'an', 'aus'])
+
+/** German text capitalises every noun, so a capital letter says nothing about a name there. */
+export function looksGerman(text: string): boolean {
+  const words = text.toLowerCase().match(/[a-zäöüß]+/g) ?? []
+  if (words.length < 8) return false
+  const hits = words.filter((w) => GERMAN_WORDS.has(w)).length
+  return hits / words.length >= 0.12
+}
+
+/** "Jahren" is in a resume that says "Jahre": the first letters agree. Only used for German prose. */
+function stemAllowed(term: string, allowedText: string): boolean {
+  const t = term.toLowerCase()
+  const stem = t.slice(0, Math.max(4, t.length - 3))
+  return allowedText.toLowerCase().includes(stem)
+}
+
 /** Spelled-out numbers ("five engineers") with their numeric token. */
 function wordNumbers(text: string): { raw: string; token: string }[] {
   const out: { raw: string; token: string }[] = []
@@ -114,7 +131,8 @@ export function unsupportedFacts(text: string, allowedText: string, namesText = 
     ...wordNumbers(text).filter((n) => !allowedNumbers.has(n.token) && !containsTerm(allowedText, n.raw)),
   ].map((n) => n.raw)
   const nameSource = namesText ? `${allowedText}\n${namesText}` : allowedText
-  const terms = nameTerms(text).filter((t) => !termAllowed(t, nameSource))
+  const german = looksGerman(text)
+  const terms = nameTerms(text).filter((t) => !termAllowed(t, nameSource) && !(german && !/[A-Z]{2}/.test(t) && stemAllowed(t, nameSource)))
   return { numbers: [...new Set(numbers)], terms }
 }
 
