@@ -509,6 +509,8 @@ export interface FeedMatchDTO {
     skills: { have: number; other: number; of: number }
     level: { fits: boolean; note: string }
   }
+  /** A remote nursing job's license ask we can't settle from the resume. */
+  license?: string
   job: { title: string; company: string; location: string; remote: boolean; payLabel: string | null; postedAt: string | null; url: string; via: string | null }
 }
 export interface FeedDTO {

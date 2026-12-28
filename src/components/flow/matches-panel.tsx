@@ -691,6 +691,7 @@ export function MatchesPanel({
                   </p>
                   {!compact && needsVisa && m.visa && <VisaLine visa={m.visa} />}
                   {!compact && m.why && <MatchWhyLine why={m.why} />}
+                  {!compact && m.license && <p className="mt-1 text-xs font-medium text-warn">{m.license}. Check yours covers it before you apply.</p>}
                   {m.reach >= m.score + FIT_LIFT_MIN && (
                     <p className="mt-1 flex items-center gap-2 text-xs font-medium text-success" title="The same fit the Tailor card and your result show. Your resume already has more of this job's skills in other words; tailoring puts them in the job's words.">
                       <ReachBar score={m.score} reach={m.reach} />
