@@ -10,7 +10,7 @@ import { ArrowRight, FileText, Ruler, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
-import { PILES, VERDICT_WORDS, type FitVerdict } from "@/lib/fit-words"
+import { FIT_PAGE_WORDS, PILES, fitSummary, type FitVerdict } from "@/lib/fit-words"
 import { Stitching, TapeMeasure, stitchedEdge } from "@/components/ui/tailor"
 import { ShareButtons } from "@/components/ui/share-button"
 import { capture } from "@/lib/client-track"
@@ -22,6 +22,7 @@ import { FIT_HANDOFF_MAX_FILE_BYTES, clearFitHandoff, fileToBase64, stashFitHand
 interface FitResult {
   score: number
   verdict: FitVerdict
+  keywords?: string[]
   present: string[]
   related: string[]
   missing: string[]
@@ -236,25 +237,33 @@ function PieceLabel({ n, id, title, hint }: { n: number; id: string; title: stri
 }
 
 function Result({ result }: { result: FitResult }) {
-  const v = VERDICT_WORDS[result.verdict]
+  const v = FIT_PAGE_WORDS[result.verdict]
+  const sum = fitSummary(result)
   return (
     <section aria-labelledby="fit-result" className="rounded-panel bg-surface p-6 shadow-float sm:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">Measurements taken</p>
-          <p className="mt-1 text-sm font-semibold text-text-muted">Skill match</p>
-          <p id="fit-result" className="font-serif text-6xl font-medium tabular-nums text-text">
-            {result.score}%
-          </p>
-          <p className="mt-1 text-xs text-text-muted">How much of what this job asks for your resume shows, weighted toward what it needs most</p>
-        </div>
-        <div className="max-w-md">
-          <p className="font-serif text-2xl font-semibold text-text">{v.title}</p>
-          <p className="mt-1 text-sm text-text-secondary">{v.body}</p>
-        </div>
+      <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted">Measurements taken</p>
+      <p className="mt-1 text-sm font-semibold text-text-muted">Skills this job asks for that your resume shows</p>
+      <p id="fit-result" className="font-serif text-5xl font-medium tabular-nums text-text">
+        {sum.shown} <span className="text-text-muted">of {sum.total}</span>
+      </p>
+      <p className="mt-2 text-sm text-text-secondary">
+        {result.present.length} in the job&apos;s words
+        {result.related.length > 0 ? `, ${result.related.length} in other words` : ""}, {result.missing.length} not on your resume yet.
+        {sum.topTotal >= 4 && ` Of the ${sum.topTotal} the post lists first, you show ${sum.topShown}.`}
+      </p>
+
+      <div className="mt-6 max-w-xl">
+        <p className="font-serif text-2xl font-semibold text-text">{v.title}</p>
+        <p className="mt-1 text-sm text-text-secondary">{v.body}</p>
       </div>
 
-      <TapeMeasure value={result.score} className="mt-8" />
+      <div className="mt-6 flex items-baseline gap-3">
+        <p className="font-serif text-3xl font-medium tabular-nums text-text">{result.score}%</p>
+        <p className="text-sm font-semibold text-text-muted">keyword match</p>
+      </div>
+      <p className="mt-1 text-xs text-text-muted">The job&apos;s own words found on your resume, weighted toward what the post lists first. It counts keywords. It is not a verdict on whether you&apos;re qualified.</p>
+
+      <TapeMeasure value={result.score} className="mt-5" />
       <ShareButtons
         card={{ kind: "fit", score: result.score, fits: result.present.length, otherWords: result.related.length, alterations: result.missing.length }}
         className="mt-4"
