@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { extractJobKeywords, extractJobKeywordTerms, SkillCheckError } from '@/lib/skill-check'
+import { extractJobKeywords, SkillCheckError } from '@/lib/skill-check'
 import { collectUsage, usageProps } from '@/lib/ai-usage'
 import { getPublicAIScope } from '@/lib/ai-cap'
 import { track } from '@/lib/track'
@@ -21,10 +21,7 @@ import {
   PUBLIC_FIT_LIMIT_MESSAGE,
   PUBLIC_FIT_VISITOR_HOURLY,
   PUBLIC_FIT_VISITOR_MESSAGE,
-  RELATED_CREDIT,
-  cachedAlternates,
   cachedKeywords,
-  rememberAlternates,
   jobKey,
   publicFit,
   publicFitOpen,
@@ -85,11 +82,8 @@ export async function POST(request: NextRequest) {
     return fail('Add your resume: upload a PDF or Word file, or paste the text.')
   }
 
-  // Alternates mode (the job post's model call also returns honest alternates, matched locally): on when the form asks or FIT_ALTERNATES=1.
-  const alts = form.get('alts') === '1' || process.env.FIT_ALTERNATES === '1'
-  const key = alts ? `${jobKey(job)}:alt` : jobKey(job)
+  const key = jobKey(job)
   let keywords = cachedKeywords(key)
-  let alternates = alts ? cachedAlternates(key) ?? {} : undefined
   let usageExtra = {}
   if (!keywords) {
     if (!(await publicFitOpen())) return fail(PUBLIC_FIT_LIMIT_MESSAGE, 503)
@@ -100,15 +94,9 @@ export async function POST(request: NextRequest) {
     if (!ai) return fail(PUBLIC_FIT_LIMIT_MESSAGE, 503)
     // Written before the call so failures and parallel requests count toward the daily cap too.
     await track('fit_attempt', { v: visitor })
-    const jobInput = { title: '', company: '', description: job }
-    const { run, usage } = collectUsage(async () => {
-      if (!alts) return { keywords: await extractJobKeywords(jobInput), alternates: undefined }
-      return extractJobKeywordTerms(jobInput)
-    }, ai.scope)
+    const { run, usage } = collectUsage(() => extractJobKeywords({ title: '', company: '', description: job }), ai.scope)
     try {
-      const out = await run
-      keywords = out.keywords
-      alternates = out.alternates
+      keywords = await run
       usageExtra = usageProps(usage())
     } catch (error) {
       await track('ai_error', { feature: 'fit_public', kind: error instanceof SkillCheckError ? error.kind : 'unexpected', ...usageProps(usage()) })
@@ -118,10 +106,9 @@ export async function POST(request: NextRequest) {
     }
     if (keywords.length === 0) return fail("We couldn't find any skills in that post. Paste the full job description.")
     rememberKeywords(key, keywords)
-    if (alts) rememberAlternates(key, alternates ?? {})
   }
 
-  const fit = publicFit(keywords, resumeText, alts ? { alternates, relatedCredit: RELATED_CREDIT } : {})
-  await track('fit_check_public', { score: fit.score, keywords: keywords.length, alts, file: file instanceof File && file.size > 0, cached: !Object.keys(usageExtra).length, ...usageExtra })
-  return NextResponse.json({ success: true, ...fit, ...(alts ? { alternates } : {}) })
+  const fit = publicFit(keywords, resumeText)
+  await track('fit_check_public', { score: fit.score, keywords: keywords.length, file: file instanceof File && file.size > 0, cached: !Object.keys(usageExtra).length, ...usageExtra })
+  return NextResponse.json({ success: true, ...fit })
 }

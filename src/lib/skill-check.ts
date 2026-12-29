@@ -12,7 +12,7 @@
 // 3. applySkillAdditions: writes accepted additions into the MASTER after an explicit Add.
 import { AIOutputError, classifyAIError } from '@/lib/ai-errors'
 import { callOverrides, generateStructured, type AICallOptions } from '@/lib/ai'
-import { dedupeKeywords, keywordCoverage, hasKeyword, keywordKey } from '@/lib/keyword-coverage'
+import { dedupeKeywords, keywordCoverage, hasKeyword } from '@/lib/keyword-coverage'
 import { parsedToMaster } from '@/lib/master-resume'
 import { buildTailorInput } from '@/lib/tailor'
 import { normalizeSpace, tailorInputText } from '@/lib/resume-text'
@@ -114,108 +114,6 @@ export async function extractJobKeywords(job: { title: string; company: string; 
     buildKeywordsPrompt(job)
   )
   return cleanKeywords(output.keywords ?? [])
-}
-
-// ---------- 1b. the same list, with honest alternates (public fit check) ----------
-//
-// The job post's model call can also say how a resume would honestly word the same skill
-// ("medication management" -> "medication administration", "cloud infrastructure" -> "AWS").
-// The resume never goes to an AI: the alternates are matched against it locally, and a
-// match only ever counts as "in other words", never as the job's own wording.
-
-const ALT_KEYWORDS_SCHEMA = {
-  type: 'object',
-  properties: {
-    keywords: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          term: { type: 'string' },
-          alternates: { type: 'array', items: { type: 'string' } },
-        },
-        required: ['term', 'alternates'],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ['keywords'],
-  additionalProperties: false,
-} as const
-
-export const MAX_ALTERNATES = 4
-
-export function buildAlternatesPrompt(job: { title: string; company: string; description: string }): string {
-  return `${buildKeywordsPrompt(job)}
-
-For each term, also give up to ${MAX_ALTERNATES} "alternates": other words a real resume would use for the SAME skill, duty or credential. An alternate must mean the same thing to a hiring manager: a synonym, an abbreviation or its long form, or the common name of the same tool or duty ("medication management" -> "medication administration"; "cloud infrastructure" -> "AWS"; "upsell" -> "upsold"). Never a broader skill ("management" for "people management"), a neighbouring skill, a tool that merely sits beside it, the same words reordered, or a job title. 1-3 words each. If there is no true alternate, return an empty list. Most terms have none or one.`
-}
-
-const GENERIC_ALTERNATES = new Set(
-  ['management', 'manager', 'support', 'sales', 'data', 'team', 'teams', 'work', 'working', 'experience', 'skills', 'skill', 'leadership', 'communication', 'planning', 'analysis', 'systems', 'software', 'tools', 'service', 'services', 'operations', 'development', 'design', 'training', 'process', 'processes', 'reporting', 'customer', 'customers', 'client', 'clients', 'business', 'technical', 'technology', 'projects', 'project', 'care', 'health', 'finance', 'marketing', 'product', 'engineering', 'research', 'quality', 'strategy', 'growth', 'accounts', 'account', 'cloud', 'digital', 'online', 'general', 'general knowledge'].map((w) => w.toLowerCase())
-)
-
-/** The model's alternates for one keyword, kept only when they could honestly show it. */
-export function cleanAlternates(keyword: string, raw: unknown, allKeywords: string[] = []): string[] {
-  if (!Array.isArray(raw)) return []
-  const kwKey = keywordKey(keyword)
-  const others = new Set(allKeywords.filter((k) => k !== keyword).map(keywordKey))
-  const kwWords = new Set(normalizeSpace(keyword).toLowerCase().split(/[^a-z0-9+#.]+/).filter(Boolean))
-  const out: string[] = []
-  const seen = new Set<string>()
-  for (const r of raw) {
-    const alt = normalizeSpace(String(r ?? '')).replace(/^[-*\d.)\s]+/, '').replace(/[.,;:]+$/, '')
-    if (!alt || alt.length > 40 || alt.length < 2 || alt.split(' ').length > 3) continue
-    if (/[<>{}`]|:\/\/|www\./i.test(alt)) continue
-    if (NOT_A_SKILL.test(alt)) continue
-    const key = keywordKey(alt)
-    if (!key || key === kwKey || seen.has(key)) continue
-    // Another keyword in the list has its own slot: a resume that has only that one shouldn't pay for this one too.
-    if (others.has(key)) continue
-    const words = alt.toLowerCase().split(/[^a-z0-9+#.]+/).filter(Boolean)
-    // Broader, not the same: "management" for "people management", one word of the keyword.
-    if (words.length > 0 && words.every((w) => kwWords.has(w))) continue
-    if (words.length === 1 && GENERIC_ALTERNATES.has(words[0])) continue
-    // A lone short word is only safe as an acronym ("RN", "AWS", "SQL").
-    if (words.length === 1 && alt.length <= 3 && alt !== alt.toUpperCase()) continue
-    seen.add(key)
-    out.push(alt)
-    if (out.length >= MAX_ALTERNATES) break
-  }
-  return out
-}
-
-export interface JobKeywordTerms {
-  keywords: string[]
-  /** keyword -> honest alternates, only for keywords that have some. */
-  alternates: Record<string, string[]>
-}
-
-export async function extractJobKeywordTerms(job: { title: string; company: string; description: string }, options: AICallOptions = {}): Promise<JobKeywordTerms> {
-  const output = await structured<{ keywords: { term?: string; alternates?: string[] }[] }>(
-    options,
-    'job_keywords_alt',
-    ALT_KEYWORDS_SCHEMA,
-    'You read job postings and list the skills they ask for, exactly as written, with honest alternates.',
-    buildAlternatesPrompt(job)
-  )
-  return keywordTermsFromOutput(output)
-}
-
-export function keywordTermsFromOutput(output: { keywords?: { term?: string; alternates?: unknown }[] }): JobKeywordTerms {
-  const rows = Array.isArray(output?.keywords) ? output.keywords : []
-  const keywords = cleanKeywords(rows.map((r) => String(r?.term ?? '')))
-  const byKey = new Map<string, unknown>()
-  for (const r of rows) {
-    const key = keywordKey(cleanKeywords([String(r?.term ?? '')])[0] ?? '')
-    if (key && !byKey.has(key)) byKey.set(key, r.alternates)
-  }
-  const alternates: Record<string, string[]> = {}
-  for (const k of keywords) {
-    const alts = cleanAlternates(k, byKey.get(keywordKey(k)), keywords)
-    if (alts.length) alternates[k] = alts
-  }
-  return { keywords, alternates }
 }
 
 /** The same text the tailor scores "before" against, so the two numbers agree. */
