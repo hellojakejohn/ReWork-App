@@ -378,15 +378,18 @@ function Result({
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-y-auto lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
         <div className="flex flex-col p-2 pt-0 sm:p-3 lg:min-h-0 lg:py-3 lg:pr-0">
           <div className="flex flex-col rounded-panel border border-border bg-surface lg:min-h-0 lg:flex-1">
-            <div role="tablist" aria-label="Result" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 pt-2">
+            <div role="tablist" aria-label="Result" className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-border pl-2 pr-8 pt-2 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] sm:gap-1 sm:pl-3 sm:[mask-image:none]">
               {tabs.map((t) => (
                 <button
                   key={t.id}
                   role="tab"
                   aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
+                  onClick={(e) => {
+                    setTab(t.id)
+                    e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" })
+                  }}
                   className={cn(
-                    "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text/40",
+                    "-mb-px shrink-0 border-b-2 px-2.5 py-2.5 text-sm sm:px-3 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text/40",
                     tab === t.id ? "border-accent text-text" : "border-transparent text-text-muted hover:text-text"
                   )}
                 >
