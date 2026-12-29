@@ -132,7 +132,7 @@ None.
 | L16 | Lowercase "rework" in tab titles and the offline message | Fixed `591a847` |
 | L17 | Cover-letter date is the server's UTC "today" at download | Open |
 | L18 | DOCX puts Skills before Education (PDF the other way); empty extra section prints a bare heading | Open |
-| L19 | Feedback route has no rate limit and looks the user up by email | Open |
+| L19 | Feedback route has no rate limit and looks the user up by email | Rate limit fixed (5/hour, 20/day per account, counted in the database) |
 | L20 | `safe-fetch` allows any port and Teredo `2001::/32`; decodes every page as UTF-8 | Open |
 | L21 | Net revenue ignores international card and Billing fees (Pro cap about $9.77, not $9.99) | Open (margin still positive) |
 
