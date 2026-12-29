@@ -4,6 +4,7 @@ import { AUDIENCES } from '@/lib/audiences'
 import { GUIDES } from '@/lib/guides'
 import { getRoleCountryIndex, getRoleIndex, getRoleStateIndex } from '@/lib/role-pages-server'
 import { getCompanyIndex } from '@/lib/company-pages-server'
+import { getHiring } from '@/lib/hiring-server'
 
 // Role x state pages come from the live job list, so build this per request (cached 6h).
 export const dynamic = 'force-dynamic'
@@ -13,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const roleStates = await getRoleStateIndex().catch(() => [])
   const roleCountries = await getRoleCountryIndex().catch(() => [])
   const companies = await getCompanyIndex()
+  const hiring = await getHiring()
   return [
     { url: `${SITE_URL}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${SITE_URL}/fit`, changeFrequency: 'monthly', priority: 0.9 },
@@ -23,6 +25,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...roleCountries.map((rc) => ({ url: `${SITE_URL}/jobs/${rc.role}/${rc.country}`, changeFrequency: 'daily' as const, priority: 0.6 })),
     { url: `${SITE_URL}/companies`, changeFrequency: 'daily', priority: 0.7 },
     ...companies.map((c) => ({ url: `${SITE_URL}/companies/${c.slug}`, changeFrequency: 'weekly' as const, priority: 0.5 })),
+    { url: `${SITE_URL}/hiring`, changeFrequency: 'daily', priority: 0.7 },
+    { url: `${SITE_URL}/hiring/how-we-count`, changeFrequency: 'monthly', priority: 0.5 },
+    ...hiring.map((c) => ({ url: `${SITE_URL}/hiring/${c.slug}`, changeFrequency: 'daily' as const, priority: 0.6 })),
     ...AUDIENCES.map((a) => ({ url: `${SITE_URL}/for/${a.slug}`, changeFrequency: 'monthly' as const, priority: 0.7 })),
     { url: `${SITE_URL}/guides`, changeFrequency: 'monthly', priority: 0.7 },
     ...GUIDES.map((g) => ({ url: `${SITE_URL}/guides/${g.slug}`, changeFrequency: 'monthly' as const, priority: 0.8 })),
