@@ -153,7 +153,7 @@ export async function runAlerts({ now = new Date(), deadline = Infinity }: { now
   const blocked = sendBlocker()
   out.confirmsRetried = await retryConfirms(now, deadline)
   const alerts = await prisma.jobAlert.findMany({
-    where: { confirmedAt: { not: null }, unsubscribedAt: null, OR: [{ lastSentAt: null }, { lastSentAt: { lt: new Date(now.getTime() - 20 * 3_600_000) } }] },
+    where: { confirmedAt: { not: null }, unsubscribedAt: null, OR: [{ lastSentAt: null }, { lastSentAt: { lt: new Date(now.getTime() - 6 * 3_600_000) } }] },
     orderBy: { createdAt: 'asc' },
     take: 2000,
   })
