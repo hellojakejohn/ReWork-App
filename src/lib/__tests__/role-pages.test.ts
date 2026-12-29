@@ -47,6 +47,29 @@ describe('role pages', () => {
     expect(titleInRole('CDL-A Driver', roleBySlug('truck-driver')!)).toBe(true)
   })
 
+  it('reads healthcare and teaching titles (Dec 29)', () => {
+    const teacher = roleBySlug('teacher')!
+    for (const t of ['Teacher (Special Education)', 'High School Math Teacher SY 27-28 (Hartford)', 'Part-Time Substitute Teacher']) expect(titleInRole(t, teacher), t).toBe(true)
+    for (const t of ['Assistant Teacher (Primer Guide)', 'Math Teacher + Business Operations Specialist', 'Teacher Recruiter', 'Teaching Assistant']) expect(titleInRole(t, teacher), t).toBe(false)
+    const lpn = roleBySlug('licensed-practical-nurse')!
+    for (const t of ['Licensed Practical Nurse (LPN) - Urgent Care', 'LVN Case Manager', 'Licensed Practical or Vocational Nurse (LPN/LVN)']) expect(titleInRole(t, lpn), t).toBe(true)
+    expect(titleInRole('Registered Nurse (RN) or LPN', lpn)).toBe(false)
+    const cna = roleBySlug('nursing-assistant')!
+    expect(titleInRole('Nursing Assistant - Float Pool', cna)).toBe(true)
+    expect(titleInRole('Certified Nursing Assistant (CNA)', cna)).toBe(true)
+    expect(titleInRole('Nursing Assistant Instructor', cna)).toBe(false)
+    expect(titleInRole('Medical Assistant II', roleBySlug('medical-assistant')!)).toBe(true)
+    expect(titleInRole('Administrative Medical Assistant', roleBySlug('medical-assistant')!)).toBe(false)
+    const pt = roleBySlug('physical-therapist')!
+    expect(titleInRole('Physical Therapist - Home Health', pt)).toBe(true)
+    expect(titleInRole('Physical Therapist Assistant', pt)).toBe(false)
+    expect(titleInRole('Physical Therapist', roleBySlug('therapist')!)).toBe(false)
+    expect(titleInRole('Pharmacy Technician II', roleBySlug('pharmacy-technician')!)).toBe(true)
+    const rad = roleBySlug('radiologic-technologist')!
+    expect(titleInRole('MRI Technologist', rad)).toBe(true)
+    expect(titleInRole('Radiology Technologist Supervisor', rad)).toBe(false)
+  })
+
   it('keeps other professions and jobs out', () => {
     expect(titleInRole('HVAC Service Technician', roleBySlug('automotive-technician')!)).toBe(false)
     expect(titleInRole('Automotive Service Technician', roleBySlug('automotive-technician')!)).toBe(true)

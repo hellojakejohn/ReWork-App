@@ -129,6 +129,67 @@ export const AUDIENCES: Audience[] = [
       { q: "Is it free?", a: "You get your top job matches and a few tailors a month free, no card needed." },
     ],
   },
+  {
+    slug: "nurses-healthcare",
+    label: "Nurses and healthcare",
+    hook: "RN, LPN, CNA, techs and therapists.",
+    title: "Nursing and healthcare jobs that fit your license and unit",
+    description: "Find open RN, LPN, nursing assistant, medical assistant, therapist and tech jobs that match your license and specialty, and tailor your resume without adding a skill or certification you don't hold.",
+    intro:
+      "A nursing resume is mostly proof: your license, your unit, your ratios, your certifications. ReWork matches open jobs to the license and specialty on your resume (an LPN does not get RN jobs, an ICU nurse does not get L&D) and tailors your bullets to each posting. It never adds a license, certification or number you didn't list.",
+    hard: [
+      { pain: "Job boards mix RN, LPN, NP and aide jobs under one search.", answer: "Matches keep license levels apart, and specialties such as ICU and labor and delivery are kept apart. You see why each job fits." },
+      { pain: "Remote nursing jobs need a license in your state.", answer: "On remote nursing jobs ReWork shows a note when the post says you need an active license in a state or a multistate license, so you can check it before you apply." },
+      { pain: "Fake jobs that charge you \"licensing\" or scrubs fees.", answer: "Jobs that ask you to pay for licensing, credentialing, scrubs or training get a warning. Real employers don't charge you to apply." },
+      { pain: "Your resume says what you did, not how well.", answer: "The evidence interview asks for the real numbers (patients per shift, beds, precepting, projects) and uses only what you give it." },
+    ],
+    example: {
+      job: "Registered Nurse, Medical-Surgical",
+      before: "Med-surg RN on a 28-bed unit. Cared for 5-6 patients a shift, precepted 4 new grads, and sat on the committee that worked on reducing falls.",
+      after: "Cared for 5-6 patients per shift on a 28-bed med-surg unit, precepted 4 new grads, and served on the committee that worked to reduce patient falls.",
+      why: "Unit size and ratio come first, and \"sat on\" becomes \"served on\". Nothing was added: the committee's result is not claimed because the original doesn't give one.",
+    },
+    faqs: [
+      { q: "Does ReWork have hospital jobs?", a: "Some. It reads employers' own job boards, federal postings including VA facilities, and the boards of health systems and care providers that post openings there. Many large hospital systems use job sites it can't read yet, so for those, paste the job link into the free fit check." },
+      { q: "Will it change my license or certifications?", a: "No. Licenses, certifications, titles, employers and dates stay exactly as you wrote them. A missing certification shows as missing, not quietly added." },
+      { q: "Can I check one posting without making an account?", a: "Yes. The fit check on the fit page scores your resume against one job and lists what you show, what's in other words and what's missing. No sign-up." },
+      { q: "Can I get an email when new jobs post?", a: "Yes. Every jobs page has a job alert: pick a role and place, confirm by email, and you get a note when new matching jobs appear. One tap to unsubscribe." },
+    ],
+    more: [
+      { href: "/jobs", label: "Search open jobs by title and place" },
+      { href: "/fit", label: "Check one posting against your resume, no sign-up" },
+    ],
+  },
+  {
+    slug: "teachers",
+    label: "Teachers and educators",
+    hook: "Classroom, special ed and school roles.",
+    title: "Teaching jobs that fit your grade, subject and certification",
+    description: "Find open teaching jobs that fit your grade band and subject, and tailor your resume to each school's posting without adding a certification or endorsement you don't hold.",
+    intro:
+      "Teaching resumes carry grade bands, subjects, endorsements and results that every school words differently. ReWork matches open jobs to the grade and subject on your resume, then says what you did in the posting's words. It never adds a certification, endorsement or score you didn't list.",
+    hard: [
+      { pain: "A \"teacher\" search returns every level and subject.", answer: "Matches use your grade band and subject, so an elementary teacher isn't shown high school chemistry." },
+      { pain: "Your results are real but buried in duties.", answer: "The evidence interview asks for the numbers behind your classroom, such as class size, score growth and programs you led, and uses only what you give it." },
+      { pain: "Moving out of the classroom (training, curriculum, ed-tech).", answer: "Your matches also include non-classroom jobs your experience fits, ranked by real fit, with the gaps listed." },
+    ],
+    example: {
+      job: "Elementary Classroom Teacher",
+      before: "Taught 5th grade, 26 students. Used reading data every few weeks to regroup kids, and class reading scores went up 14 points on the district test.",
+      after: "Taught a 26-student 5th grade class, regrouped students every few weeks using reading assessment data, and raised class reading scores 14 points on the district test.",
+      why: "The class size leads, \"used data to regroup\" becomes data-driven grouping, and the 14-point result stays attached to the district test.",
+    },
+    faqs: [
+      { q: "Does ReWork list public school district jobs?", a: "Some. It reads job boards from school networks, charter organizations and other employers that post openings on their own boards. Many public districts use their own application portals, which ReWork can't read yet, so paste a district's posting into the free fit check to see how your resume fits it." },
+      { q: "Will it add an endorsement or certification?", a: "No. Certifications, endorsements, titles, schools and dates stay exactly as you wrote them. If a posting asks for one you don't list, it shows as missing." },
+      { q: "I'm moving out of teaching. Does that work?", a: "Yes. Teachers move into training, curriculum, customer success and ed-tech. ReWork shows which of those jobs your resume already fits and says your classroom work in their words." },
+      { q: "Can I get an email when new jobs post?", a: "Yes. Every jobs page has a job alert: pick a role and place, confirm by email, and you get a note when new matching jobs appear. One tap to unsubscribe." },
+    ],
+    more: [
+      { href: "/jobs", label: "Search open jobs by title and place" },
+      { href: "/fit", label: "Check one posting against your resume, no sign-up" },
+    ],
+  },
 ]
 
 export const audienceBySlug = (slug: string): Audience | undefined => AUDIENCES.find((a) => a.slug === slug)
