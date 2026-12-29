@@ -1,5 +1,6 @@
 // Landing page band: the live open-jobs count and the moving dry-cleaner rack of real, newest jobs
 // from the feed (src/lib/feed/public-stats.ts, drawn by jobs-rack.tsx). Server component.
+import { SIGNUP_HREF } from "@/lib/upload-first"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { JobsRack } from "@/components/site/jobs-rack"
@@ -24,7 +25,7 @@ export function JobsTicker({ ticker }: { ticker: Ticker }) {
             <strong className="font-semibold tabular-nums text-text">{nf.format(ticker.employers)}</strong> employers, checked daily
           </span>
         </p>
-        <Link href="/auth/signin" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-strong hover:underline">
+        <Link href={`${SIGNUP_HREF}${SIGNUP_HREF === "/start" ? "?from=ticker" : ""}`} className="inline-flex items-center gap-1 text-sm font-semibold text-accent-strong hover:underline">
           See which fit you <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>

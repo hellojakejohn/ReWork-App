@@ -3,6 +3,7 @@
 // The signed-in / signed-out end of the public header. The pages stay static (no server
 // session read), so this asks NextAuth's session endpoint after load. Signed out is what
 // renders first and what crawlers see; a signed-in visitor gets Dashboard + an account menu.
+import { SIGNUP_HREF } from "@/lib/upload-first"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -45,7 +46,7 @@ export function HeaderAuthLinks() {
       <>
         <Link href="/auth/signin" className="hidden rounded-full px-3 py-2 text-text-secondary hover:text-text sm:inline">Sign in</Link>
         <Button asChild variant="inverse" size="md" className="ml-1">
-          <Link href="/auth/signin">Get started</Link>
+          <Link href={`${SIGNUP_HREF}${SIGNUP_HREF === "/start" ? "?from=header" : ""}`}>Get started</Link>
         </Button>
       </>
     )

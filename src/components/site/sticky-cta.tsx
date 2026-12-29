@@ -33,7 +33,7 @@ export function StickyCta({ heroId, endId }: { heroId: string; endId: string }) 
       className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-200 sm:hidden ${show ? "translate-y-0" : "translate-y-full"}`}
     >
       <Button asChild size="lg" className="w-full">
-        <Link href={SIGNUP_HREF} tabIndex={show ? 0 : -1}>
+        <Link href={`${SIGNUP_HREF}${SIGNUP_HREF === "/start" ? "?from=sticky" : ""}`} tabIndex={show ? 0 : -1}>
           Find jobs that fit, free
         </Link>
       </Button>

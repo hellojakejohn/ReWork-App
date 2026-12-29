@@ -26,6 +26,11 @@ export function StartUpload() {
   const [done, setDone] = useState<Peeked | null>(null)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => sweepFitHandoff(), [])
+  // Which page sent them here (?from=role|for|ticker|header|hero...). One event per visit, no personal data.
+  useEffect(() => {
+    const from = new URLSearchParams(window.location.search).get("from")?.slice(0, 20)
+    capture("start_viewed", { from: from && /^[a-z-]+$/.test(from) ? from : "direct" })
+  }, [])
   const ready = !!file || text.trim().length >= 200
 
   const pick = (f: File | null) => {

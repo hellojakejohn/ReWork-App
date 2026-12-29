@@ -1,3 +1,4 @@
+import { SIGNUP_HREF } from "@/lib/upload-first"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -50,7 +51,7 @@ export default async function AudiencePage({ params }: { params: Promise<{ slug:
         <p className="mt-1 text-sm text-text-secondary">Upload it once. ReWork ranks open jobs by your real match, then tailors your resume to the ones you pick. Free to start, no card.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button asChild>
-            <Link href="/auth/signin">Find jobs that fit, free</Link>
+            <Link href={`${SIGNUP_HREF}${SIGNUP_HREF === "/start" ? "?from=for" : ""}`}>Find jobs that fit, free</Link>
           </Button>
           <Button asChild variant="secondary">
             <Link href="/fit">Check one job, no sign-up</Link>
