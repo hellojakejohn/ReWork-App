@@ -8,6 +8,25 @@ import { isRemote, locationCountry, usState } from './prefilter'
 
 export type JobRow = Prisma.JobCreateManyInput
 
+/**
+ * Longest ad we store. Real ads run about 3,000 characters (95% are under 9,400); the few past 8,000
+ * are mostly benefits and legal boilerplate after the requirements. Cut at a paragraph or sentence.
+ */
+export const DESCRIPTION_CAP = 8000
+
+export function clipDescription(text: string, cap = DESCRIPTION_CAP): string {
+  if (text.length <= cap) return text
+  const head = text.slice(0, cap)
+  const cut = Math.max(head.lastIndexOf('\n'), head.lastIndexOf('. ') + 1)
+  return (cut > cap * 0.8 ? head.slice(0, cut) : head).trimEnd()
+}
+
+// Set by the daily pull (db-room.ts): while the database is near its limit, no NEW jobs are added.
+let intakeOpen = true
+export const setIntakeOpen = (open: boolean) => {
+  intakeOpen = open
+}
+
 /** A parsed board job as a `jobs` row: place, remote and pay worked out once, here. */
 export function toJobRow(job: Omit<FeedJob, 'facts'> & { facts?: FeedJob['facts']; postedAt?: Date | null }, now = new Date()): JobRow {
   const posted = job.postedAt ?? (job.facts?.posted && /^\d{4}-\d{2}-\d{2}/.test(job.facts.posted) ? new Date(job.facts.posted) : null)
@@ -23,7 +42,7 @@ export function toJobRow(job: Omit<FeedJob, 'facts'> & { facts?: FeedJob['facts'
     country: locationCountry(job.location),
     payLabel: payFromText(job.description)?.label ?? null,
     postedAt: posted && !Number.isNaN(posted.getTime()) ? posted : null,
-    description: job.description.slice(0, 50_000),
+    description: clipDescription(job.description),
     url: job.url.slice(0, 2000),
     keywords: [],
     firstSeenAt: now,
@@ -64,7 +83,7 @@ export async function syncBoard(
       if (was.has(r.id) && was.get(r.id) !== r.location)
         await db.job.update({ where: { id: r.id }, data: { location: r.location, remote: r.remote, usState: r.usState, country: r.country } })
   }
-  const fresh = rows.filter((r) => !existing.has(r.id))
+  const fresh = intakeOpen ? rows.filter((r) => !existing.has(r.id)) : []
   for (const part of chunks(fresh)) await db.job.createMany({ data: part, skipDuplicates: true })
 
   const seen = ids.filter((id) => existing.has(id))

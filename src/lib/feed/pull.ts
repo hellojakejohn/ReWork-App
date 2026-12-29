@@ -5,7 +5,8 @@
 // Boards found by discovery join the list; boards dead for a week are skipped (board-health.ts).
 import type { PrismaClient } from '@prisma/client'
 import { LIST_BOARDS } from './board-list'
-import { closeStaleSearched, pullListBoards, purgeClosedJobs } from './sync'
+import { closeStaleSearched, pullListBoards, purgeClosedJobs, setIntakeOpen } from './sync'
+import { checkJobRoom } from './db-room'
 import { pullAllSmartRecruiters } from './smartrecruiters'
 import { pullUsajobs } from './usajobs'
 import { pullJobicy } from './jobicy'
@@ -23,6 +24,9 @@ export function boardsFor(part: PullPart, boards: Board[]): Board[] {
 }
 
 export async function runPull(db: PrismaClient, part: PullPart, now = new Date()) {
+  // Near Supabase's 500 MB limit, stop adding new jobs and email the admins (db-room.ts).
+  const room = await checkJobRoom(db, { now })
+  setIntakeOpen(room.addNew)
   const all = [...LIST_BOARDS, ...(await discoveredBoards(db, LIST_BOARDS))]
   const dead = await deadBoards(db, now)
   const mine = boardsFor(part, all)
@@ -56,6 +60,8 @@ export async function runPull(db: PrismaClient, part: PullPart, now = new Date()
     usajobs: usajobs.listed,
     jobicy: remote.listed,
     closed: pulled.closed + smartRecruiters.closed + remote.closed + workable.closed,
+    dbMb: room.mb == null ? null : Math.round(room.mb),
+    intakePaused: !room.addNew,
     staleClosed: part === 'b' ? await closeStaleSearched(db, now) : 0,
     purged: part === 'b' ? await purgeClosedJobs(db, now) : 0,
   }

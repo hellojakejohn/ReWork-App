@@ -64,6 +64,7 @@ export type EventName =
   | 'email_prefs' // { weekly, via: settings | unsubscribe }
   | 'admin_digest' // { status: sent | dry | failed, alerts, to?, error? } the daily admin email (src/lib/email/admin-digest.ts)
   | 'ai_alert' // { status: sent | failed | recovered, key?, error? } AI provider down email (src/lib/ai-alert.ts)
+  | 'db_size_alert' // { mb, room: warn | full, sent } database near Supabase's 500 MB limit email (src/lib/feed/db-room.ts)
   | 'lead_captured' // { source: check | fit, ref } a new email from the card under a free-tool result (src/lib/leads.ts)
   | 'lead_email' // { source, status: sent | dry | off | failed, resendId?, error? } the one email that lead asked for
   | 'lead_unsubscribed' // { source }
