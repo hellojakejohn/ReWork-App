@@ -9,7 +9,7 @@
 import { createHash } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { startOfUtcDay } from '@/lib/daily-ceiling'
-import { hasExactKeyword, keywordCoverage, keywordWeight } from '@/lib/keyword-coverage'
+import { keywordCoverage } from '@/lib/keyword-coverage'
 import type { KeywordCoverage } from '@/types/tailor'
 import { normalizeSpace } from '@/lib/resume-text'
 import { verdictFor, type FitVerdict } from '@/lib/fit-words'
@@ -61,15 +61,6 @@ export function cachedKeywords(key: string): string[] | null {
   return hit
 }
 
-const altCache = new Map<string, Record<string, string[]>>()
-export function cachedAlternates(key: string): Record<string, string[]> | null {
-  return altCache.get(key) ?? null
-}
-export function rememberAlternates(key: string, alternates: Record<string, string[]>): void {
-  altCache.set(key, alternates)
-  while (altCache.size > CACHE_MAX) altCache.delete(altCache.keys().next().value as string)
-}
-
 export function rememberKeywords(key: string, keywords: string[]): void {
   cache.set(key, keywords)
   while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string)
@@ -81,56 +72,13 @@ export interface PublicFit extends KeywordCoverage {
   keywords: string[]
   /** A word for the score, tailor style. */
   verdict: FitVerdict
-  /** Keywords the resume shows through an alternate the job post's model gave: keyword -> the alternate found. */
-  via?: Record<string, string>
 }
 
-/** What a keyword shown only in other words earns toward the score (the job's own words earn 1). */
-export const RELATED_CREDIT = 0.5
-
-/** Weighted share (0-100) with "in other words" keywords counted at `credit`. */
-export function creditedScore(keywords: string[], present: string[], related: string[], credit: number): number {
-  if (keywords.length === 0) return 0
-  let total = 0
-  let got = 0
-  keywords.forEach((k, i) => {
-    const w = keywordWeight(i, keywords.length)
-    total += w
-    if (present.includes(k)) got += w
-    else if (related.includes(k)) got += w * credit
-  })
-  return Math.round((got / total) * 100)
-}
-
-export interface PublicFitOptions {
-  /** keyword -> alternates from the job post's model call. Matched against the resume here, never sent anywhere. */
-  alternates?: Record<string, string[]>
-  /** Score "in other words" keywords too, at this credit (0-1). Left out: the score counts only the job's own words. */
-  relatedCredit?: number
-}
-
-export function publicFit(keywords: string[], resumeText: string, options: PublicFitOptions = {}): PublicFit {
+export function publicFit(keywords: string[], resumeText: string): PublicFit {
   const coverage = keywordCoverage(keywords, resumeText)
-  let { present, related, missing } = coverage
-  const via: Record<string, string> = {}
-  if (options.alternates) {
-    const stillMissing: string[] = []
-    const added: string[] = []
-    for (const k of missing) {
-      // Exact match of the alternate only: the alternate is already a reword, so no second round of fuzzy matching.
-      const hit = (options.alternates[k] ?? []).find((alt) => hasExactKeyword(resumeText, alt))
-      if (hit) {
-        via[k] = hit
-        added.push(k)
-      } else stillMissing.push(k)
-    }
-    // Keep the job's order in each pile.
-    related = keywords.filter((k) => related.includes(k) || added.includes(k))
-    missing = stillMissing
-  }
-  const score = options.relatedCredit === undefined ? coverage.score : creditedScore(keywords, present, related, options.relatedCredit)
-  return { score, present, related, missing, keywords, verdict: verdictFor(score), ...(Object.keys(via).length ? { via } : {}) }
+  return { ...coverage, keywords, verdict: verdictFor(coverage.score) }
 }
+
 
 /** The text of the resume the person uploaded (kept as `rawText` on the row's originalContent), or ''. */
 export function savedResumeText(originalContent: unknown): string {
