@@ -51,7 +51,7 @@ export async function RoleJobsView({ data }: { data: RolePageData }) {
           <label className="relative flex-1">
             <span className="sr-only">Search other roles</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-            <input type="search" name="q" placeholder="Search other roles" className="w-full rounded-card border border-border bg-surface py-2.5 pl-9 pr-3 text-sm text-text placeholder:text-text-faint focus:border-text focus:outline-none" />
+            <input type="search" name="q" aria-label="Search other roles" placeholder="Search other roles" className="w-full rounded-card border border-border bg-surface py-2.5 pl-9 pr-3 text-sm text-text placeholder:text-text-faint focus:border-text focus:outline-none" />
           </label>
           <button type="submit" className="rounded-card border border-border bg-surface px-4 text-sm font-medium text-text hover:border-text">Search</button>
         </form>
