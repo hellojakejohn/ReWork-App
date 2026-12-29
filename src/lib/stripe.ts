@@ -109,13 +109,15 @@ export async function checkStripePrices(stripe: Stripe, offers: Offer[]): Promis
       continue
     }
     try {
-      const price = await stripe.prices.retrieve(priceId)
+      const price = await stripe.prices.retrieve(priceId, { expand: ['product'] })
       const problems: string[] = []
       if (price.currency !== 'usd') problems.push(`currency ${price.currency}`)
       if (price.unit_amount !== Math.round(offer.priceUsd * 100)) problems.push(`unit_amount ${price.unit_amount} (expected ${Math.round(offer.priceUsd * 100)})`)
       if (offer.mode === 'subscription' && price.recurring?.interval !== 'month') problems.push('not a monthly recurring price')
       if (offer.mode === 'payment' && price.type !== 'one_time') problems.push('not a one-time price')
       if (!price.active) problems.push('price is archived')
+      // Checkout refuses a price whose product is archived, even when the price itself is active.
+      if (price.product && typeof price.product === 'object' && 'active' in price.product && price.product.active === false) problems.push('product is archived')
       if (price.livemode !== stripeKeyIsLive()) problems.push(`price is ${price.livemode ? 'live' : 'test'} mode but the key is ${stripeKeyIsLive() ? 'live' : 'test'}`)
       out[offer.id] = { ...base, ok: problems.length === 0, detail: problems.length ? problems.join('; ') : 'matches plans.ts' }
     } catch (error) {

@@ -124,6 +124,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: checkout.url })
   } catch (error) {
     console.error('Error creating checkout session:', error)
+    // Stripe's own reason (type, code, param, short message) so a failing offer can be read from the
+    // events table. Ids are redacted; no keys or customer details are stored.
+    const e = error as { type?: string; code?: string; param?: string; message?: string }
+    await track(
+      'server_error',
+      {
+        feature: 'stripe/checkout',
+        kind: [e?.type, e?.code].filter(Boolean).join(':') || 'unknown',
+        offer: offer.id,
+        param: typeof e?.param === 'string' ? e.param.slice(0, 80) : undefined,
+        message: String(e?.message || error).replace(/\b(cus|price|prod|cs|pi|sub)_[A-Za-z0-9]+/g, '$1_*').slice(0, 200),
+      },
+      session.user.id
+    ).catch(() => {})
     return NextResponse.json({ error: 'Could not start checkout. Please try again.' }, { status: 500 })
   }
 }
