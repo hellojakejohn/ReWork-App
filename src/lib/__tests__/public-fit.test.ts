@@ -72,3 +72,14 @@ describe('public fit: misses found in the Dec 29 launch run', () => {
     expect(fit.missing).toEqual([])
   })
 })
+
+describe('fit page summary', () => {
+  it('counts keywords shown in the job\'s words or other words, and the top of the list', async () => {
+    const { fitSummary, FIT_PAGE_WORDS } = await import('@/lib/fit-words')
+    const keywords = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']
+    const s = fitSummary({ keywords, present: ['a', 'c', 'j'], related: ['b'], missing: ['d', 'e', 'f', 'g', 'h', 'i'] })
+    expect(s).toEqual({ shown: 4, total: 10, topShown: 3, topTotal: 8 })
+    expect(fitSummary({ present: ['x'], related: [], missing: ['y', 'z'] })).toMatchObject({ shown: 1, total: 3 })
+    for (const v of Object.values(FIT_PAGE_WORDS)) expect(v.title + v.body).not.toMatch(/rework|bad fit|—/i)
+  })
+})
