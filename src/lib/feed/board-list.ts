@@ -59,6 +59,19 @@ const GREENHOUSE = [
     'mathersplendido', 'sportandspinephysicaltherapy', 'springhealth66', 'strivehealth',
     'talkspacetherapist', 'hellotend', 'theplaceforchildrenwithautism', 'urpt', 'adahealth',
     'avimedical', 'doccla',
+    // Dec 28 (Duet teacher + local jobs sheet, confirmed live; dead ones are skipped by the pull): K-12 schools and charters, MN employers, accounting firms, local sales
+    'edmentum', 'kokualinkedin', 'northmarq', 'rewardsnetwork', 'tactilemedical', 'filson',
+    'brilliantearth', 'brookecharterschools', 'springfieldprep',
+    'washingtonyuyingpubliccharterschool', 'coneyislandprep', 'unitedcharterschools',
+    'theaustincentersforexceptionalstudents', 'stannesbelfieldschool',
+    'kokuaeducationpartnerreferrals', 'eastharlemtutorialprogram', 'chicagoguestteachers',
+    'drizquierdocharterschools', 'pharosacademy', 'bullischarterschool', 'hopeacademynorthcoast',
+    'inksterpreparatoryacademy', 'ambercharterschools', 'districtofcolumbiainternationalschool',
+    'mlkcharterschoolofexcellence', 'newarkacademy', 'allinc', 'archerlewisservicesllc',
+    'topelforman', 'hannistbourgeois', 'jacksonthornton', 'sweeneyconrad', 'kreischermiller',
+    'ppco', 'biggskofford', 'supportingstrategies', 'tjt', 'blackmanandsloop', 'glennburdette',
+    'saxllp', 'tronconisegarra', 'stronghouse', '1800gotjunk', 'monroetractor', 'olipop',
+    'siboneinc', 'packardculliganwater', 'hexarmor',
 ]
 const LEVER = [
     'palantir', 'spotify', 'zoox', 'gopuff', 'jumpcloud', 'anchorage', 'ro', 'veeva', 'tala',
@@ -77,6 +90,10 @@ const LEVER = [
     'nurtureandnatureaba', 'paradigm-health', 'ppwi', 'porter', 'roshalimaging', 'simonmed',
     'spear', 'spineandsportsmed', 'springoakliving', 'synapticure', 'thrive-therapies', 'vida',
     'vivo-care', 'vohra', 'wc-br', 'willowhealth', '32Co', 'nekohealth', 'numan',
+    // Dec 28 (Duet teacher + local jobs sheet, confirmed live; dead ones are skipped by the pull): K-12 schools and charters, MN employers, accounting firms, local sales
+    'Aprio', 'tkda', 'sogoodsoyou', 'protolabs', 'andersencorp', 'beautybarrage', 'riverdale',
+    'intrepidcollegeprep', 'ghj', 'singerlewak', 'hcvt', 'bpmcpa', 'cfgi', 'lgt-cpa', 'lendbuzz',
+    'gonetspeed', 'legacyrestorationllc', 'restaurant365', 'penumbrainc',
 ]
 const ASHBY = [
     'ramp', 'notion', 'linear', 'openai', 'supabase', 'posthog', 'replit', 'ashby',
@@ -98,6 +115,10 @@ const ASHBY = [
     'fira-health', 'bravehealth', 'hellobrightline', 'color-health', 'compass-surgical-partners',
     'elevare-health', 'flaglerhealth', 'hightop-health', 'knownwell', 'pharmacy1sthealth',
     'Prava%20Therapy', 'sailorhealth', 'salma-health', 'vynca', 'oviva',
+    // Dec 28 (Duet teacher + local jobs sheet, confirmed live; dead ones are skipped by the pull): K-12 schools and charters, MN employers, accounting firms, local sales
+    'Rivermont-Schools', 'knowledge-road', 'New-Story-Schools-PA', 'opened',
+    'elevate-charter-schools', 'Links-Academy', 'the-learning-spectrum', 'River-Rock-Academy',
+    'green-tree-school-and-services', 'Rebecca-School', 'Plan-Bee-Academy', 'reprally', 'spoton',
 ]
 
 export const LIST_BOARDS: Board[] = [
