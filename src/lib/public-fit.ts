@@ -16,15 +16,24 @@ import { verdictFor, type FitVerdict } from '@/lib/fit-words'
 
 export { verdictFor }
 
-export const PUBLIC_FIT_DAILY_MAX = 400
+/** Model calls the public fit check may make per UTC day, for everyone. PUBLIC_FIT_DAILY_MAX overrides it.
+ *  A call is ~$0.003 to $0.011 (Sonnet 5.5, a 1k to 5k token job post), so 800 is at most ~$9 a day. */
+export const PUBLIC_FIT_DAILY_DEFAULT = 800
+export function publicFitDailyMax(): number {
+  const n = Number(process.env.PUBLIC_FIT_DAILY_MAX?.trim())
+  return Number.isFinite(n) && n >= 0 && process.env.PUBLIC_FIT_DAILY_MAX?.trim() ? Math.floor(n) : PUBLIC_FIT_DAILY_DEFAULT
+}
+/** Per visitor, per hour, on model calls (cached jobs are free and don't count). */
+export const PUBLIC_FIT_VISITOR_HOURLY = 8
+export const PUBLIC_FIT_VISITOR_MESSAGE = "You've run a lot of fit checks in the last hour. Try again later, or sign up free to keep going."
 export const PUBLIC_FIT_LIMIT_MESSAGE = "The free fit check is busy today. Sign up free to check your fit on any job, or try again tomorrow."
 export const MIN_JOB_CHARS = 200
 export const MIN_RESUME_CHARS = 200
 
-/** How many public fit checks ran today (UTC). Null if unreadable (fail closed). */
+/** How many public fit model calls were started today (UTC), failures included. Null if unreadable (fail closed). */
 export async function publicFitsToday(now = new Date()): Promise<number | null> {
   try {
-    return await prisma.event.count({ where: { name: 'fit_check_public', createdAt: { gte: startOfUtcDay(now) } } })
+    return await prisma.event.count({ where: { name: 'fit_attempt', createdAt: { gte: startOfUtcDay(now) } } })
   } catch {
     return null
   }
@@ -32,7 +41,7 @@ export async function publicFitsToday(now = new Date()): Promise<number | null> 
 
 export async function publicFitOpen(now = new Date()): Promise<boolean> {
   const count = await publicFitsToday(now)
-  return count !== null && count < PUBLIC_FIT_DAILY_MAX
+  return count !== null && count < publicFitDailyMax()
 }
 
 // ---------- job keyword cache (per server instance) ----------

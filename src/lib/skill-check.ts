@@ -94,6 +94,8 @@ export function cleanKeywords(raw: string[]): string[] {
       .replace(/[.,;:]+$/, '')
       // "SaaS experience", "Excel skills": the thing itself is the keyword.
       .replace(/\s+(?:experience|skills?|knowledge|proficiency)$/i, '')
+    // Keywords are shown to people: nothing that looks like markup, a link or code (a job post can try to steer the model).
+    if (/[<>{}`]|:\/\/|www\./i.test(keyword)) continue
     if (!keyword || keyword.length > 40 || keyword.split(' ').length > 4 || NOT_A_SKILL.test(keyword)) continue
     const key = keyword.toLowerCase()
     if (seen.has(key)) continue

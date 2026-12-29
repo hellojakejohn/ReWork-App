@@ -207,7 +207,37 @@ export async function extractPdfText(buffer: Buffer): Promise<string> {
 }
 
 /** Raw text from a DOCX via mammoth (paragraphs become lines). */
+// A .docx is a zip. A few MB can claim hundreds of MB once unpacked (a zip bomb), which would
+// eat the function's memory on a public, no-account route. Add up the sizes the zip says it
+// holds and refuse before mammoth unpacks anything. A real resume is well under 10 MB.
+const MAX_DOCX_UNPACKED_BYTES = 64 * 1024 * 1024
+
+export function docxUnpackedBytes(buffer: Buffer): number {
+  const searchFrom = Math.max(0, buffer.length - 22 - 0xffff)
+  let eocd = -1
+  for (let i = buffer.length - 22; i >= searchFrom; i--) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) {
+      eocd = i
+      break
+    }
+  }
+  if (eocd < 0) return 0 // not a plain zip: mammoth will say so
+  const count = buffer.readUInt16LE(eocd + 10)
+  let offset = buffer.readUInt32LE(eocd + 16)
+  let total = 0
+  for (let n = 0; n < count && offset + 46 <= buffer.length; n++) {
+    if (buffer.readUInt32LE(offset) !== 0x02014b50) break
+    const size = buffer.readUInt32LE(offset + 24)
+    total += size === 0xffffffff ? MAX_DOCX_UNPACKED_BYTES + 1 : size // zip64: size lives in an extra field, treat as too big
+    offset += 46 + buffer.readUInt16LE(offset + 28) + buffer.readUInt16LE(offset + 30) + buffer.readUInt16LE(offset + 32)
+  }
+  return total
+}
+
 export async function extractDocxText(buffer: Buffer): Promise<string> {
+  if (docxUnpackedBytes(buffer) > MAX_DOCX_UNPACKED_BYTES) {
+    throw new UnreadableFileError('DOCX unpacks to too much data', "That Word file is too big to read. Save it again as a PDF, or paste your resume text instead.")
+  }
   const mammoth = await import('mammoth')
   const { value } = await mammoth.extractRawText({ buffer })
   return cleanSourceText(value)

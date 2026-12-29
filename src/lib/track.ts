@@ -51,6 +51,7 @@ export type EventName =
   | 'feed_fitting' // { levels: Level[], status: done | skipped } the person's saved fitting levels and how it ended (one row per user; src/lib/feed/fitting.ts)
   | 'changes_saved_to_master' // { applicationId, applied } kept bullet changes written into the master from the Result card (src/app/api/resumes/applications/[id]/to-master)
   | 'start_peek' // { file, words, bullets } one free no-AI first look at /start before sign-in (src/app/api/resume-peek)
+  | 'fit_attempt' // { v } one public fit check that needs the model (cache miss), written before the call; v = daily one-way visitor hash (src/lib/visitor.ts). Counts failures too, so the daily cap and the per-visitor limit see every paid call
   | 'fit_check_public' // { score, keywords, file, cached } one public fit check at /fit (no user; src/lib/public-fit.ts)
   | 'referral_joined' // {} a new user signed up through a friend's invite link (src/lib/referrals.ts)
   | 'partner_joined' // { code, days, blocked?: cap | ended } signed up through a partner's ?ref= link (src/lib/partners.ts)

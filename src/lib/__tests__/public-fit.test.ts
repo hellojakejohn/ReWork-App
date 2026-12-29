@@ -26,3 +26,39 @@ describe('public fit', () => {
     expect(cachedKeywords(b)).toEqual(['scheduling'])
   })
 })
+
+describe('public fit launch guards', () => {
+  it('reads the daily cap from the environment, falling back to the default', async () => {
+    const { publicFitDailyMax, PUBLIC_FIT_DAILY_DEFAULT } = await import('@/lib/public-fit')
+    const before = process.env.PUBLIC_FIT_DAILY_MAX
+    try {
+      delete process.env.PUBLIC_FIT_DAILY_MAX
+      expect(publicFitDailyMax()).toBe(PUBLIC_FIT_DAILY_DEFAULT)
+      process.env.PUBLIC_FIT_DAILY_MAX = '50'
+      expect(publicFitDailyMax()).toBe(50)
+      process.env.PUBLIC_FIT_DAILY_MAX = '0'
+      expect(publicFitDailyMax()).toBe(0)
+      process.env.PUBLIC_FIT_DAILY_MAX = 'lots'
+      expect(publicFitDailyMax()).toBe(PUBLIC_FIT_DAILY_DEFAULT)
+    } finally {
+      if (before === undefined) delete process.env.PUBLIC_FIT_DAILY_MAX
+      else process.env.PUBLIC_FIT_DAILY_MAX = before
+    }
+  })
+
+  it('hashes the visitor per day and never keeps the IP', async () => {
+    const { visitorId } = await import('@/lib/visitor')
+    const req = (ip: string) => ({ headers: new Headers({ 'x-forwarded-for': `${ip}, 10.0.0.1` }) })
+    const day1 = new Date('2026-12-29T10:00:00Z')
+    const day2 = new Date('2026-12-30T10:00:00Z')
+    expect(visitorId(req('1.2.3.4'), day1)).toBe(visitorId(req('1.2.3.4'), day1))
+    expect(visitorId(req('1.2.3.4'), day1)).not.toBe(visitorId(req('1.2.3.5'), day1))
+    expect(visitorId(req('1.2.3.4'), day1)).not.toBe(visitorId(req('1.2.3.4'), day2))
+    expect(visitorId(req('1.2.3.4'), day1)).not.toContain('1.2.3.4')
+  })
+
+  it('drops keywords that look like markup or links', async () => {
+    const { cleanKeywords } = await import('@/lib/skill-check')
+    expect(cleanKeywords(['React', '<img src=x onerror=1>', 'https://evil.example', 'www.evil.example', '{{x}}', 'Node.js'])).toEqual(['React', 'Node.js'])
+  })
+})
