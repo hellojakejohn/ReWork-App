@@ -11,6 +11,7 @@ import { collectUsage, usageProps } from '@/lib/ai-usage'
 import { getPublicAIScope } from '@/lib/ai-cap'
 import { track } from '@/lib/track'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { visitorId, visitorOverLimit } from '@/lib/visitor'
 import { INPUT_LIMITS, INPUT_LIMIT_MESSAGES } from '@/lib/plans'
 import { detectResumeKind } from '@/lib/upload-kind'
 import { extractDocxText, extractPdfText, UnreadableFileError } from '@/lib/resume-source-text'
@@ -18,6 +19,8 @@ import {
   MIN_JOB_CHARS,
   MIN_RESUME_CHARS,
   PUBLIC_FIT_LIMIT_MESSAGE,
+  PUBLIC_FIT_VISITOR_HOURLY,
+  PUBLIC_FIT_VISITOR_MESSAGE,
   cachedKeywords,
   jobKey,
   publicFit,
@@ -56,7 +59,7 @@ export async function POST(request: NextRequest) {
     try {
       resumeText = (kind === 'pdf' ? await extractPdfText(buffer) : await extractDocxText(buffer)).slice(0, INPUT_LIMITS.resumeTextChars)
     } catch (error) {
-      if (error instanceof UnreadableFileError) return fail(error.message)
+      if (error instanceof UnreadableFileError) return fail(error.userMessage ?? error.message)
       console.error('[fit] could not read file:', (error as Error)?.message)
       return fail("We couldn't read that file. Paste your resume text instead.")
     }
@@ -73,22 +76,31 @@ export async function POST(request: NextRequest) {
       resumeText = savedResumeText(saved?.originalContent).slice(0, INPUT_LIMITS.resumeTextChars)
     }
   }
-  if (resumeText.trim().length < MIN_RESUME_CHARS) return fail('Add your resume: upload a PDF or Word file, or paste the text.')
+  if (resumeText.trim().length < MIN_RESUME_CHARS) {
+    // A file went in but no text came out: a scan or an image-only PDF. Say so, not "add your resume".
+    if (file instanceof File && file.size > 0) return fail("We couldn't find text in that file. It may be a scan or an image. Paste your resume text instead, or upload a PDF you can select text in.")
+    return fail('Add your resume: upload a PDF or Word file, or paste the text.')
+  }
 
   const key = jobKey(job)
   let keywords = cachedKeywords(key)
   let usageExtra = {}
   if (!keywords) {
     if (!(await publicFitOpen())) return fail(PUBLIC_FIT_LIMIT_MESSAGE, 503)
+    // Durable per-visitor limit (the in-memory one above resets per server instance).
+    const visitor = visitorId(request)
+    if (await visitorOverLimit('fit_attempt', visitor, PUBLIC_FIT_VISITOR_HOURLY, true)) return fail(PUBLIC_FIT_VISITOR_MESSAGE, 429)
     const ai = await getPublicAIScope()
     if (!ai) return fail(PUBLIC_FIT_LIMIT_MESSAGE, 503)
+    // Written before the call so failures and parallel requests count toward the daily cap too.
+    await track('fit_attempt', { v: visitor })
     const { run, usage } = collectUsage(() => extractJobKeywords({ title: '', company: '', description: job }), ai.scope)
     try {
       keywords = await run
       usageExtra = usageProps(usage())
     } catch (error) {
       await track('ai_error', { feature: 'fit_public', kind: error instanceof SkillCheckError ? error.kind : 'unexpected', ...usageProps(usage()) })
-      return fail(error instanceof SkillCheckError ? error.userMessage : 'Something went wrong reading that job. Please try again.', 502)
+      return fail(error instanceof SkillCheckError ? error.userMessage.replace(/skill check/gi, 'fit check') : 'Something went wrong reading that job. Please try again.', 502)
     } finally {
       await ai.settle()
     }

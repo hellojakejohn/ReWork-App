@@ -33,7 +33,7 @@ const FAQ = [
   },
   {
     q: "Do you save my resume or the job?",
-    a: "No. The check runs without an account and nothing you paste or upload is stored. We only count that a check ran.",
+    a: "No. Your resume is read on our server to look for the skills and is never saved and never sent to an AI. The job post is sent to Anthropic's Claude API to list its skills (Anthropic doesn't train on API data) and is not saved either. We count that a check ran, plus a one-way hash of your IP address and the date to stop abuse. It can't be turned back into your IP. Details are on the privacy page.",
   },
   {
     q: "Is it an ATS score?",

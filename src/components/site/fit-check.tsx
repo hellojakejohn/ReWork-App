@@ -273,6 +273,9 @@ function Result({ result }: { result: FitResult }) {
           chip="border border-dashed border-accent/60 text-text"
         />
       </div>
+      <p className="mt-3 text-xs text-text-muted">
+        This matches words, not meaning. A skill you really have under another name can land in the last pile. If so, say it in the job&apos;s words on your resume.
+      </p>
 
       <div className="mt-8 flex flex-col gap-4 rounded-card bg-inverse p-6 text-inverse-fg sm:flex-row sm:items-center sm:justify-between">
         <div>

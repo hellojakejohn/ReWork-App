@@ -67,10 +67,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Free tools.</strong> The free job check and fit check need no account. A pasted job post is sent to Anthropic to list its skills; your
-            pasted or uploaded resume is read on our server and is not stored. If you choose to leave your email under a result, we keep that email, which
+            pasted or uploaded resume is read on our server, is never sent to an AI, and is not stored. To stop abuse we keep a one-way hash of your IP address and the date with the check&apos;s count (it can&apos;t be turned back into your IP and doesn&apos;t link one day to the next). If you choose to leave your email under a result, we keep that email, which
             tool you used and the site or link that brought you (and when you agreed), and send you that checklist or keyword list. Unsubscribe from any of those
             emails and we stop; we don&apos;t merge that email with an account. On <strong>/start</strong> (upload first), your resume is read on our server only to
-            count words and bullets (no AI, nothing stored); the file or text itself stays in your browser (up to an hour, so a sign-in link opened in a new tab still finds it) until you sign in, then it is removed from the browser and read into your account.
+            count words and bullets (no AI, nothing stored but the same one-way abuse hash); the file or text itself stays in your browser (up to an hour, so a sign-in link opened in a new tab still finds it) until you sign in, then it is removed from the browser and read into your account.
           </li>
           <li>
             <strong>Page views.</strong> Vercel Web Analytics counts page views without cookies and without identifying you.
