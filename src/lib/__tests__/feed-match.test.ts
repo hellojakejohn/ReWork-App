@@ -125,6 +125,16 @@ describe('listMatches reach', () => {
     expect('keywords' in matches[0].job).toBe(false)
   })
 
+  it('names the next matches the limit hides (title and employer only)', async () => {
+    const { listMatches } = await import('@/lib/feed/match')
+    const row = (id: string, co: string) => ({ id, jobId: id, score: 50, present: ['Excel'], related: [], missing: [], savedAt: null, applicationId: null, seenAt: null, job: { title: 'Executive Assistant', company: co, location: 'Remote', remote: true, payLabel: null, postedAt: null, url: 'https://x', keywords: ['Excel'] } })
+    const db = { jobMatch: { findMany: fakeFind([row('a', 'One'), row('b', 'Two'), row('c', 'Three')]) } }
+    const out = await listMatches(db as never, 'u', 'r', 1)
+    expect(out.matches).toHaveLength(1)
+    expect(out.total).toBe(3)
+    expect(out.locked).toEqual([{ title: 'Executive Assistant', company: 'Two' }, { title: 'Executive Assistant', company: 'Three' }])
+  })
+
   it('adds why when it knows the resume', async () => {
     const { listMatches } = await import('@/lib/feed/match')
     const row = { id: 'm1', jobId: 'j1', score: 50, present: ['Excel'], related: [], missing: ['Concur'], savedAt: null, applicationId: null, seenAt: null, job: { title: 'Executive Assistant', company: 'Acme', location: 'Remote', remote: true, payLabel: null, postedAt: null, url: 'https://x', keywords: ['Excel', 'Concur'] } }
@@ -148,7 +158,7 @@ describe('listMatches reach', () => {
     const weak = { id: 'w1', jobId: 'j1', score: 0, present: [], related: ['Compliance management'], missing: kw.slice(0, -1), savedAt: null, applicationId: null, seenAt: null, job: { title: 'Offshore Delivery Manager', company: 'Acme', location: 'Remote', remote: true, payLabel: null, postedAt: null, url: 'https://x', keywords: kw, source: 'x', description: '' } }
     const who = { wanted: ['Research Director'], years: 10 }
     const none = await listMatches({ jobMatch: { findMany: fakeFind([weak]) } } as never, 'u', 'r', 10, who)
-    expect(none).toEqual({ matches: [], total: 0 })
+    expect(none).toEqual({ matches: [], total: 0, locked: [] })
     const kept = await listMatches({ jobMatch: { findMany: fakeFind([{ ...weak, applicationId: 'a1' }]) } } as never, 'u', 'r', 10, who)
     expect(kept.matches.map((m) => m.id)).toEqual(['w1'])
   })

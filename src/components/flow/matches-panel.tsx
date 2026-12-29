@@ -753,9 +753,16 @@ export function MatchesPanel({
         <button
           type="button"
           onClick={() => onUpgrade(`Free accounts see their top ${feed.limit} matches. Pro shows every job that fits, ranked by your real match.`)}
-          className="w-full rounded-card border border-dashed border-border p-3 text-sm font-medium text-text-secondary hover:text-text"
+          className="w-full rounded-card border border-dashed border-border p-3 text-left text-sm text-text-secondary hover:text-text"
         >
-          {hidden} more {hidden === 1 ? "match" : "matches"} with Pro
+          <span className="block font-medium text-text">
+            {hidden} more {hidden === 1 ? "match" : "matches"} with Pro
+          </span>
+          {feed.locked && feed.locked.length > 0 && (
+            <span className="mt-1 block text-xs text-text-muted">
+              Next in line: {feed.locked.map((l) => `${l.title.length > 50 ? `${l.title.slice(0, 47)}...` : l.title} at ${l.company}`).join(" · ")}
+            </span>
+          )}
         </button>
       )}
       {!compact && <SkillDemandCard resumeId={resumeId} matches={visible} />}
