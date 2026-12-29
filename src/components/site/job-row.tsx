@@ -22,7 +22,7 @@ export function JobRow({ j }: { j: RoleJob }) {
         <p className="text-sm text-text-muted">
           {[j.company, j.remote && !/remote/i.test(j.location) ? `${j.location}, Remote` : j.location, j.payLabel].filter(Boolean).join(" · ")}
         </p>
-        <p className="text-xs text-text-faint">Posted {ago(asDate(j.postedAt) ?? asDate(j.firstSeenAt))}</p>
+        <p className="text-xs text-text-muted">Posted {ago(asDate(j.postedAt) ?? asDate(j.firstSeenAt))}</p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
         <Link href={`/fit?job=${encodeURIComponent(j.id)}`} rel="nofollow" className="inline-flex items-center gap-1.5 rounded-full bg-inverse px-3.5 py-1.5 text-sm font-semibold text-inverse-fg hover:opacity-90">
