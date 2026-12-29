@@ -273,7 +273,7 @@ export default async function HomePage() {
         <section id="who" className={`${container} scroll-mt-8 py-12 sm:py-14`}>
           <h2 className={h2}>Who&apos;s job hunting?</h2>
           <p className="mt-3 max-w-2xl text-text-secondary">Pick the one that sounds like you. See what&apos;s hard about your search and how ReWork handles it.</p>
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {AUDIENCES.map((a) => (
               <li key={a.slug}>
                 <Link href={`/for/${a.slug}`} className={`${card} group relative flex h-full flex-col gap-2 border border-transparent hover:border-border`}>
