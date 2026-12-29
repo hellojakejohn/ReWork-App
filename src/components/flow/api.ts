@@ -521,6 +521,8 @@ export interface FeedDTO {
   matchedAt: string | null
   matches: FeedMatchDTO[]
   total: number
+  /** Free accounts: the next few matches Pro would show (title and employer only). */
+  locked?: { title: string; company: string }[]
   limit: number
   isPro: boolean
   /** Saved filter: jobs with these words in the title are left out. */

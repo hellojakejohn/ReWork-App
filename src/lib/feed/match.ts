@@ -489,7 +489,7 @@ export async function listMatches(
   who?: { wanted: string[]; years: number; levels?: Level[]; license?: PersonLicense },
   /** Jobs whose title has any of these words are left out (the person's own filter). */
   excludeWords: string[] = []
-): Promise<{ matches: MatchDTO[]; total: number }> {
+): Promise<{ matches: MatchDTO[]; total: number; locked: { title: string; company: string }[] }> {
   // The person's skip words are whole words: the DB narrows to titles containing the text, then
   // titleHasWord keeps only real word hits ("intern" must not hide "Internal Auditor").
   let skipIds: string[] = []
@@ -515,7 +515,7 @@ export async function listMatches(
     where,
     orderBy: [{ rank: 'desc' }, { score: 'desc' }, { prescore: 'desc' }],
     take: 200,
-    select: { id: true, score: true, present: true, related: true, missing: true, savedAt: true, applicationId: true, job: { select: { title: true, keywords: true } } },
+    select: { id: true, score: true, present: true, related: true, missing: true, savedAt: true, applicationId: true, job: { select: { title: true, company: true, keywords: true } } },
   })
   const worthyIds = light
     .filter((m) => {
@@ -526,6 +526,13 @@ export async function listMatches(
     })
     .map((m) => m.id)
   const total = worthyIds.length
+  // What the plan limit hides: the next few title + employer pairs (no fit claim, the full ad is not read).
+  const byId = new Map(light.map((m) => [m.id, m]))
+  const locked = worthyIds
+    .slice(take, take + 3)
+    .map((id) => byId.get(id))
+    .filter((m): m is NonNullable<typeof m> => !!m)
+    .map((m) => ({ title: stripReqNumber(m.job.title), company: m.job.company }))
   const order = new Map(worthyIds.slice(0, take).map((id, i) => [id, i]))
   const rows = (
     await db.jobMatch.findMany({
@@ -535,6 +542,7 @@ export async function listMatches(
   ).sort((x, y) => (order.get(x.id) ?? 0) - (order.get(y.id) ?? 0))
   return {
     total,
+    locked,
     matches: rows.map(({ job: { keywords, source, description, ...job }, ...m }) => {
       const reach = Math.max(m.score, weightedScore(keywords, [...m.present, ...m.related]))
       const why = who ? matchWhy(job.title, m, who.wanted, who.years, who.levels) : undefined

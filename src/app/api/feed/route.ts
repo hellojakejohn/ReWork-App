@@ -36,7 +36,7 @@ async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.res
   const [exclude, fitting] = await Promise.all([loadExclude(userId), loadFitting(userId)])
   const parsed = masterToParsed(resume)
   const wanted = searchTitles(parsed, { targetTitles: saved?.targetTitles ?? [], workplace: 'both' })
-  const { matches, total } = await listMatches(prisma, userId, resume.id, limit, { wanted, years: yearsOf(parsed), levels: fitting.levels, license: personLicense(parsed) }, exclude)
+  const { matches, total, locked } = await listMatches(prisma, userId, resume.id, limit, { wanted, years: yearsOf(parsed), levels: fitting.levels, license: personLicense(parsed) }, exclude)
   // Never asked yet: suggest their latest title, so one tap confirms it.
   const own = [...new Set(parsed.experience.slice(0, 3).map((e) => e.title.replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean))]
   const suggested = own.length ? own : searchTitles(parsed, { targetTitles: [], workplace: 'both' })
@@ -47,6 +47,8 @@ async function body(userId: string, resume: Awaited<ReturnType<typeof prisma.res
     matchedAt: saved?.matchedAt?.toISOString() ?? null,
     matches,
     total,
+    // Only free accounts get a peek at what Pro adds.
+    locked: isPro ? [] : locked,
     limit,
     isPro,
     filters: { exclude },
