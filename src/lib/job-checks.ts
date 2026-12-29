@@ -21,8 +21,11 @@ export function sameCompany(a: string, b: string): boolean {
  * Nurse (75633)"). Shown to a person they read as noise. Years ("Intern 2027") stay.
  */
 export function stripReqNumber(title: string): string {
+  // Real titles are short. The first pattern used to backtrack cubically on long runs of spaces
+  // (2,000 spaces took 1.5 seconds, 4,000 took 15), and the title comes from someone else's job board.
+  if (title.length > 500) return title
   const t = title
-    .replace(/\s*[-\u2013\u2014]?\s*[(#]\s*\d{3,}\s*\)?\s*$/, '')
+    .replace(/[\s\-\u2013\u2014]*[(#]\s*\d{3,}\s*\)?\s*$/, '')
     .replace(/\s+[-\u2013\u2014]\s+\d{5,}\s*$/, '')
     .trim()
   return t.length >= 2 ? t : title
