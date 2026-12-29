@@ -3,7 +3,7 @@
 // The public fit check, tailor-themed: two "pattern pieces" (your resume, the job) with
 // stitched edges, a tape measure for the score, and three piles: fits, fits in other words,
 // needs alterations. Posts to /api/fit; nothing is stored.
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { FIT_SAMPLE_JOB, FIT_SAMPLE_RESUME, realFitInput } from "@/lib/fit-sample"
 import Link from "next/link"
 import { ArrowRight, FileText, Ruler, Upload, X } from "lucide-react"
@@ -47,6 +47,10 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
   const [result, setResult] = useState<FitResult | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const resultRef = useRef<HTMLDivElement>(null)
+  // One event per visit: did they arrive with a job from a role/company page (?job=), a saved resume, or cold.
+  useEffect(() => {
+    capture("fit_viewed", { withJob: !!startingJob?.text, saved: !!savedResume })
+  }, [startingJob, savedResume])
 
   const jobOk = job.trim().length >= 200
   const resumeOk = useSaved || !!file || resumeText.trim().length >= 200
