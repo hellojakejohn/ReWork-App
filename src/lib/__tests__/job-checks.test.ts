@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanJobTitle, ghostSignals, mentionsPay, otherCompanyNamed, postedDaysAgo, readPastedJob, sameCompany, scamSignals, matchAgeNote } from '@/lib/job-checks'
+import { cleanJobTitle, ghostSignals, mentionsPay, otherCompanyNamed, postedDaysAgo, readPastedJob, sameCompany, scamSignals, matchAgeNote, stripReqNumber } from '@/lib/job-checks'
 
 describe('cleanJobTitle', () => {
   it('drops a trailing company name', () => {
@@ -251,5 +251,20 @@ describe('scamSignals: health care', () => {
     expect(scamSignals('We reimburse your licensing fee and cover credentialing costs. Uniform provided.')).toEqual([])
     expect(scamSignals('The facility pays the background check fee. BLS and ACLS required.')).toEqual([])
     expect(scamSignals('No licensing fee. Active RN license in good standing required.')).toEqual([])
+  })
+})
+
+describe('stripReqNumber is not a ReDoS', () => {
+  it('returns quickly on long runs of spaces', () => {
+    const t = performance.now()
+    stripReqNumber(' '.repeat(100_000))
+    stripReqNumber('Nurse' + ' '.repeat(3000) + '-')
+    stripReqNumber('Nurse' + ' - '.repeat(2000) + '(')
+    expect(performance.now() - t).toBeLessThan(1000)
+  })
+  it('still strips req numbers', () => {
+    expect(stripReqNumber('Registered Nurse (75633)')).toBe('Registered Nurse')
+    expect(stripReqNumber('Nurse - #12345')).toBe('Nurse')
+    expect(stripReqNumber('Intern 2027')).toBe('Intern 2027')
   })
 })
