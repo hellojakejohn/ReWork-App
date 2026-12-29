@@ -41,7 +41,7 @@ builder from scratch, contacts CRM.
 
 | Plan | Price | Net after Stripe | What you get |
 | --- | --- | --- | --- |
-| Free | $0 | | 3 tailors and 1 cover letter a month, tracker up to 10 jobs, PDF |
+| Free | $0 | | 3 tailors and 1 cover letter a month, tracker up to 100 jobs, PDF |
 | Job Hunt Pass (headline) | $29 once, 90 days, never renews, stacks | $27.86 | Pro for a whole search |
 | Pro Monthly | $15/month | $14.27 | Pro: tailors and letters for an active search, evidence interview, Word export, full tracker |
 | Burn for Pro | burn $15 of $REWORK | | 30 days of Pro (after the token launches) |

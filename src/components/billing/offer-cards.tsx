@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Check, Crown, Ticket } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { OFFER_IDS, PRICING, PRO_FEATURES, type OfferId } from "@/lib/plans"
+import { BILLING_PROMISE, OFFER_IDS, PRICING, PRO_FEATURES, type OfferId } from "@/lib/plans"
 import { describeAccess, type Access } from "@/lib/entitlement-rules"
 import { openPortal, startCheckout } from "@/lib/billing-client"
 import { reportNudge } from "@/lib/upgrade-nudge"
@@ -136,6 +136,7 @@ export function OfferCards({ access, compact = false, returnTo, from }: OfferCar
           </Button>
         </div>
       )}
+      <p className="text-xs leading-relaxed text-text-muted sm:col-span-2 md:col-span-2">{BILLING_PROMISE}</p>
     </div>
   )
 }

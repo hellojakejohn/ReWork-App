@@ -13,7 +13,7 @@ import { Logo } from "@/components/ui/logo"
 import { Button } from "@/components/ui/button"
 import { LANDING_EXAMPLE as EX, highlightParts } from "@/components/site/landing-example"
 import { OG_DEFAULTS, SITE_URL, TWITTER_DEFAULTS } from "@/lib/site"
-import { CONTACT_EMAIL, FAIR_USE, FREE_FEED_MATCHES, FREE_PLAN_SHORT, FREE_TAILORS_PER_MONTH, PASS_DAYS, POWERED_BY, PRICING } from "@/lib/plans"
+import { CONTACT_EMAIL, FAIR_USE, FREE_FEED_MATCHES, FREE_PLAN_SHORT, FREE_TAILORS_PER_MONTH, BILLING_PROMISE, PASS_DAYS, POWERED_BY, PRICING } from "@/lib/plans"
 import { showPoweredBy } from "@/lib/ai/routing"
 import { jobsTicker } from "@/lib/feed/public-stats"
 import { JobsTicker } from "@/components/site/jobs-ticker"
@@ -328,6 +328,38 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* Why not ChatGPT */}
+        <section id="why-not-chatgpt" className={`${container} scroll-mt-8 py-12 sm:py-14`}>
+          <h2 className={h2}>Why not just ChatGPT?</h2>
+          <p className="mt-4 max-w-3xl text-lg leading-relaxed text-text-secondary">
+            A chatbot will reword your resume. It will not check the result against what you actually did, and it does not know which jobs are open. ReWork does both.
+          </p>
+          <ul className="mt-8 grid gap-5 md:grid-cols-3">
+            <li className={`${card} flex flex-col gap-2.5`}>
+              <h3 className="text-xl font-bold text-text">It checks its own work</h3>
+              <p className="leading-relaxed text-text-secondary">
+                Every rewrite is compared with your real resume in code before you see it. Numbers, employers, titles and tools that your resume does not support are removed or flagged.
+              </p>
+            </li>
+            <li className={`${card} flex flex-col gap-2.5`}>
+              <h3 className="text-xl font-bold text-text">It starts from real jobs</h3>
+              <p className="leading-relaxed text-text-secondary">
+                Matches come from employers&apos; own job boards, checked daily, ranked by how well your resume fits, so you tailor for roles that are actually open.
+              </p>
+            </li>
+            <li className={`${card} flex flex-col gap-2.5`}>
+              <h3 className="text-xl font-bold text-text">It remembers your search</h3>
+              <p className="leading-relaxed text-text-secondary">
+                Each tailored resume, cover letter and application lives in one tracker, so you are not digging through old chats to find what you sent where.
+              </p>
+            </li>
+          </ul>
+          <p className="mt-8 max-w-3xl leading-relaxed text-text-secondary">
+            Here is what that looks like on the sample above ({EX.person}). The posting asked for {EX.notAdded.join(", ")}. His resume has none of it, so ReWork left it out and said so, instead of writing it in. And every number it kept ({EX.factsKept.join(", ")}) was already on his resume.
+          </p>
+          <p className="mt-3 text-xs text-text-muted">A made-up sample person, not a customer.</p>
+        </section>
+
         {/* Free tools: no account needed */}
         <section id="free-tools" className={`${container} scroll-mt-8 py-12 sm:py-14`}>
           <h2 className={h2}>Free tools, no sign-up</h2>
@@ -372,7 +404,8 @@ export default async function HomePage() {
               <p className="text-sm leading-relaxed text-text-secondary">{FAIR_USE}</p>
             </div>
           </div>
-          <p className="mt-6 text-sm text-text-muted">
+          <p className="mt-6 text-sm text-text-secondary">{BILLING_PROMISE}</p>
+          <p className="mt-3 text-sm text-text-muted">
             <Link href="/pricing" className="font-semibold text-accent-strong underline underline-offset-4 hover:text-text">
               See everything in each plan
             </Link>
