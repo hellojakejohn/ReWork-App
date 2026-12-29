@@ -62,6 +62,7 @@ import {
   OFFER_IDS,
   coverLetterLimitFor,
   trackerLimitFor,
+  BILLING_PROMISE,
 } from '@/lib/plans'
 import { getCoverLetterQuota, getTailorQuota, isNewMonth, quotaDTO, quotaFrom, reserveMonthly } from '@/lib/tailor-quota'
 
@@ -69,10 +70,10 @@ describe('plan limits', () => {
   it('has the advertised FREE limits and no monthly cap on Pro', () => {
     expect(FREE_TAILORS_PER_MONTH).toBe(3)
     expect(FREE_COVER_LETTERS_PER_MONTH).toBe(1)
-    expect(FREE_TRACKER_APPLICATIONS).toBe(10)
+    expect(FREE_TRACKER_APPLICATIONS).toBe(100)
     expect(coverLetterLimitFor(false)).toBe(1)
     expect(coverLetterLimitFor(true)).toBe(Infinity)
-    expect(trackerLimitFor(false)).toBe(10)
+    expect(trackerLimitFor(false)).toBe(100)
     expect(trackerLimitFor(true)).toBe(Infinity)
     expect(canUseEvidenceInterview(false)).toBe(false)
     expect(canUseEvidenceInterview(true)).toBe(true)
@@ -81,8 +82,17 @@ describe('plan limits', () => {
   })
 
   it('pricing copy states the same limits', () => {
-    expect(FREE_FEATURES).toEqual(['Your top 5 job matches', '3 tailored resumes per month', '1 cover letter per month', '3 application answers and 1 interview prep per month', 'Application tracker for up to 10 jobs', 'PDF downloads'])
+    expect(FREE_FEATURES).toEqual(['Your top 5 job matches', '3 tailored resumes per month', '1 cover letter per month', '3 application answers and 1 interview prep per month', 'Application tracker for up to 100 jobs', 'PDF downloads'])
     expect(PRO_FEATURES.join(' ')).toMatch(/Up to 50 job matches per resume.*every job you apply to.*Cover letters.*Evidence interview.*Track every application.*PDF \+ Word.*Fair use: plenty for an active job search/)
+  })
+
+  it('billing promise matches how the offers are billed', () => {
+    expect(PRICING.pass.mode).toBe('payment')
+    expect(PRICING.sprint.mode).toBe('payment')
+    expect(PRICING.monthly.mode).toBe('subscription')
+    expect(BILLING_PROMISE).toMatch(/no auto-renew/)
+    expect(BILLING_PROMISE).toMatch(/Pro Monthly renews every month/)
+    expect(BILLING_PROMISE).not.toMatch(/unlimited|—/i)
   })
 
   it('never says "unlimited" in pricing copy', () => {

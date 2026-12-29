@@ -10,8 +10,10 @@ export const FREE_COVER_LETTERS_PER_MONTH = 1
 export const FREE_ANSWERS_PER_MONTH = 3
 // Interview prep (likely questions + which bullets answer each): one to try.
 export const FREE_INTERVIEW_PREPS_PER_MONTH = 1
-// The tracker shows and manages this many applications on FREE (newest first).
-export const FREE_TRACKER_APPLICATIONS = 10
+// The tracker shows and manages this many applications on FREE (newest first). Tracking
+// makes no model call (the tailor, cover letter and answer caps are separate), so a high
+// number costs no AI money; it only keeps people coming back.
+export const FREE_TRACKER_APPLICATIONS = 100
 // Uploads are unlimited, but FREE accounts can only keep this many master resumes
 // at once so nobody uses uploads as a free parsing API.
 export const FREE_MAX_MASTER_RESUMES = 5
@@ -163,6 +165,13 @@ export const PRICING: Record<OfferId, Offer> = {
     blurb: 'Best if you apply steadily for longer than a few months.',
   },
 }
+
+// One plain line about billing, shown under every set of plan cards (landing, /pricing,
+// upgrade sheet, settings) before Stripe's own checkout page. Keep it true to the code:
+// passes are mode 'payment' (one charge, no trial, no renewal); only Pro Monthly is a
+// subscription. (If someone buys Monthly while a pass runs, billing starts when the pass
+// ends, and the button note says so.)
+export const BILLING_PROMISE = `Passes are one payment: no auto-renew, and no free trial that turns into a charge. ${PRICING.monthly.name} renews every month until you cancel, in one click.`
 
 // Headline offer first.
 export const OFFER_IDS: OfferId[] = ['pass', 'monthly']
