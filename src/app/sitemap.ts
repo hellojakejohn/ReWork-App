@@ -29,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/hiring/how-we-count`, changeFrequency: 'monthly', priority: 0.5 },
     ...hiring.map((c) => ({ url: `${SITE_URL}/hiring/${c.slug}`, changeFrequency: 'daily' as const, priority: 0.6 })),
     ...AUDIENCES.map((a) => ({ url: `${SITE_URL}/for/${a.slug}`, changeFrequency: 'monthly' as const, priority: 0.7 })),
+    { url: `${SITE_URL}/for/career-centers`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/guides`, changeFrequency: 'monthly', priority: 0.7 },
     ...GUIDES.map((g) => ({ url: `${SITE_URL}/guides/${g.slug}`, changeFrequency: 'monthly' as const, priority: 0.8 })),
     { url: `${SITE_URL}/visa-sponsorship-jobs`, changeFrequency: 'monthly', priority: 0.7 },
