@@ -16,6 +16,8 @@ export function SiteFooter() {
             <Link href="/companies" className="underline-offset-4 hover:text-text hover:underline">Companies</Link>
             <Link href="/hiring" className="underline-offset-4 hover:text-text hover:underline">Who&apos;s hiring</Link>
             <Link href="/pay-transparency-by-state" className="underline-offset-4 hover:text-text hover:underline">Pay by state</Link>
+            <Link href="/h1b-sponsors-hiring" className="underline-offset-4 hover:text-text hover:underline">H-1B sponsors</Link>
+            <Link href="/visa-sponsorship-jobs" className="underline-offset-4 hover:text-text hover:underline">Visa jobs</Link>
             <Link href="/ghost-jobs" className="underline-offset-4 hover:text-text hover:underline">Ghost jobs</Link>
             <Link href="/#who" className="underline-offset-4 hover:text-text hover:underline">Who it&apos;s for</Link>
             <Link href="/guides" className="underline-offset-4 hover:text-text hover:underline">Guides</Link>

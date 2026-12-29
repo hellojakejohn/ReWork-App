@@ -19,7 +19,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
   const c = (await getHiring()).find((x) => x.slug === slug)
   if (!c) return { robots: { index: false } }
-  const title = `Is ${c.company} really hiring? ${jobsWord(c.open)}, ${num(c.posted30)} new in 30 days`
+  // Different angle from /companies/[slug] ("Is X hiring?") so the two pages do not compete for one query.
+  const title = `${c.company} job post age: how long ${num(c.over90)} of ${num(c.open)} open posts have been up`
   const description = answerLine(c)
   return {
     title,
