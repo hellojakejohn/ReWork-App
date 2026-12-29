@@ -12,6 +12,9 @@ const feedbackSchema = z.object({
   pageUrl: z.string().url(),
 })
 
+const FEEDBACK_PER_HOUR = 5
+const FEEDBACK_PER_DAY = 20
+
 export async function POST(request: NextRequest) {
   try {
     // Check authentication
@@ -50,6 +53,17 @@ export async function POST(request: NextRequest) {
         { error: 'User not found' },
         { status: 404 }
       )
+    }
+
+    // A signed-in account can't fill the table: 5 an hour, 20 a day. Counted in the database,
+    // so it holds across serverless instances (the in-memory limiter does not).
+    const now = Date.now()
+    const [lastHour, lastDay] = await Promise.all([
+      prisma.feedback.count({ where: { userId: user.id, createdAt: { gte: new Date(now - 3600_000) } } }),
+      prisma.feedback.count({ where: { userId: user.id, createdAt: { gte: new Date(now - 86_400_000) } } }),
+    ])
+    if (lastHour >= FEEDBACK_PER_HOUR || lastDay >= FEEDBACK_PER_DAY) {
+      return NextResponse.json({ error: 'You have sent a lot of feedback. Please try again later.' }, { status: 429 })
     }
 
     // Create feedback entry
