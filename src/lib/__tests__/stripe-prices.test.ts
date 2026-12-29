@@ -76,6 +76,17 @@ describe('checkStripePrices', () => {
     expect(result.pass.ok).toBe(true)
   })
 
+  it('flags a price whose product is archived', async () => {
+    const stripe = stripeWithPrices({
+      price_monthly: price({ type: 'recurring', recurring: { interval: 'month' } as Stripe.Price.Recurring, unit_amount: 1500 }),
+      price_pass: { ...price({ unit_amount: 2900 }), product: { active: false } } as never,
+    })
+    const result = await checkStripePrices(stripe, offers)
+    expect(result.monthly.ok).toBe(true)
+    expect(result.pass.ok).toBe(false)
+    expect(result.pass.detail).toContain('product is archived')
+  })
+
   it('fails on the old $9 / $15 prices, the wrong type, and a missing env var', async () => {
     const stripe = stripeWithPrices({
       price_monthly: price({ type: 'recurring', recurring: { interval: 'month' } as Stripe.Price.Recurring, unit_amount: 900 }),
