@@ -33,14 +33,14 @@ export interface HiringRow {
   open: number
   /** Open posts the employer dated in the last 30 days. */
   posted30: number
-  /** Posts that came off the board in the last 30 days, counted from closureSince. */
+  /** Posts that came off the board in the days we still hold them (about a week), see closedDays. */
   closed30: number
   /** Half the open posts are older than this many days. Null when none is dated. */
   medianAge: number | null
   over90: number
   /** First day ReWork saw this board. */
   trackedSince: string
-  /** First day ReWork recorded a post coming down. Closures before it are unknown, not zero. */
+  /** Oldest taken-down post we still hold. ReWork keeps those for about a week, so earlier ones are unknown, not zero. */
   closuresSince: string
   /** Last time a pull saw the board. */
   checkedAt: string
@@ -61,7 +61,7 @@ export function buildHiring(rows: HiringRow[], now: Date): HiringCompany[] {
     if (r.open < MIN_HIRING_OPEN || r.medianAge === null) continue
     const company = companyName(r.board, r.listed)
     const since = Math.max(new Date(r.trackedSince).getTime(), new Date(r.closuresSince).getTime())
-    const closedDays = Math.max(1, Math.min(30, Math.floor((now.getTime() - since) / DAY)))
+    const closedDays = Math.max(1, Math.min(30, Math.ceil((now.getTime() - since) / DAY)))
     out.push({ ...r, company, slug: companySlug(company), closedDays })
   }
   return out.sort((a, b) => b.open - a.open || a.company.localeCompare(b.company))
@@ -80,8 +80,7 @@ export function answerLine(c: HiringCompany): string {
 
 /** What the counts show about posts coming down, worded as counts and never as a judgement. */
 export function turnoverLine(c: HiringCompany): string {
-  const window = c.closedDays >= 30 ? 'the last 30 days' : `the last ${dayWord(c.closedDays)} we have been recording this`
-  return `${num(c.closed30)} ${c.closed30 === 1 ? 'post' : 'posts'} came off the board in ${window}, against ${num(c.open)} still up.`
+  return `${num(c.closed30)} ${c.closed30 === 1 ? 'post' : 'posts'} came off the board in the last ${dayWord(c.closedDays)}, against ${num(c.open)} still up. ReWork holds on to taken-down posts for about a week, so this count does not reach further back.`
 }
 
 export function faqFor(c: HiringCompany): { q: string; a: string }[] {

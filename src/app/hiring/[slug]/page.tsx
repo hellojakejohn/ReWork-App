@@ -75,7 +75,7 @@ export default async function HiringCompany({ params }: Params) {
           <h2 className="font-serif text-2xl font-medium text-text">Posts coming down</h2>
           <p>{turnoverLine(c)}</p>
           <p className="text-sm text-text-muted">
-            ReWork has read this board since {longDate(c.trackedSince)} and has recorded posts coming down since {longDate(c.closuresSince)}.{" "}
+            ReWork has read this board since {longDate(c.trackedSince)}.{" "}
             <Link href="/hiring/how-we-count" className="underline underline-offset-2">How we count</Link>
           </p>
         </section>
