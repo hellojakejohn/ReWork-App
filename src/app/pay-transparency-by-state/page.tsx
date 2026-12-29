@@ -89,8 +89,8 @@ export default async function PayByStatePage() {
           <li><span className="font-semibold text-text">Know your state&apos;s rule.</span> Where the law applies, a missing range is worth asking about.</li>
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button asChild><Link href="/fit?ref=pay-by-state">Free fit check</Link></Button>
-          <Button asChild variant="secondary"><Link href="/alerts?ref=pay-by-state">Get job alerts</Link></Button>
+          <Button asChild><Link href="/fit">Free fit check</Link></Button>
+          <Button asChild variant="secondary"><Link href="/jobs">Browse jobs, get alerts</Link></Button>
           <Button asChild variant="secondary"><a href={`${PATH}/data.csv`} download>Download the CSV</a></Button>
         </div>
       </Section>
