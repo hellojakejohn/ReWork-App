@@ -120,7 +120,7 @@ async function loadUsIndex(): Promise<UsIndex> {
   return { roles: roles.sort((x, y) => y.count - x.count), states }
 }
 
-const cachedUsIndex = dayCache('role-us-index-v1', loadUsIndex)
+const cachedUsIndex = dayCache('role-us-index-v2', loadUsIndex)
 export const getRoleIndex = () => orEmpty('role index', cachedUsIndex().then((x) => x.roles))
 export const getRoleStateIndex = () => orEmpty('state index', cachedUsIndex().then((x) => x.states))
 
@@ -207,7 +207,7 @@ async function loadCountryIndex(): Promise<RoleCountryEntry[]> {
   return out
 }
 
-const cachedCountryIndex = dayCache('role-country-index-v3', loadCountryIndex)
+const cachedCountryIndex = dayCache('role-country-index-v4', loadCountryIndex)
 export const getRoleCountryIndex = () => orEmpty('country index', cachedCountryIndex())
 
 // ---- Full job list (paginated), for "See all" and "all jobs at one employer" ----
