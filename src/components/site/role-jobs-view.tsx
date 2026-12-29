@@ -243,8 +243,11 @@ export async function RoleJobsView({ data }: { data: RolePageData }) {
             </ul>
           </details>
         )}
+        <p className="mt-10 text-sm text-text-muted">
+          Also: <Link href="/pay-transparency-by-state" className="underline">which states&apos; job ads show pay</Link> and <Link href="/hiring" className="underline">who&apos;s really hiring right now</Link>.
+        </p>
         {(state || country) && (
-          <p className="mt-10 text-sm text-text-muted">
+          <p className="mt-4 text-sm text-text-muted">
             <Link href={`/jobs/${role.slug}`} className="underline">All {role.title} jobs</Link>, including remote ones.
           </p>
         )}

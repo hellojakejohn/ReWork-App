@@ -9,6 +9,8 @@ import { AlertCard } from "@/components/site/alert-card"
 import { ROLES } from "@/lib/role-pages"
 import { SiteFooter } from "@/components/site/site-footer"
 import { Button } from "@/components/ui/button"
+import { getHiring } from "@/lib/hiring-server"
+import { SIGNUP_HREF } from "@/lib/upload-first"
 import { companyH1b, spellYears } from "@/lib/company-pages"
 import { getCompanyIndex, getCompanyPage, type CompanyPageData } from "@/lib/company-pages-server"
 import { FREE_TAILORS_PER_MONTH } from "@/lib/plans"
@@ -73,6 +75,8 @@ export default async function CompanyPage({ params }: Params) {
   const d = await getCompanyPage(slug)
   if (!d) notFound()
   const index = await getCompanyIndex()
+  // Only link /hiring/[slug] when that page exists (a short list of boards).
+  const hasHiringPage = await getHiring().then((h) => h.some((c) => c.slug === d.slug)).catch(() => false)
   const at = index.findIndex((c) => c.slug === slug)
   // Neighbours by size, so every company page is linked from others.
   const others = index.slice(Math.max(0, at - 4), at + 5).filter((c) => c.slug !== slug)
@@ -120,7 +124,7 @@ export default async function CompanyPage({ params }: Params) {
             <p className="mt-1 text-sm opacity-80">Upload your resume once and ReWork ranks open jobs by how well you match. {FREE_TAILORS_PER_MONTH} free tailored resumes a month, no card.</p>
           </div>
           <Button asChild size="lg" variant="secondary" className="shrink-0">
-            <Link href="/auth/signin?callbackUrl=%2Fdashboard">
+            <Link href={`${SIGNUP_HREF}${SIGNUP_HREF === "/start" ? "?from=company" : ""}`}>
               See my matches <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
@@ -173,6 +177,14 @@ export default async function CompanyPage({ params }: Params) {
           ))}
           <p className="text-text-secondary">
             Need a visa? <Link href="/h1b-sponsors-hiring" className="font-semibold underline underline-offset-2">See every company hiring now with an H-1B record</Link>.
+          </p>
+          {hasHiringPage && (
+            <p className="text-text-secondary">
+              Want the numbers behind it? <Link href={`/hiring/${d.slug}`} className="font-semibold underline underline-offset-2">See how new {d.company}&apos;s posts are and how many came down</Link>.
+            </p>
+          )}
+          <p className="text-text-secondary">
+            Curious which states&apos; job ads show pay? <Link href="/pay-transparency-by-state" className="font-semibold underline underline-offset-2">See pay by state</Link>.
           </p>
           <p className="text-text-secondary">
             Not sure a post is real? <Link href="/check" className="font-semibold underline underline-offset-2">Run the free ghost job and scam check</Link>.
