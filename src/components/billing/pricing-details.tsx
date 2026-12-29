@@ -113,7 +113,7 @@ export function PricingDetails() {
       <section className="mt-16" aria-labelledby="compare-plans">
         <p className={label}>Side by side</p>
         <h2 id="compare-plans" className="mt-2 font-serif text-3xl font-medium tracking-tight text-text">What each plan includes</h2>
-        <div className="mt-6 overflow-x-auto rounded-card border border-border bg-surface">
+        <div className="mt-6 relative overflow-x-auto rounded-card border border-border bg-surface">
           <table className="w-full min-w-[34rem] text-left text-sm">
             <thead>
               <tr className="border-b border-border">
