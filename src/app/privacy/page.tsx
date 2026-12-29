@@ -66,7 +66,7 @@ export default function PrivacyPage() {
             used. These never contain your resume or job text.
           </li>
           <li>
-            <strong>Free tools.</strong> The free job check and fit check need no account. A pasted job post is sent to Anthropic to list its skills; your
+            <strong>Free tools.</strong> The free job check and fit check need no account. A pasted job post is sent to Anthropic to list its skills (the post itself is not stored; the list of skills it returns is kept for 30 days under a one-way hash of the post, so the same post always scores the same); your
             pasted or uploaded resume is read on our server, is never sent to an AI, and is not stored. To stop abuse we keep a one-way hash of your IP address and the date with the check&apos;s count (it can&apos;t be turned back into your IP and doesn&apos;t link one day to the next). If you choose to leave your email under a result, we keep that email, which
             tool you used and the site or link that brought you (and when you agreed), and send you that checklist or keyword list. Unsubscribe from any of those
             emails and we stop; we don&apos;t merge that email with an account. On <strong>/start</strong> (upload first), your resume is read on our server only to
