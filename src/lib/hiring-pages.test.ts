@@ -15,9 +15,9 @@ describe('buildHiring', () => {
   it('drops thin or undated boards', () => {
     expect(buildHiring([row({ open: 99 }), row({ medianAge: null })], now)).toEqual([])
   })
-  it('counts closures only since they were recorded', () => {
-    expect(buildHiring([row()], now)[0].closedDays).toBe(25)
-    expect(buildHiring([row({ trackedSince: '2026-12-13T00:00:00Z' })], now)[0].closedDays).toBe(16)
+  it('counts closures only over the days we still hold them', () => {
+    expect(buildHiring([row({ closuresSince: '2026-12-22T06:00:00Z' })], now)[0].closedDays).toBe(7)
+    expect(buildHiring([row({ trackedSince: '2026-12-27T06:00:00Z', closuresSince: '2026-12-22T06:00:00Z' })], now)[0].closedDays).toBe(2)
   })
 })
 

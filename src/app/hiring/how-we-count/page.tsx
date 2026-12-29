@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 const FAQS: Faq[] = [
   { q: "How does ReWork know if a company is hiring?", a: "Every morning it reads the employer's own public job board and counts the posts on it. A company is hiring if it has open posts there. That is all the count says." },
   { q: "Does ReWork say some jobs are fake?", a: "No. A post can stay up for months because a company hires from it all year, and a post can come down in days because it was filled or paused. The numbers show what is on the board and when, not why." },
-  { q: "How far back does the data go?", a: "ReWork began reading these boards on November 14, 2026, and began recording when posts come down on December 4, 2026. Counts of posts coming down only cover the time since, and each page says so. Post age and the 30-day posted count come from the dates the employer gives each post, so they do not depend on when ReWork started." },
+  { q: "How far back does the data go?", a: "ReWork began reading these boards on November 14, 2026. It keeps posts that came down for about a week, so the count of posts coming down covers only the last week or so, and each page says how many days. Post age and the 30-day posted count come from the dates the employer gives each post, so they do not depend on when ReWork started." },
 ]
 
 export default async function HowWeCount() {
@@ -40,7 +40,7 @@ export default async function HowWeCount() {
           <li><span className="font-semibold text-text">Open jobs:</span> posts on the employer&apos;s board at the last morning read.</li>
           <li><span className="font-semibold text-text">Posted in the last 30 days:</span> open posts whose date, as the employer gives it, falls in the last 30 days.</li>
           <li><span className="font-semibold text-text">Median age:</span> half of the open posts have been up longer than this, by the employer&apos;s date.</li>
-          <li><span className="font-semibold text-text">Came down:</span> posts that were on the board and are gone at a later read, counted only since ReWork began recording it.</li>
+          <li><span className="font-semibold text-text">Came down:</span> posts that were on the board and are gone at a later read, counted over the last week or so, the time ReWork keeps taken-down posts.</li>
         </ul>
       </Section>
       <Section title="What the numbers can't show">
