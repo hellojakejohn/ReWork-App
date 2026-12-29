@@ -114,10 +114,24 @@ export function OfferCards({ access, compact = false, returnTo, from }: OfferCar
         )
       })}
       {!subscribed && !onPass && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-card border border-border p-4 sm:col-span-2 sm:flex-row">
-          <p className="text-sm text-text-secondary">
-            <span className="font-semibold text-text">Just need a quick push?</span> {PRICING.sprint.headline}
-          </p>
+        <div
+          className={cn(
+            "flex flex-col items-start justify-between gap-3 rounded-card sm:col-span-2 sm:flex-row sm:items-center",
+            compact ? "border border-border p-4" : "bg-surface p-6 sm:p-7"
+          )}
+        >
+          <div>
+            {!compact && <h3 className="text-sm font-bold text-text-muted">{PRICING.sprint.name}</h3>}
+            {!compact && (
+              <p className="mt-2 font-serif text-4xl text-text">
+                {PRICING.sprint.amount} <span className="text-lg text-text-muted">once</span>
+              </p>
+            )}
+            <p className={cn("text-sm text-text-secondary", !compact && "mt-2")}>
+              <span className="font-semibold text-text">{compact ? "Just need a quick push? " : `${PRICING.sprint.headline} `}</span>
+              {compact ? PRICING.sprint.headline : PRICING.sprint.blurb}
+            </p>
+          </div>
           <Button
             variant="secondary"
             className="shrink-0"

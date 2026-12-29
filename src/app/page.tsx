@@ -383,7 +383,7 @@ export default async function HomePage() {
         <section id="pricing" className={`${container} scroll-mt-8 py-12 sm:py-14`}>
           <h2 className={h2}>Pricing that fits a job search</h2>
           {poweredBy && <p className="mt-3 text-sm text-text-muted">{POWERED_BY.copy}</p>}
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             <div className={`${card} flex flex-col gap-2.5`}>
               <h3 className="text-sm font-semibold text-text-muted">Free</h3>
               <p className="font-serif text-4xl text-text">$0</p>
@@ -395,6 +395,13 @@ export default async function HomePage() {
                 {PRICING.pass.amount} <span className="text-lg opacity-80">once</span>
               </p>
               <p className="text-sm leading-relaxed opacity-90">{PRICING.pass.headline}</p>
+            </div>
+            <div className={`${card} flex flex-col gap-2.5`}>
+              <h3 className="text-sm font-semibold text-text-muted">{PRICING.sprint.name}</h3>
+              <p className="font-serif text-4xl text-text">
+                {PRICING.sprint.amount} <span className="text-lg text-text-muted">once</span>
+              </p>
+              <p className="text-sm leading-relaxed text-text-secondary">{PRICING.sprint.headline}</p>
             </div>
             <div className={`${card} flex flex-col gap-2.5`}>
               <h3 className="text-sm font-semibold text-text-muted">Pro</h3>
