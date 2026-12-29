@@ -27,6 +27,8 @@ import {
   publicFitOpen,
   savedResumeText,
   rememberKeywords,
+  storeKeywords,
+  storedKeywords,
 } from '@/lib/public-fit'
 
 export const runtime = 'nodejs'
@@ -84,6 +86,11 @@ export async function POST(request: NextRequest) {
 
   const key = jobKey(job)
   let keywords = cachedKeywords(key)
+  if (!keywords) {
+    // Kept for 30 days in the database: the same post always gets the same list, and a repeat costs no model call.
+    keywords = await storedKeywords(key)
+    if (keywords) rememberKeywords(key, keywords)
+  }
   let usageExtra = {}
   if (!keywords) {
     if (!(await publicFitOpen())) return fail(PUBLIC_FIT_LIMIT_MESSAGE, 503)
@@ -106,6 +113,9 @@ export async function POST(request: NextRequest) {
     }
     if (keywords.length === 0) return fail("We couldn't find any skills in that post. Paste the full job description.")
     rememberKeywords(key, keywords)
+    await storeKeywords(key, keywords)
+    // Two first checks of one post can race: both answer with the oldest kept list.
+    keywords = (await storedKeywords(key)) ?? keywords
   }
 
   const fit = publicFit(keywords, resumeText)

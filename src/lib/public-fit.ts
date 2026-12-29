@@ -8,6 +8,7 @@
 // only read once per server instance.
 import { createHash } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
+import { track } from '@/lib/track'
 import { startOfUtcDay } from '@/lib/daily-ceiling'
 import { keywordCoverage } from '@/lib/keyword-coverage'
 import type { KeywordCoverage } from '@/types/tailor'
@@ -59,6 +60,49 @@ export function cachedKeywords(key: string): string[] | null {
   cache.delete(key)
   cache.set(key, hit)
   return hit
+}
+
+// ---------- durable keyword lists (the existing events table, no migration) ----------
+//
+// The model words a job's keyword list a little differently on every call, so the same resume
+// and post scored 18% then 27%. The first list for a post is kept under its hash for 30 days and
+// reused: repeatable scores, and no model call on a repeat. Only the hash and the keywords are
+// stored, never the post or any resume text.
+
+export const KEYWORD_KEEP_DAYS = 30
+const KEEP_MS = KEYWORD_KEEP_DAYS * 24 * 60 * 60 * 1000
+
+export function cleanStoredKeywords(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null
+  const out = raw.filter((k): k is string => typeof k === 'string' && k.length > 0 && k.length <= 60).slice(0, 25)
+  return out.length ? out : null
+}
+
+/** The kept list for this post, or null (also when the database can't be read: the caller then asks the model). */
+export async function storedKeywords(key: string, now = new Date()): Promise<string[] | null> {
+  try {
+    const row = await prisma.event.findFirst({
+      where: { name: 'fit_keywords', createdAt: { gte: new Date(now.getTime() - KEEP_MS) }, props: { path: ['k'], equals: key } },
+      orderBy: { createdAt: 'asc' }, // two first calls can both write: the older one wins, so everyone sees the same list
+      select: { props: true },
+    })
+    return cleanStoredKeywords((row?.props as { kw?: unknown } | null)?.kw)
+  } catch (error) {
+    console.error('[public-fit] could not read kept keywords:', (error as Error)?.message)
+    return null
+  }
+}
+
+export async function storeKeywords(key: string, keywords: string[], now = new Date()): Promise<void> {
+  await track('fit_keywords', { k: key, kw: keywords as never })
+  // Tidy up expired rows now and then so the table doesn't grow for good.
+  if (Math.random() < 0.05) {
+    try {
+      await prisma.event.deleteMany({ where: { name: 'fit_keywords', createdAt: { lt: new Date(now.getTime() - KEEP_MS) } } })
+    } catch (error) {
+      console.error('[public-fit] could not tidy kept keywords:', (error as Error)?.message)
+    }
+  }
 }
 
 export function rememberKeywords(key: string, keywords: string[]): void {

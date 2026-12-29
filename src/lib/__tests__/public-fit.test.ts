@@ -83,3 +83,13 @@ describe('fit page summary', () => {
     for (const v of Object.values(FIT_PAGE_WORDS)) expect(v.title + v.body).not.toMatch(/rework|bad fit|—/i)
   })
 })
+
+describe('kept keyword lists', () => {
+  it('reads back only a clean, bounded list', async () => {
+    const { cleanStoredKeywords } = await import('@/lib/public-fit')
+    expect(cleanStoredKeywords(['React', 3, '', 'x'.repeat(80), 'SQL'])).toEqual(['React', 'SQL'])
+    expect(cleanStoredKeywords('React')).toBeNull()
+    expect(cleanStoredKeywords([])).toBeNull()
+    expect(cleanStoredKeywords(Array.from({ length: 40 }, (_, i) => `k${i}`))).toHaveLength(25)
+  })
+})
