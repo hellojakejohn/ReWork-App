@@ -17,7 +17,9 @@ const h = vi.hoisted(() => {
         return row
       }),
       update: vi.fn(async ({ where, data }: any) => Object.assign(find(where), data)),
-      findMany: vi.fn(async () => s.alerts.filter((a) => a.confirmedAt && !a.unsubscribedAt)),
+      findMany: vi.fn(async ({ where }: any) =>
+        where.confirmSentAt === null ? s.alerts.filter((a) => !a.confirmedAt && !a.unsubscribedAt && !a.confirmSentAt) : s.alerts.filter((a) => a.confirmedAt && !a.unsubscribedAt)
+      ),
     },
   }
   return { s, prisma }
@@ -32,7 +34,7 @@ import { POST } from '@/app/api/alerts/route'
 import { POST as CONFIRM } from '@/app/api/alerts/confirm/route'
 import { POST as UNSUB } from '@/app/api/alerts/unsubscribe/route'
 import { alertConfirmToken, alertUnsubscribeToken, leadUnsubscribeToken, readAlertConfirmToken, readAlertUnsubscribeToken } from '@/lib/email/unsubscribe'
-import { runAlerts } from '@/lib/alerts'
+import { retryConfirms, runAlerts } from '@/lib/alerts'
 import { alertCriteria, alertLabel } from '@/lib/alerts-shared'
 
 const post = (body: any, route = POST) =>
@@ -126,5 +128,19 @@ describe('confirm, run, unsubscribe', () => {
     expect((await UNSUB(new NextRequest('http://localhost/api/alerts/unsubscribe?t=bad', { method: 'POST' }))).status).toBe(400)
     expect((await UNSUB(new NextRequest(`http://localhost/api/alerts/unsubscribe?t=${encodeURIComponent(alertUnsubscribeToken(id))}`, { method: 'POST' }))).status).toBe(200)
     expect(h.s.alerts[0].unsubscribedAt).toBeInstanceOf(Date)
+  })
+})
+
+describe('confirmations that failed at sign-up', () => {
+  it('go out on a later pass once sending works, once', async () => {
+    delete process.env.EMAIL_ALERTS
+    await post({ email: 'a@x.com', role: 'operations-manager' })
+    expect(h.s.sent).toHaveLength(0)
+    expect(await retryConfirms()).toBe(0) // still off
+    process.env.EMAIL_ALERTS = 'on'
+    expect(await retryConfirms()).toBe(1)
+    expect(h.s.sent[0].text).toContain('/alerts/confirm?t=')
+    expect(h.s.alerts[0].confirmSentAt).toBeInstanceOf(Date)
+    expect(await retryConfirms()).toBe(0)
   })
 })

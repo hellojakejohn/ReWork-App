@@ -87,6 +87,7 @@ export async function sendConfirmEmail(alert: { id: string; email: string; role:
     }
     const res = await sendEmail({ to: alert.email, subject: content.subject, html: content.html, text: content.text, unsubscribeUrl: unsubUrl(alert.id), tag: 'alert_confirm' })
     if (res.ok) await prisma.jobAlert.update({ where: { id: alert.id }, data: { confirmSentAt: now } })
+    else console.error('[alerts] confirm email not sent:', res.error)
     return res.ok
   } catch (error) {
     console.error('[alerts] confirm email failed:', (error as Error)?.message)
@@ -112,12 +113,33 @@ export async function unsubscribeAlert(id: string): Promise<{ ok: boolean; role?
   return { ok: true, role: a.role }
 }
 
+/**
+ * Sign-ups whose confirmation never went out (sending was off or failed at the time): the card promised it
+ * would arrive, so each daily pass sends it, for a week after sign-up. Returns how many went out.
+ */
+export async function retryConfirms(now = new Date(), deadline = Infinity): Promise<number> {
+  if (!alertsCanSend()) return 0
+  const waiting = await prisma.jobAlert.findMany({
+    where: { confirmedAt: null, unsubscribedAt: null, confirmSentAt: null, createdAt: { gt: new Date(now.getTime() - 7 * DAY_MS) } },
+    orderBy: { createdAt: 'asc' },
+    take: 200,
+  })
+  let n = 0
+  for (const a of waiting) {
+    if (Date.now() > deadline) break
+    if (await sendConfirmEmail(a, now)) n++
+  }
+  return n
+}
+
 export interface AlertRunSummary {
   mode: string
   alerts: number
   sent: number
   skippedNoNew: number
   failed: number
+  /** Confirmation emails that failed at sign-up and went out on this pass. */
+  confirmsRetried: number
 }
 
 /**
@@ -126,9 +148,10 @@ export interface AlertRunSummary {
  */
 export async function runAlerts({ now = new Date(), deadline = Infinity }: { now?: Date; deadline?: number } = {}): Promise<AlertRunSummary> {
   const mode = alertsMode()
-  const out: AlertRunSummary = { mode, alerts: 0, sent: 0, skippedNoNew: 0, failed: 0 }
+  const out: AlertRunSummary = { mode, alerts: 0, sent: 0, skippedNoNew: 0, failed: 0, confirmsRetried: 0 }
   if (mode === 'off') return out
   const blocked = sendBlocker()
+  out.confirmsRetried = await retryConfirms(now, deadline)
   const alerts = await prisma.jobAlert.findMany({
     where: { confirmedAt: { not: null }, unsubscribedAt: null, OR: [{ lastSentAt: null }, { lastSentAt: { lt: new Date(now.getTime() - 20 * 3_600_000) } }] },
     orderBy: { createdAt: 'asc' },
