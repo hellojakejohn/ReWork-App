@@ -1,4 +1,5 @@
 // The body of a public job page: one role, nationwide or in one state.
+import { SIGNUP_HREF } from "@/lib/upload-first"
 import { Fragment } from "react"
 import Link from "next/link"
 import { JobRow } from "@/components/site/job-row"
@@ -98,7 +99,7 @@ export async function RoleJobsView({ data }: { data: RolePageData }) {
             <p className="mt-1 text-sm opacity-80">Upload your resume once and ReWork ranks every open job by how well you match. {FREE_TAILORS_PER_MONTH} free tailored resumes a month, no card.</p>
           </div>
           <Button asChild size="lg" variant="secondary" className="shrink-0">
-            <Link href="/auth/signin?callbackUrl=%2Fdashboard">
+            <Link href={`${SIGNUP_HREF}${SIGNUP_HREF === "/start" ? "?from=role" : ""}`}>
               See my matches <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>

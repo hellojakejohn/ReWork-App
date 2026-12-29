@@ -234,7 +234,7 @@ export default async function HomePage() {
             </p>
             <div id="hero-cta" className="flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href={SIGNUP_HREF}>Find jobs that fit, free</Link>
+                <Link href={`${SIGNUP_HREF}${SIGNUP_HREF === "/start" ? "?from=hero" : ""}`}>Find jobs that fit, free</Link>
               </Button>
               <Button asChild size="lg" variant="secondary">
                 <Link href="/fit">Check your fit, no sign-up</Link>
@@ -450,7 +450,7 @@ export default async function HomePage() {
           <Logo variant="hero" height={80} className="sm:hidden" />
           <p className="max-w-md text-lg text-text-secondary">Tailored to the job. True to you.</p>
           <Button asChild size="lg">
-            <Link href={SIGNUP_HREF}>
+            <Link href={`${SIGNUP_HREF}${SIGNUP_HREF === "/start" ? "?from=closing" : ""}`}>
               Find jobs that fit you <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </Button>
