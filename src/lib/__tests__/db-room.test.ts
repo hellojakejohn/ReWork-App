@@ -87,6 +87,6 @@ describe('intake pause and description cap', () => {
     expect(out.length).toBeLessThanOrEqual(DESCRIPTION_CAP)
     expect(out.length).toBeGreaterThan(DESCRIPTION_CAP * 0.8)
     expect(out.endsWith('team.')).toBe(true)
-    expect(toJobRow({ key: 'k', board: 'b', source: 's', title: 't', company: 'c', location: 'l', description: long, url: 'u' } as never).description.length).toBeLessThanOrEqual(DESCRIPTION_CAP)
+    expect(toJobRow({ key: 'k', board: 'b', source: 's', title: 't', company: 'c', location: 'l', description: long, url: 'u' } as never).description?.length ?? 0).toBeLessThanOrEqual(DESCRIPTION_CAP)
   })
 })
