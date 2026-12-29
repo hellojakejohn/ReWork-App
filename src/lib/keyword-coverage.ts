@@ -186,6 +186,7 @@ const NOSQL_DATABASES = ['MongoDB', 'DynamoDB', 'Firestore', 'Cassandra', 'Redis
 const MS_OFFICE = ['Microsoft Office', 'MS Office', 'Microsoft 365', 'Office 365', 'M365']
 // Handling guests' and customers' problems is customer service, in any industry.
 const CUSTOMER_SERVICE = ['guest complaints', 'guest service', 'guest services', 'guest experience', 'guest relations', 'customer complaints', 'customer issues', 'customer support', 'client service', 'client services']
+const CLOUDS = ['AWS', 'Amazon Web Services', 'GCP', 'Google Cloud', 'Azure']
 const FRONTEND_FRAMEWORKS = ['React', 'Vue', 'Angular', 'Svelte', 'Next.js', 'NextJS', 'Remix', 'Nuxt', 'SolidJS']
 const BACKEND_FRAMEWORKS = ['Django', 'Flask', 'FastAPI', 'Express', 'NestJS', 'Spring Boot', 'Ruby on Rails', 'Laravel', 'ASP.NET']
 const SCHEDULING_SOFTWARE = ['7shifts', 'When I Work', 'Homebase', 'HotSchedules', 'Deputy', 'Kronos', 'UKG']
@@ -205,7 +206,11 @@ const IMPLIED: Record<string, string[]> = {
   backendframework: BACKEND_FRAMEWORKS,
   webframework: [...FRONTEND_FRAMEWORKS, ...BACKEND_FRAMEWORKS],
   javascript: ['TypeScript', 'Node.js'],
-  cloud: ['AWS', 'Amazon Web Services', 'GCP', 'Google Cloud', 'Azure'],
+  cloud: CLOUDS,
+  cloudinfrastructure: CLOUDS,
+  cloudplatform: CLOUDS,
+  cloudservice: CLOUDS,
+  cloudcomputing: CLOUDS,
   cicd: ['GitHub Actions', 'GitLab CI', 'CircleCI', 'Jenkins'],
   restful: ['REST', 'REST API', 'REST APIs'],
   restfulapi: ['REST API', 'REST APIs'],
@@ -297,6 +302,9 @@ const SYNONYM_GROUPS: string[][] = [
   ['ae', 'account executive'],
   ['csm', 'customer success manager'],
   ['business development', 'biz dev', 'bizdev'],
+  ['upsell', 'upselling', 'upsold', 'upsells'],
+  ['cross-sell', 'cross sell', 'cross-selling', 'cross selling', 'cross-sold', 'cross sold'],
+  ['medication management', 'medication administration'],
   ['cold calling', 'cold calls', 'outbound calling'],
   ['quota attainment', 'quota achievement', 'quota carrying'],
   // Finance and accounting

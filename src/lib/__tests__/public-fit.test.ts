@@ -62,3 +62,13 @@ describe('public fit launch guards', () => {
     expect(cleanKeywords(['React', '<img src=x onerror=1>', 'https://evil.example', 'www.evil.example', '{{x}}', 'Node.js'])).toEqual(['React', 'Node.js'])
   })
 })
+
+describe('public fit: misses found in the Dec 29 launch run', () => {
+  it('sees AWS as cloud infrastructure, upsold as upsell, administration as medication management', () => {
+    const fit = publicFit(
+      ['cloud infrastructure', 'upsell', 'cross-sell', 'medication management'],
+      'Deployed on AWS (ECS, RDS). Renewed 94% and upsold 31% of accounts, cross-sold add-ons. Medication administration on a 28-bed unit.'
+    )
+    expect(fit.missing).toEqual([])
+  })
+})
