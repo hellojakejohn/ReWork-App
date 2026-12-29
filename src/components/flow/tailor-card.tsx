@@ -305,14 +305,17 @@ export function TailorCard({
               </>
             )}
         </span>
+        {/* At the limit the card above already offers Pro: a second, disabled Tailor button is noise. */}
+        {!outOfTailors && (
         <Button
           size="lg"
           loading={running}
           disabled={!ready}
           onClick={() => void tailor()}
         >
-          <Sparkles className="h-4 w-4" /> {!running && error && !outOfTailors ? "Try again" : "Tailor"}
+          <Sparkles className="h-4 w-4" /> {!running && error ? "Try again" : "Tailor"}
         </Button>
+        )}
       </CardFooter>
     </Card>
   );
