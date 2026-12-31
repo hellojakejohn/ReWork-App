@@ -1,5 +1,5 @@
 // The public fit check ("Take your measurements", /fit): paste a job, add a resume, see how
-// well it fits. No account, nothing saved. Server only.
+// well it fits. No account; resume never saved. Server only.
 //
 // Cost and abuse: the resume is read with plain text extraction (no model). The only model
 // call is the job's keyword list, on the free-tier model, logged as a free ai_call so the

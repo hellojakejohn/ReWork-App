@@ -111,7 +111,7 @@ export const GUIDES: Guide[] = [
     slug: 'is-my-resume-a-good-fit-for-this-job',
     title: 'Is my resume a good fit for this job? Check it in 30 seconds',
     h1: 'Is your resume a good fit for this job?',
-    description: 'A quick way to tell whether to apply: compare the job\'s required skills with what your resume actually shows. Free fit check, no sign-up, nothing saved.',
+    description: 'A quick way to tell whether to apply: compare the job\'s required skills with what your resume actually shows. Free fit check, no sign-up, your resume is never saved.',
     intro:
       'Applying takes time you could spend on better matches. Before you spend it, compare the posting to your resume and decide with real numbers.',
     steps: [
