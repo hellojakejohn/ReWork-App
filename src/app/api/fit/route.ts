@@ -10,6 +10,7 @@ import { extractJobKeywords, SkillCheckError } from '@/lib/skill-check'
 import { collectUsage, usageProps } from '@/lib/ai-usage'
 import { getPublicAIScope } from '@/lib/ai-cap'
 import { track } from '@/lib/track'
+import { SOURCE_COOKIE, decodeSource } from '@/lib/signup-source'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { visitorId, visitorOverLimit } from '@/lib/visitor'
 import { INPUT_LIMITS, INPUT_LIMIT_MESSAGES } from '@/lib/plans'
@@ -119,6 +120,6 @@ export async function POST(request: NextRequest) {
   }
 
   const fit = publicFit(keywords, resumeText)
-  await track('fit_check_public', { score: fit.score, keywords: keywords.length, file: file instanceof File && file.size > 0, cached: !Object.keys(usageExtra).length, ...usageExtra })
+  await track('fit_check_public', { src: decodeSource(request.cookies.get(SOURCE_COOKIE)?.value)?.s ?? 'unknown', score: fit.score, keywords: keywords.length, file: file instanceof File && file.size > 0, cached: !Object.keys(usageExtra).length, ...usageExtra })
   return NextResponse.json({ success: true, ...fit })
 }
