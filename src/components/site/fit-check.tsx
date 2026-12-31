@@ -263,6 +263,20 @@ function Result({ result }: { result: FitResult }) {
       </div>
       <p className="mt-1 text-xs text-text-muted">The job&apos;s own words found on your resume, weighted toward what the post lists first. It counts keywords. It is not a verdict on whether you&apos;re qualified.</p>
 
+      <div className="mt-5 flex flex-col gap-3 rounded-card border border-text/15 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-text-secondary">
+          {result.missing.length > 0
+            ? `${result.missing.length} of the job's skills aren't on your resume yet. We'll tailor it to this job from your real experience only.`
+            : "Your resume already shows these skills. We'll tailor it to this job from your real experience only."}{" "}
+          {FREE_TAILORS_PER_MONTH} free a month, no card.
+        </p>
+        <Button asChild size="lg" className="shrink-0">
+          <Link href="/auth/signin?callbackUrl=%2Fdashboard" onClick={() => capture("fit_signin_clicked", { where: "top" })}>
+            Tailor my resume <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Button>
+      </div>
+
       <TapeMeasure value={result.score} className="mt-5" />
       <ShareButtons
         card={{ kind: "fit", score: result.score, fits: result.present.length, otherWords: result.related.length, alterations: result.missing.length }}
@@ -294,7 +308,7 @@ function Result({ result }: { result: FitResult }) {
           </p>
         </div>
         <Button asChild size="lg" variant="secondary" className="shrink-0">
-          <Link href="/auth/signin?callbackUrl=%2Fdashboard" onClick={() => capture("fit_signin_clicked")}>
+          <Link href="/auth/signin?callbackUrl=%2Fdashboard" onClick={() => capture("fit_signin_clicked", { where: "bottom" })}>
             Tailor my resume <ArrowRight className="h-4 w-4" />
           </Link>
         </Button>
