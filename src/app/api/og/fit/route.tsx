@@ -26,7 +26,7 @@ function Card() {
     <div style={{ display: 'flex', flexDirection: 'column', width: 1200, height: 630, background: PAPER, padding: '64px 72px', fontFamily: 'Arimo' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <div style={{ display: 'flex', background: TAPE, color: FOREST, fontSize: 24, fontWeight: 700, padding: '8px 18px', borderRadius: 999 }}>
-          Free. No sign-up. Nothing saved.
+          Free. No sign-up. Your resume is never saved.
         </div>
       </div>
       <div style={{ display: 'flex', marginTop: 28, fontFamily: 'Tinos', fontSize: 92, fontWeight: 700, color: FOREST, lineHeight: 1 }}>Does your resume fit?</div>

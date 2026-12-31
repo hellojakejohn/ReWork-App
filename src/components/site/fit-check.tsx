@@ -2,7 +2,7 @@
 
 // The public fit check, tailor-themed: two "pattern pieces" (your resume, the job) with
 // stitched edges, a tape measure for the score, and three piles: fits, fits in other words,
-// needs alterations. Posts to /api/fit; nothing is stored.
+// needs alterations. Posts to /api/fit; the resume is never stored, the job post's skill list is kept 30 days under a hash.
 import { useEffect, useRef, useState } from "react"
 import { FIT_SAMPLE_JOB, FIT_SAMPLE_RESUME, realFitInput } from "@/lib/fit-sample"
 import Link from "next/link"
@@ -194,7 +194,7 @@ export function FitCheck({ startingJob, savedResume }: { startingJob?: StartingJ
         <Button size="lg" onClick={() => void measure()} disabled={!ready || busy} loading={busy}>
           <Ruler className="h-5 w-5" /> {busy ? "Measuring..." : "Measure the fit"}
         </Button>
-        <p className="text-sm text-text-muted" aria-live="polite">{missingNote || "Nothing you add here is saved on our servers."}</p>
+        <p className="text-sm text-text-muted" aria-live="polite">{missingNote || "Your resume is never saved. The job post is not saved either; only its skill list is kept, under a hash."}</p>
         {!useSaved && !file && !resumeText.trim() && !job.trim() && (
           <button
             type="button"

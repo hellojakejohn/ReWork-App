@@ -1,5 +1,5 @@
 // POST multipart { job, resumeText? , file?, useSaved? } -> how well the resume fits the job:
-// { score, verdict, present, related, missing }. Public: no account, nothing stored.
+// { score, verdict, present, related, missing }. Public: no account; resume never stored, job post skill list kept 30 days under a hash.
 // The resume is read with plain text extraction (no model); the job's keyword list is one
 // free-tier model call (src/lib/public-fit.ts has the cost and abuse guards).
 import { NextRequest, NextResponse } from 'next/server'
