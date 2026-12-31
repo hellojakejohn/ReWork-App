@@ -53,7 +53,7 @@ export type EventName =
   | 'start_peek' // { file, words, bullets } one free no-AI first look at /start before sign-in (src/app/api/resume-peek)
   | 'fit_attempt' // { v } one public fit check that needs the model (cache miss), written before the call; v = daily one-way visitor hash (src/lib/visitor.ts). Counts failures too, so the daily cap and the per-visitor limit see every paid call
   | 'fit_keywords' // { k, kw } the keyword list extracted for one public-fit job post, under a one-way hash k of the post (never the post or a resume), kept 30 days so the same post always scores the same (src/lib/public-fit.ts)
-  | 'fit_check_public' // { score, keywords, file, cached } one public fit check at /fit (no user; src/lib/public-fit.ts)
+  | 'fit_check_public' // { src, score, keywords, file, cached } one public fit check (src = the rw_src source tag, so checks can be counted by channel) at /fit (no user; src/lib/public-fit.ts)
   | 'referral_joined' // {} a new user signed up through a friend's invite link (src/lib/referrals.ts)
   | 'partner_joined' // { code, days, blocked?: cap | ended } signed up through a partner's ?ref= link (src/lib/partners.ts)
   | 'referral_rewarded' // { days, referrerRewarded } their first tailor gave both Pro days
