@@ -166,7 +166,7 @@ function MatchWhyLine({ why }: { why: NonNullable<FeedMatchDTO["why"]> }) {
         </>
       )}
       <span aria-hidden>·</span>
-      <span className={level.fits ? undefined : "font-medium text-warn"}>{level.note}</span>
+      <span className={level.fits || level.near ? undefined : "font-medium text-warn"}>{level.note}</span>
     </p>
   )
 }

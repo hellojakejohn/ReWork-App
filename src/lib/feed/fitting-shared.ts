@@ -99,12 +99,36 @@ const LEVEL_FITS: Record<Level, Level[]> = {
   founding: ['founding'],
 }
 
-/** Rank points for the matcher's ordering, from the picked levels (order only, never the shown %). */
+/** Where each level sits on one ladder. A manager job sits between Senior and Staff; founding roles near Staff. */
+const LADDER: Record<Level, number> = { junior: 0, mid: 1, senior: 2, manager: 2.5, staff: 3, founding: 3, director: 4 }
+
+/**
+ * How many steps a job's level is from the nearest level they picked (0 = it fits). "Senior" and
+ * a Mid job is 1 step; Senior and a Junior job is 2. Null when the title names no level.
+ */
+export function levelDistance(title: string, levels: Level[]): number | null {
+  const level = levelOfTitle(title)
+  if (!levels.length || !level) return null
+  if (LEVEL_FITS[level].some((l) => levels.includes(l))) return 0
+  return Math.min(...levels.map((l) => Math.abs(LADDER[level] - LADDER[l])))
+}
+
+/** One step off what they picked (a Mid job for a Senior pick): worth seeing, not worth burying. */
+export const isNearLevel = (title: string, levels: Level[]): boolean => {
+  const d = levelDistance(title, levels)
+  return d !== null && d > 0 && d <= 1
+}
+
+/**
+ * Rank points for the matcher's ordering, from the picked levels (order only, never the shown %).
+ * A level they picked gets +10; one step away only -4 (people apply a level up or down all the
+ * time, and a higher-paying neighbour is often the better job); two steps -14; further -20.
+ */
 export function levelRankAdjust(title: string, levels: Level[]): number {
-  if (!levels.length) return 0
-  const { fits, level } = levelFit(title, levels)
-  if (!level) return 0
-  return fits ? 10 : -20
+  const d = levelDistance(title, levels)
+  if (d === null) return 0
+  if (d === 0) return 10
+  return d <= 1 ? -4 : d <= 2 ? -14 : -20
 }
 
 const FOUNDING_FIELDS = /engineer|developer|software|product|design|data|\bai\b|\bml\b|devops|sre|architect|founding|startup|growth|gtm/i

@@ -3,13 +3,13 @@
 import { JUNIOR_RE, SENIOR_RE, titleWords } from './prefilter'
 import { sameFamily } from './title-families'
 import { bandMismatch, subjectMismatch } from './grade-bands'
-import { LEVEL_LABEL, levelFit, type Level } from './fitting-shared'
+import { LEVEL_LABEL, isNearLevel, levelFit, type Level } from './fitting-shared'
 
 export interface MatchWhy {
   title: { fit: 'close' | 'partly' | 'different'; wanted: string | null }
   /** Key skills of the job: shown in its words, shown in other words, out of all. */
   skills: { have: number; other: number; of: number }
-  level: { fits: boolean; note: string }
+  level: { fits: boolean; note: string; /** Not a picked level but one step from it: shown plainly, scored a little lower. */ near?: boolean }
 }
 
 /** wanted: the titles they search for (target titles, else latest title). years: from the resume. */
@@ -45,7 +45,9 @@ export function matchWhy(
     const stepUp = picked.fits && picked.level === 'manager' && !levels.some((l) => l === 'manager' || l === 'staff' || l === 'director')
     level = stepUp
       ? { fits: false, note: `${name} role, a step up from the level you picked` }
-      : picked.fits ? { fits: true, note: `${name} role, a level you picked` } : { fits: false, note: `${name} role, not a level you picked` }
+      : picked.fits ? { fits: true, note: `${name} role, a level you picked` }
+      : isNearLevel(jobTitle, levels) ? { fits: false, near: true, note: `${name} role, one step from the level you picked` }
+      : { fits: false, note: `${name} role, not a level you picked` }
   } else if (picked) level = { fits: true, note: 'No level in the title' }
   else if (SENIOR_RE.test(jobTitle)) level = years >= 5 ? { fits: true, note: `Senior role, fits your ${yrs}` } : { fits: false, note: `Senior role, your resume shows ${yrs}` }
   else if (JUNIOR_RE.test(jobTitle)) level = years >= 3 ? { fits: false, note: `Entry level, below your ${yrs}` } : { fits: true, note: 'Entry level, fits where you are' }
@@ -84,7 +86,7 @@ export function blendedFit(keywordShare: number, why?: MatchWhy): number {
 /** The title + level part of the fit (0-50): what a tailor can't change. */
 export function fitBase(why: MatchWhy): number {
   const title = why.title.fit === 'close' ? 1 : why.title.fit === 'partly' ? 0.6 : 0.2
-  const level = why.level.fits ? 1 : 0.5
+  const level = why.level.fits ? 1 : why.level.near ? 0.8 : 0.5
   return 35 * title + 15 * level
 }
 
