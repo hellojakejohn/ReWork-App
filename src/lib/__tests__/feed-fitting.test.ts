@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanWant, MAX_WANT, cleanLevels, levelChoices, levelFit, levelOfTitle, levelRankAdjust, suggestLevels } from '@/lib/feed/fitting-shared'
+import { levelDistance, cleanWant, MAX_WANT, cleanLevels, levelChoices, levelFit, levelOfTitle, levelRankAdjust, suggestLevels } from '@/lib/feed/fitting-shared'
 import { blendedFit, matchWhy } from '@/lib/feed/match-reasons'
 
 const m = { present: ['react', 'node'], related: [], missing: [] }
@@ -40,6 +40,27 @@ describe('fitting levels', () => {
     expect(levelRankAdjust('Junior Engineer', ['senior'])).toBeLessThan(0)
     expect(levelRankAdjust('Junior Engineer', [])).toBe(0)
     expect(levelRankAdjust('Engineer', ['senior'])).toBe(0)
+  })
+})
+
+describe('adjacent levels are not buried', () => {
+  it('one step off a pick costs little, two steps more, far most', () => {
+    expect(levelDistance('Mid Engineer', ['senior'])).toBe(1)
+    expect(levelDistance('Staff Engineer', ['senior'])).toBe(1)
+    expect(levelDistance('Junior Engineer', ['senior'])).toBe(2)
+    expect(levelDistance('Director of Engineering', ['junior'])).toBe(4)
+    expect(levelRankAdjust('Engineer II', ['senior'])).toBe(-4)
+    expect(levelRankAdjust('Junior Engineer', ['senior'])).toBe(-14)
+    expect(levelRankAdjust('Director of Engineering', ['junior'])).toBe(-20)
+    expect(levelRankAdjust('Senior Engineer', ['senior'])).toBe(10)
+  })
+  it('a neighbouring level keeps most of its fit and reads plainly', () => {
+    const near = matchWhy('Mid-Level Software Engineer', m, ['Software Engineer'], 8, ['senior'])
+    const far = matchWhy('Junior Software Engineer', m, ['Software Engineer'], 8, ['senior'])
+    expect(near.level).toMatchObject({ fits: false, near: true })
+    expect(far.level.near).toBeUndefined()
+    expect(blendedFit(30, near)).toBeGreaterThan(blendedFit(30, far))
+    expect(blendedFit(30, near)).toBeLessThan(blendedFit(30, matchWhy('Senior Software Engineer', m, ['Software Engineer'], 8, ['senior'])))
   })
 })
 
