@@ -4,7 +4,8 @@
 // shown labelled so nobody thinks it is the exact skill. Skills with no entry fall back to the
 // model plan plus search links (src/lib/gap-plan.ts). Grows by hand from the skill_gaps table:
 // add the most-asked skills here after checking the link and the credential are real.
-// All links click-checked in a browser on Dec 12 2026; freeCodeCamp moved its main curriculum to -v9 slugs.
+// Claude Academy entries: course pages opened in a browser Jan 1 2027; each page says "Free course" with the hours and badge shown in the note (courses whose page did not say free were left out).
+// All other links click-checked in a browser on Dec 12 2026; freeCodeCamp moved its main curriculum to -v9 slugs.
 import type { GapLink } from '@/lib/gap-plan'
 
 interface Entry {
@@ -16,7 +17,19 @@ interface Entry {
 const FCC = 'https://www.freecodecamp.org/learn/'
 const link = (label: string, href: string, note: string, kind: 'exact' | 'related' = 'exact'): GapLink => ({ label, href, partner: false, note, kind })
 
+const ACADEMY = 'https://academy.claude.com/courses/'
+
 const CATALOG: Entry[] = [
+  // Claude Academy (Anthropic). Specific skills first so a "Claude Code" gap lists Claude Code 101 before the general course.
+  { match: ['claude code'], links: [link('Claude Academy: Claude Code 101', `${ACADEMY}claude-code-101`, 'Free, about 1.5 hr, completion badge'), link('Claude Academy: Claude Code in action', `${ACADEMY}claude-code-in-action`, 'Free, about 1 hr, completion badge')] },
+  { match: ['mcp', 'model context protocol'], links: [link('Claude Academy: Build an MCP server', `${ACADEMY}build-an-mcp-server`, 'Free, about 2.5 hr, completion badge')] },
+  { match: ['claude api', 'anthropic api', 'claude platform', 'anthropic sdk'], links: [link('Claude Academy: Claude Platform 101', `${ACADEMY}claude-platform-101`, 'Free, about 1.5 hr, completion badge'), link('Claude Academy: Tool use with the Messages API', `${ACADEMY}tool-use-with-the-messages-api`, 'Free, about 1.5 hr, completion badge')] },
+  { match: ['tool use', 'function calling'], links: [link('Claude Academy: Tool use with the Messages API', `${ACADEMY}tool-use-with-the-messages-api`, 'Free, about 1.5 hr, completion badge', 'related')] },
+  { match: ['context engineering', 'context window'], links: [link('Claude Academy: Give Claude the right context', `${ACADEMY}give-claude-the-right-context`, 'Free, about 2 hr, completion badge')] },
+  { match: ['evals', 'llm evaluation', 'model evaluation'], links: [link('Claude Academy: Introduction to evals', `${ACADEMY}introduction-to-evals`, 'Free, about 1 hr, completion badge')] },
+  { match: ['ai fluency', 'responsible ai', 'ai literacy', 'ai collaboration'], links: [link('Claude Academy: AI Fluency, framework and foundations', `${ACADEMY}ai-fluency-framework-foundations`, 'Free, about 4 hr, completion badge')] },
+  { match: ['claude', 'anthropic', 'prompt engineering', 'prompting', 'generative ai', 'genai', 'llm', 'ai tools', 'ai assistant'], links: [link('Claude Academy: Claude 101', `${ACADEMY}claude-101`, 'Free, about 1.5 hr, completion badge', 'related')] },
+  { match: ['ai agent', 'agentic', 'llm application', 'ai engineering'], links: [link('Claude Academy: Claude Platform 101', `${ACADEMY}claude-platform-101`, 'Free, about 1.5 hr, completion badge', 'related')] },
   { match: ['javascript'], links: [link('freeCodeCamp: JavaScript', `${FCC}javascript-v9/`, 'Free, certificate')] },
   { match: ['html', 'css', 'responsive'], links: [link('freeCodeCamp: Responsive Web Design', `${FCC}responsive-web-design-v9/`, 'Free, certificate')] },
   { match: ['react'], links: [link('React: Learn', 'https://react.dev/learn', 'Official docs'), link('freeCodeCamp: Front End Libraries', `${FCC}front-end-development-libraries-v9/`, 'Free, certificate')] },
