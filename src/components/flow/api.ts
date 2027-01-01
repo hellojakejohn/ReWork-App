@@ -509,7 +509,7 @@ export interface FeedMatchDTO {
   why?: {
     title: { fit: "close" | "partly" | "different"; wanted: string | null }
     skills: { have: number; other: number; of: number }
-    level: { fits: boolean; note: string }
+    level: { fits: boolean; note: string; near?: boolean }
   }
   /** A remote nursing job's license ask we can't settle from the resume. */
   license?: string
